@@ -341,6 +341,14 @@ def _enviar_html(asunto, html_content, destinatarios, async_send=True):
             import logging
             logger = logging.getLogger(__name__)
             logger.error(f"[Chambazo Email] Error al enviar correo a {destinatarios}: {e}")
+            # Respaldo para desarrollo local: Si falla SMTP, se imprime en consola
+            # para que el desarrollador no quede bloqueado y pueda ver el código OTP.
+            if getattr(settings, 'DEBUG', False):
+                print(f"\n{'='*60}")
+                print(f"📧 [CHAMBAZO CORREO LOCAL - RESCATE] Para: {', '.join(destinatarios)}")
+                print(f"📌 Asunto: {asunto}")
+                print(f"📄 Contenido:\n{texto_plano.strip()}")
+                print(f"{'='*60}\n")
             return False
 
     if async_send:
