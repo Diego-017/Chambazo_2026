@@ -1,7 +1,7 @@
 # 🛠️ Chambazo - Ecosistema Integral de Empleo, Geolocalización Laboral y Contratación Segura en El Salvador
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Diego-017/Chambazo-2026-Sprint-2/main/static/img/chambazo-logo.png" alt="Chambazo Logo" width="130" style="border-radius: 20px; box-shadow: 0 10px 25px rgba(31,163,90,0.3);" onerror="this.src='https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=180&q=80'">
+  <img src="static/img/chambazo-logo.png" alt="Chambazo Logo" width="240" style="border-radius: 18px; box-shadow: 0 10px 25px rgba(31,163,90,0.25);">
 </p>
 
 <p align="center">
