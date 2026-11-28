@@ -1,5 +1,5 @@
 
-# Chambazo Version FN Sprint 4 22 Oct - 2 Dic 2026 #
+# Chambazo Version FN Sprint 4 22 Oct - 1 Dic 2026 #
 
 
 ## Historias de Usuario implementadas (15 HUs del Sprint 1)
