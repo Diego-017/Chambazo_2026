@@ -1,38 +1,41 @@
 {% extends 'core/base.html' %}
 {% load static %}
-{% block title %}Chambazo - Chamba que impulsa tu futuro{% endblock %}
+{% block title %}Chambazo - Chamba que impulsa tu futuro | El Salvador{% endblock %}
 
 {% block header %}
-<header style="padding:14px 5%;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:100;box-shadow:0 1px 8px rgba(0,0,0,0.06);">
-  <a href="/" style="text-decoration:none;">
-    <div style="font-size:1.5rem;font-weight:900;color:var(--green-dark);display:flex;align-items:center;gap:8px;">
-      <i class="bi bi-wrench-adjustable-circle-fill" style="color:var(--green);"></i> Chambazo
+<header class="chambazo-nav-header">
+  <a href="/" class="brand-logo-link">
+    <div class="brand-logo-wrap">
+      <i class="bi bi-wrench-adjustable-circle-fill brand-icon"></i>
+      <span class="brand-text">Chambazo</span>
     </div>
   </a>
-  <nav style="display:flex;gap:24px;font-weight:600;font-size:0.92rem;color:#334155;align-items:center;">
-    <a href="/" style="color:var(--green);text-decoration:none;border-bottom:2px solid var(--green);padding-bottom:2px;">Inicio</a>
-    <a href="{% url 'login' %}" style="text-decoration:none;color:inherit;">Buscar chambas</a>
-    <a href="#explora-chambazo" onclick="mostrarTab('como-funciona')" style="text-decoration:none;color:inherit;">Cómo funciona</a>
-    <a href="#explora-chambazo" onclick="mostrarTab('consejos')" style="text-decoration:none;color:inherit;">Consejos</a>
-    <div style="width:1px;height:22px;background:#e2e8f0;"></div>
+  <nav class="nav-links-wrap">
+    <a href="/" class="nav-link-item active">Inicio</a>
+    <a href="{% url 'login' %}" class="nav-link-item">Buscar chambas</a>
+    <a href="#como-funciona" onclick="activarTabExplora('como-funciona')" class="nav-link-item">Cómo funciona</a>
+    <a href="#consejos" onclick="activarTabExplora('consejos')" class="nav-link-item">Consejos</a>
+    <div class="nav-divider"></div>
     {% if request.user.is_authenticated %}
       {% with profile=request.user.profile %}
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div class="nav-user-preview">
         {% if profile.foto %}
-          <img src="{{ profile.foto.url }}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--green);" alt="Foto">
+          <img src="{{ profile.foto.url }}" class="nav-user-avatar" alt="Foto">
         {% else %}
-          <div style="width:34px;height:34px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:0.9rem;">{{ request.user.first_name|first|upper }}</div>
+          <div class="nav-user-initials">{{ request.user.first_name|first|upper|default:'U' }}</div>
         {% endif %}
-        <div style="line-height:1.2;">
-          <div style="font-weight:700;font-size:0.85rem;">{{ request.user.get_full_name|default:request.user.username }}</div>
-          <div style="font-size:0.72rem;color:#64748b;text-transform:capitalize;">{{ profile.rol }}</div>
+        <div class="nav-user-meta">
+          <div class="nav-user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+          <div class="nav-user-role">{{ profile.rol|default:'Usuario' }}</div>
         </div>
       </div>
-      <a href="{% if profile.rol == 'administrador' %}{% url 'mediacion_soporte' %}{% elif profile.rol == 'contratista' %}{% url 'panel_contratista' %}{% else %}{% url 'home_trabajador' %}{% endif %}" class="btn btn-g btn-sm">Ir a mi Panel <i class="bi bi-arrow-right"></i></a>
+      <a href="{% if profile.rol == 'administrador' %}{% url 'mediacion_soporte' %}{% elif profile.rol == 'contratista' %}{% url 'panel_contratista' %}{% else %}{% url 'home_trabajador' %}{% endif %}" class="btn btn-g btn-sm btn-nav-panel">
+        Ir a mi Panel <i class="bi bi-arrow-right"></i>
+      </a>
       {% endwith %}
     {% else %}
-      <a href="{% url 'login' %}" style="text-decoration:none;color:inherit;font-weight:600;">Iniciar sesión</a>
-      <a href="{% url 'registro_step1' %}" class="btn btn-g btn-sm" style="padding:8px 18px;">Registrarse</a>
+      <a href="{% url 'login' %}" class="nav-login-link">Iniciar sesión</a>
+      <a href="{% url 'registro_step1' %}" class="btn btn-g btn-sm btn-nav-reg">Registrarse</a>
     {% endif %}
   </nav>
 </header>
@@ -40,468 +43,1159 @@
 
 {% block body %}
 <style>
-body { background:#f8fafc; margin:0; }
-
-/* ── Landing Animations & Micro-Interactions ────────────────────── */
-@keyframes heroFloat {
-  0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-7px); }
+/* ═══════════════════════════════════════════════════════════════════
+   CHAMBAZO V2 OPTIMIZADA — LANDING PAGE ESTILOS DE ALTO IMPACTO
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --ch-green: #1FA35A;
+  --ch-green-dark: #064E3B;
+  --ch-green-mid: #047857;
+  --ch-green-light: #ECFDF5;
+  --ch-dark: #0F172A;
+  --ch-slate: #334155;
+  --ch-muted: #64748B;
+  --ch-border: #E2E8F0;
+  --ch-bg: #F8FAFC;
+  --ch-white: #FFFFFF;
 }
 
-@keyframes heroGlow {
-  0%, 100% { box-shadow: 0 4px 20px rgba(31,163,90,0.35); }
-  50%      { box-shadow: 0 8px 30px rgba(31,163,90,0.55); }
+body {
+  background: var(--ch-bg);
+  color: var(--ch-dark);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
 }
 
-@keyframes bannerPulse {
-  0%, 100% { box-shadow: 0 8px 20px rgba(4,120,87,0.22); transform: scale(1); }
-  50%      { box-shadow: 0 12px 28px rgba(4,120,87,0.38); transform: scale(1.006); }
+/* Header Navbar */
+.chambazo-nav-header {
+  padding: 14px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid var(--ch-border);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 1px 10px rgba(0,0,0,0.05);
 }
-
-@keyframes stepPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(31,163,90,0.4); }
-  50%      { box-shadow: 0 0 0 10px rgba(31,163,90,0); }
+.brand-logo-link { text-decoration: none; }
+.brand-logo-wrap {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: var(--ch-green-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.brand-icon { color: var(--ch-green); font-size: 1.6rem; }
+.brand-text { letter-spacing: -0.5px; }
 
+.nav-links-wrap {
+  display: flex;
+  gap: 22px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ch-slate);
+  align-items: center;
+}
+.nav-link-item {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+  position: relative;
+  padding: 4px 0;
+}
+.nav-link-item:hover, .nav-link-item.active {
+  color: var(--ch-green);
+}
+.nav-link-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ch-green);
+  border-radius: 99px;
+}
+.nav-divider { width: 1px; height: 22px; background: var(--ch-border); margin: 0 4px; }
+.nav-login-link { text-decoration: none; color: inherit; font-weight: 600; }
+.nav-login-link:hover { color: var(--ch-green); }
+.btn-nav-reg { padding: 9px 20px !important; border-radius: 10px !important; }
+.nav-user-preview { display: flex; align-items: center; gap: 10px; }
+.nav-user-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--ch-green); }
+.nav-user-initials { width: 34px; height: 34px; border-radius: 50%; background: var(--ch-green); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.9rem; }
+.nav-user-meta { line-height: 1.2; text-align: left; }
+.nav-user-name { font-weight: 700; font-size: 0.85rem; }
+.nav-user-role { font-size: 0.72rem; color: var(--ch-muted); text-transform: capitalize; }
+
+/* ── Hero Section ─────────────────────────────────────────────── */
 .hero-section {
-  position:relative;
+  position: relative;
   background-image: url('https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=80');
-  background-size:cover;
-  background-position:center top;
-  min-height:440px;
-  display:flex;
-  align-items:center;
-  padding:64px 5%;
-  overflow:hidden;
+  background-size: cover;
+  background-position: center top;
+  min-height: 430px;
+  display: flex;
+  align-items: center;
+  padding: 60px 6%;
+  overflow: hidden;
 }
 .hero-section::before {
-  content:'';
-  position:absolute;
-  inset:0;
-  background:linear-gradient(90deg, rgba(6,78,59,0.88) 0%, rgba(6,78,59,0.55) 55%, rgba(6,78,59,0.25) 100%);
-  animation: pageEnter 0.6s ease;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(6,78,59,0.90) 0%, rgba(6,78,59,0.60) 55%, rgba(6,78,59,0.30) 100%);
 }
 .hero-content {
-  position:relative;
-  z-index:1;
-  max-width:560px;
-  color:#fff;
+  position: relative;
+  z-index: 2;
+  max-width: 580px;
+  color: #fff;
   animation: pageEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .hero-badge-pill {
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  background:rgba(255,255,255,0.18);
-  backdrop-filter:blur(8px);
-  padding:6px 16px;
-  border-radius:99px;
-  font-size:0.8rem;
-  font-weight:700;
-  color:#a7f3d0;
-  margin-bottom:14px;
-  border:1px solid rgba(255,255,255,0.25);
-  animation: heroFloat 3.4s ease-in-out infinite;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  padding: 6px 16px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #A7F3D0;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .hero-title {
-  font-size:2.9rem;
-  font-weight:900;
-  line-height:1.12;
-  margin:0 0 16px 0;
-  letter-spacing:-0.5px;
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0 0 16px 0;
+  letter-spacing: -0.5px;
 }
 .hero-sub {
-  font-size:1.02rem;
-  opacity:0.92;
-  line-height:1.65;
-  margin-bottom:28px;
+  font-size: 1.05rem;
+  opacity: 0.94;
+  line-height: 1.6;
+  margin-bottom: 26px;
 }
 .hero-cta {
-  animation: heroGlow 2.5s ease-in-out infinite;
-  transition: all 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
-}
-.hero-cta:hover {
-  transform: translateY(-3px) scale(1.03);
-  animation: none;
-  box-shadow: 0 12px 30px rgba(31,163,90,0.5) !important;
+  font-size: 1rem;
+  padding: 13px 32px;
+  border-radius: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(31,163,90,0.4);
 }
 
+/* ── Alerta flotante debajo de Hero ────────────────────────────── */
+.alert-banner-wrap {
+  padding: 0 6%;
+  margin-top: -30px;
+  position: relative;
+  z-index: 10;
+}
 .alert-banner {
-  margin:0 5% 0;
-  padding:22px 28px;
-  border-radius:16px;
-  background:linear-gradient(135deg, #064e3b 0%, #047857 100%);
-  color:#fff;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:20px;
-  flex-wrap:wrap;
-  margin-top:-28px;
-  position:relative;
-  z-index:2;
-  animation: bannerPulse 4s ease-in-out infinite;
+  padding: 20px 28px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #064E3B 0%, #047857 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 25px rgba(4,120,87,0.22);
   transition: transform 0.25s ease;
 }
-.alert-banner:hover {
+.alert-banner:hover { transform: translateY(-2px); }
+.alert-title { font-size: 1.1rem; font-weight: 800; margin: 0 0 4px; }
+.alert-sub { font-size: 0.88rem; margin: 0; opacity: 0.92; }
+.btn-alert {
+  background: #fff;
+  color: var(--ch-green-dark);
+  font-weight: 800;
+  padding: 10px 22px;
+  border-radius: 10px;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+.btn-alert:hover {
+  background: #f0fdf4;
   transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
-.cats-bar {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:10px;
-  padding:24px 5% 18px;
-  background:#fff;
-  border-bottom:1px solid #e2e8f0;
+/* ── Barra horizontal de Categorías ────────────────────────────── */
+.cats-bar-wrap {
+  background: #fff;
+  border-bottom: 1px solid var(--ch-border);
+  padding: 22px 6% 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cats-bar-label {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--ch-dark);
+  margin-right: 6px;
 }
 .cat-pill {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
-  padding:11px 18px;
-  border-radius:14px;
-  border:1.5px solid #e2e8f0;
-  background:#fff;
-  font-size:0.78rem;
-  font-weight:700;
-  color:#475569;
-  cursor:pointer;
-  white-space:nowrap;
-  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-  min-width:76px;
-  text-decoration:none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--ch-border);
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ch-slate);
+  text-decoration: none;
+  min-width: 76px;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.cat-pill i {
-  font-size:1.35rem;
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
+.cat-pill i { font-size: 1.35rem; transition: transform 0.2s ease; }
 .cat-pill:hover {
-  border-color:var(--green);
-  color:var(--green);
-  background:#f0fdf4;
-  transform: translateY(-5px) scale(1.06);
-  box-shadow: 0 8px 18px rgba(31,163,90,0.14);
+  border-color: var(--ch-green);
+  color: var(--ch-green);
+  background: var(--ch-green-light);
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 6px 16px rgba(31,163,90,0.15);
 }
-.cat-pill:hover i {
-  transform: scale(1.22) rotate(4deg);
-}
-
-.main-grid {
-  display:grid;
-  grid-template-columns:260px 1fr;
-  justify-content:center;
-  gap:32px;
-  padding:40px 5%;
-  max-width:1100px;
-  margin:0 auto;
+.cat-pill:hover i { transform: scale(1.2); }
+.cat-pill-more {
+  color: var(--ch-green);
+  font-weight: 800;
+  border-color: #A7F3D0;
+  background: #F0FDF4;
 }
 
-.filter-box {
-  background:#fff;
-  border-radius:14px;
-  padding:18px;
-  border:1px solid #e2e8f0;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+/* ── Bloque 1: Filtros de Búsqueda + Crear Perfil + Stats Semanales */
+.main-v2-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 28px;
+  padding: 40px 6%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
-.filter-box:hover {
+
+/* Filtro a la izquierda */
+.v2-filter-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+.v2-filter-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.v2-filter-title { font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--ch-dark); }
+.v2-badge-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #FEF3C7;
+  color: #B45309;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.v2-filter-desc {
+  font-size: 0.8rem;
+  color: var(--ch-muted);
+  line-height: 1.5;
+  margin: 0 0 18px;
+}
+.v2-form-group { margin-bottom: 14px; }
+.v2-form-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ch-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  display: block;
+}
+.v2-select, .v2-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--ch-border);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  background: #F8FAFC;
+  color: var(--ch-slate);
+  outline: none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+.v2-select:focus, .v2-input:focus {
+  border-color: var(--ch-green);
+  box-shadow: 0 0 0 3px rgba(31,163,90,0.15);
+  background: #fff;
+}
+.v2-btn-filter-activate {
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid var(--ch-border);
+  color: var(--ch-slate);
+  font-weight: 700;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  transition: all 0.2s ease;
+  margin-top: 14px;
+}
+.v2-btn-filter-activate:hover {
+  border-color: var(--ch-green);
+  color: var(--ch-green);
+  background: var(--ch-green-light);
   transform: translateY(-2px);
-  box-shadow: var(--sh-md);
 }
-.filter-label {
-  font-size:0.72rem;
-  font-weight:700;
-  color:#64748b;
-  margin-bottom:6px;
-  display:block;
-  text-transform:uppercase;
-  letter-spacing:0.5px;
+
+/* Columna derecha: Crear perfil + Banner estadístico */
+.v2-profile-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 16px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+  margin-bottom: 20px;
 }
-.filter-select {
-  width:100%;
-  padding:9px 12px;
-  border:1px solid #e2e8f0;
-  border-radius:8px;
-  font-size:0.88rem;
-  background:#f8fafc;
-  margin-bottom:14px;
-  outline:none;
-  color:#334155;
+.v2-profile-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #DCFCE7;
+  color: var(--ch-green);
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+.v2-profile-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 8px; color: var(--ch-dark); }
+.v2-profile-desc {
+  font-size: 0.88rem;
+  color: var(--ch-muted);
+  max-width: 480px;
+  margin: 0 auto 20px;
+  line-height: 1.55;
+}
+.v2-btn-profile-create {
+  display: inline-block;
+  background: var(--ch-green);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 12px 36px;
+  border-radius: 10px;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(31,163,90,0.3);
   transition: all 0.2s ease;
 }
-.filter-select:focus {
-  border-color:var(--green);
-  box-shadow: 0 0 0 3px rgba(31,163,90,0.15);
+.v2-btn-profile-create:hover {
+  background: var(--ch-green-mid);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(31,163,90,0.4);
+  color: #fff;
 }
 
-.side-card {
-  background:#fff;
-  border-radius:14px;
-  padding:20px;
-  border:1px solid #e2e8f0;
-  margin-bottom:16px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+/* Card oscura: Esta semana en El Salvador */
+.v2-weekly-stats-card {
+  background: linear-gradient(135deg, #0A192F 0%, #0F172A 100%);
+  border-radius: 16px;
+  padding: 24px 32px;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.08);
 }
-.side-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--sh-md);
+.v2-weekly-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #34D399;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.v2-weekly-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.v2-stat-number { font-size: 2.2rem; font-weight: 900; line-height: 1; color: #fff; }
+.v2-stat-text { font-size: 0.82rem; color: #94A3B8; margin-top: 6px; line-height: 1.4; }
+
+/* ── Banner de 4 Métricas Generales ───────────────────────────── */
+.v2-metrics-banner {
+  background: var(--ch-green-dark);
+  color: #fff;
+  padding: 44px 6%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  text-align: center;
+}
+.v2-metric-val { font-size: 2.4rem; font-weight: 900; margin-bottom: 4px; }
+.v2-metric-lbl { font-size: 0.85rem; opacity: 0.88; font-weight: 500; }
+
+/* ── Bloque 2: Oportunidades Destacadas de la Semana ──────────── */
+.v2-jobs-section {
+  padding: 56px 6% 36px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.v2-section-badge {
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ch-green);
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.v2-section-title {
+  text-align: center;
+  font-size: 1.85rem;
+  font-weight: 900;
+  margin: 0 0 10px;
+  color: var(--ch-dark);
+}
+.v2-section-sub {
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--ch-muted);
+  max-width: 640px;
+  margin: 0 auto 36px;
+  line-height: 1.55;
 }
 
-.stat-box {
-  background:linear-gradient(135deg, #064e3b, #065f46);
-  color:#fff;
-  border-radius:14px;
-  padding:20px;
-  position:relative;
-  overflow:hidden;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+.v2-job-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 14px;
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  transition: all 0.22s ease;
 }
-.stat-box:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(6,78,59,0.25);
+.v2-job-card:hover {
+  border-color: var(--ch-green);
+  box-shadow: 0 8px 24px rgba(6,78,59,0.08);
+  transform: translateY(-2px);
 }
-.stat-num { font-size:1.9rem; font-weight:900; }
-.stat-label { font-size:0.75rem; opacity:0.85; }
+.v2-job-left { display: flex; align-items: center; gap: 16px; }
+.v2-job-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+.v2-job-title { font-size: 1.02rem; font-weight: 800; margin: 0 0 4px; color: var(--ch-dark); }
+.v2-job-meta {
+  font-size: 0.78rem;
+  color: var(--ch-muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.v2-job-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #E2E8F0;
+  color: #475569;
+}
+.v2-job-pill.green { background: #DCFCE7; color: #166534; }
+.v2-job-pill.yellow { background: #FEF3C7; color: #92400E; }
+.v2-job-right { display: flex; align-items: center; gap: 20px; }
+.v2-job-salary {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--ch-green-mid);
+  white-space: nowrap;
+}
+.v2-btn-apply-lock {
+  border: 1.5px solid var(--ch-border);
+  background: #fff;
+  color: var(--ch-slate);
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 8px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.v2-btn-apply-lock:hover {
+  border-color: var(--ch-green);
+  color: var(--ch-green);
+  background: var(--ch-green-light);
+}
 
-.section-title { font-size:1.35rem; font-weight:800; color:#0f172a; margin-bottom:18px; }
-
-.tabs-wrap { padding:48px 5%; background:#fff; }
-.tabs-nav { display:flex; justify-content:center; gap:8px; margin-bottom:36px; flex-wrap:wrap; }
-.tab-btn {
-  padding:10px 22px;
-  border-radius:99px;
-  border:1.5px solid #e2e8f0;
-  background:#fff;
-  font-weight:700;
-  font-size:0.88rem;
-  color:#475569;
-  cursor:pointer;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+/* Lo más buscado */
+.v2-searched-wrap { margin-top: 36px; }
+.v2-searched-title {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ch-dark);
+  margin-bottom: 16px;
 }
-.tab-btn:hover {
-  border-color:var(--green);
-  color:var(--green);
-  transform: translateY(-2px) scale(1.03);
+.v2-searched-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
-.tab-btn.active {
-  background:var(--green);
-  border-color:var(--green);
-  color:#fff;
-  transform: scale(1.04);
-  box-shadow: 0 4px 14px rgba(31,163,90,0.3);
+.v2-search-chip {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 10px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ch-slate);
+  text-decoration: none;
+  transition: all 0.2s ease;
 }
-.tab-panel { display:none; }
-.tab-panel.active { display:block; animation: pageEnter 0.35s ease both; }
-
-.tips-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px; }
-.tip-card {
-  background:#f8fafc;
-  border-radius:14px;
-  padding:24px;
-  text-align:center;
-  transition: all 0.24s cubic-bezier(0.2, 0, 0, 1) !important;
-  border:1px solid #e2e8f0;
-}
-.tip-card:hover {
-  transform:translateY(-6px);
-  box-shadow:0 12px 28px rgba(0,0,0,0.08);
-  border-color:var(--green);
+.v2-search-chip:hover {
+  border-color: var(--ch-green);
+  color: var(--ch-green);
+  transform: translateX(4px);
+  background: var(--ch-green-light);
 }
 
-.how-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
-.how-step {
-  text-align:center;
-  padding:24px 16px;
-  border-radius:14px;
-  transition: transform 0.22s ease, background 0.22s ease;
+/* ── Bloque 3: "Así funciona tu panel al registrarte" (Página 5) */
+.v2-panel-preview-section {
+  padding: 60px 6%;
+  background: #fff;
+  border-top: 1px solid var(--ch-border);
+  border-bottom: 1px solid var(--ch-border);
 }
-.how-step:hover {
-  transform:translateY(-4px);
-  background: #f8fafc;
+.v2-panel-preview-container {
+  max-width: 1060px;
+  margin: 0 auto;
 }
-.how-icon {
-  width:64px;
-  height:64px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  margin:0 auto 16px;
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-  animation: stepPulse 3s infinite;
+.v2-panel-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
 }
-.how-step:hover .how-icon {
-  transform: scale(1.15) rotate(6deg);
+.v2-panel-header-left { max-width: 600px; }
+.v2-panel-toggle-wrap {
+  display: flex;
+  background: #F1F5F9;
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
 }
-.how-icon i { font-size:1.6rem; color:#fff; }
-.step-num { font-size:0.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+.v2-panel-toggle-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 18px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.v2-panel-toggle-btn.active {
+  background: #064E3B;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
 
-.faq-wrap { max-width:800px; margin:0 auto; }
-.faq-item {
-  background:#fff;
-  border:1px solid #e2e8f0;
-  border-radius:12px;
-  margin-bottom:10px;
-  overflow:hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+/* Ventana simulada de Dashboard */
+.v2-mock-window {
+  background: #F8FAFC;
+  border: 1px solid var(--ch-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
 }
-.faq-item:hover {
-  border-color:#cbd5e1;
-  box-shadow: var(--sh);
+.v2-mock-topbar {
+  background: #064E3B;
+  padding: 12px 20px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
-.faq-header {
-  padding:16px 20px;
-  display:flex;
-  justify-content:space-between;
-  font-weight:600;
-  cursor:pointer;
-  align-items:center;
-  font-size:0.95rem;
+.v2-mock-body {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+}
+
+/* Lista del mock */
+.v2-mock-list-hd {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ch-dark);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.v2-mock-item {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.15s ease;
+}
+.v2-mock-item:hover { transform: translateX(3px); }
+.v2-mock-item-title { font-size: 0.92rem; font-weight: 800; margin: 0 0 4px; color: var(--ch-dark); }
+.v2-mock-item-meta { font-size: 0.78rem; color: var(--ch-muted); }
+.v2-mock-item-price { font-size: 1rem; font-weight: 900; color: var(--ch-green-mid); }
+
+/* Card lateral del mock (Pago Protegido / Candidato Seleccionado) */
+.v2-mock-side-box {
+  background: #064E3B;
+  border-radius: 14px;
+  padding: 24px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.v2-escrow-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #A7F3D0;
+  margin-bottom: 8px;
+}
+.v2-escrow-amount { font-size: 2.2rem; font-weight: 900; line-height: 1; margin: 6px 0 10px; color: #fff; }
+.v2-escrow-text { font-size: 0.8rem; color: #D1FAE5; line-height: 1.5; margin: 0 0 20px; }
+.v2-btn-simulate {
+  background: #10B981;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 10px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+}
+.v2-btn-simulate:hover { background: #059669; }
+.v2-btn-mock-enter {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #fff;
+  border-radius: 9px;
+  padding: 10px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.v2-btn-mock-enter:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+/* ── Bloque 4: "Actividad Laboral por Departamento" (Página 6) ─ */
+.v2-map-section {
+  padding: 60px 6%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.v2-map-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.v2-zone-tabs {
+  display: flex;
+  gap: 6px;
+  background: #F1F5F9;
+  padding: 4px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.v2-zone-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.v2-zone-tab-btn.active {
+  background: #064E3B;
+  color: #fff;
+}
+
+.v2-map-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 28px;
+  align-items: start;
+}
+.v2-map-box {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.03);
+}
+.v2-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  font-size: 0.75rem;
+  color: var(--ch-muted);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.legend-box { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend-box.base { background: #6EE7B7; }
+.legend-box.high { background: #059669; }
+.legend-box.active { background: #064E3B; }
+
+/* SVG Map Styling */
+.sv-map-svg { width: 100%; height: auto; max-height: 270px; display: block; }
+.sv-dept {
+  fill: #6EE7B7;
+  stroke: #FFFFFF;
+  stroke-width: 1.5;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.sv-dept:hover {
+  fill: #059669;
+  transform: scale(1.01);
+  transform-origin: center;
+}
+.sv-dept.high-demand { fill: #10B981; }
+.sv-dept.selected { fill: #064E3B !important; stroke: #FDE047; stroke-width: 2.2; }
+.sv-dept-label {
+  font-size: 9px;
+  font-weight: 800;
+  fill: #064E3B;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.sv-dept.selected + .sv-dept-label, .sv-dept:hover + .sv-dept-label {
+  fill: #fff;
+}
+
+/* Botones Chips de Departamentos debajo del mapa */
+.v2-dept-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+.v2-dept-chip {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--ch-border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ch-slate);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.v2-dept-chip:hover {
+  border-color: var(--ch-green);
+  color: var(--ch-green);
+  background: #F0FDF4;
+}
+.v2-dept-chip.active {
+  background: #064E3B;
+  color: #fff;
+  border-color: #064E3B;
+}
+
+/* Card Dinámica de Información Departamental */
+.v2-dept-info-card {
+  background: #064E3B;
+  border-radius: 16px;
+  padding: 24px;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(6,78,59,0.25);
+  animation: pageEnter 0.3s ease both;
+}
+.v2-dic-tag { font-size: 0.75rem; color: #A7F3D0; font-weight: 700; margin-bottom: 2px; }
+.v2-dic-title { font-size: 1.6rem; font-weight: 900; margin: 0 0 18px; color: #fff; }
+.v2-dic-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.v2-dic-stat-lbl { font-size: 0.72rem; color: #D1FAE5; display: flex; align-items: center; gap: 4px; }
+.v2-dic-stat-val { font-size: 1.5rem; font-weight: 900; color: #fff; margin-top: 2px; }
+.v2-dic-row { margin-bottom: 12px; font-size: 0.82rem; }
+.v2-dic-row-lbl { color: #A7F3D0; margin-bottom: 4px; display: block; font-size: 0.76rem; }
+.v2-dic-badges-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.v2-dic-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+}
+.v2-btn-register-dept {
+  display: block;
+  width: 100%;
+  text-align: center;
+  background: #10B981;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  margin-top: 20px;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+.v2-btn-register-dept:hover {
+  background: #059669;
+  transform: translateY(-2px);
+  color: #fff;
+}
+
+/* ── Bloque 5: "Explora Chambazo" (Tabs & Testimonios) ────────── */
+.v2-explora-section {
+  padding: 56px 6%;
+  background: #fff;
+}
+.v2-explora-tabs-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 36px;
+  flex-wrap: wrap;
+}
+.v2-explora-tab-btn {
+  padding: 9px 22px;
+  border-radius: 99px;
+  border: 1.5px solid var(--ch-border);
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--ch-slate);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.v2-explora-tab-btn:hover { border-color: var(--ch-green); color: var(--ch-green); }
+.v2-explora-tab-btn.active {
+  background: var(--ch-green);
+  border-color: var(--ch-green);
+  color: #fff;
+}
+
+.v2-testimonials-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+.v2-testimonial-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.22s ease;
+}
+.v2-testimonial-card:hover {
+  box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+  transform: translateY(-4px);
+  border-color: var(--ch-green);
+}
+.v2-testimonial-img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+.v2-testimonial-body { padding: 18px; }
+.v2-stars { color: #F59E0B; font-size: 0.9rem; margin-bottom: 6px; }
+.v2-test-author { font-weight: 800; font-size: 0.92rem; color: var(--ch-dark); margin: 0; }
+.v2-test-role { font-size: 0.74rem; color: var(--ch-muted); margin-bottom: 8px; }
+.v2-test-quote { font-size: 0.82rem; color: var(--ch-slate); line-height: 1.5; font-style: italic; margin: 0; }
+
+.v2-how-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+.v2-how-card {
+  text-align: center;
+  padding: 24px 14px;
+  background: #F8FAFC;
+  border: 1px solid var(--ch-border);
+  border-radius: 14px;
+}
+.v2-how-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: #fff;
+}
+.v2-how-num { font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; color: var(--ch-muted); text-transform: uppercase; margin-bottom: 4px; }
+.v2-how-title { font-size: 0.95rem; font-weight: 800; color: var(--ch-dark); margin-bottom: 6px; }
+.v2-how-desc { font-size: 0.8rem; color: var(--ch-muted); line-height: 1.45; margin: 0; }
+
+/* ── Bloque 6: Preguntas Frecuentes (Página 7) ─────────────────── */
+.v2-faq-section {
+  padding: 56px 6%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+.v2-faq-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+.v2-faq-card:hover { border-color: #CBD5E1; }
+.v2-faq-header {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ch-dark);
+  cursor: pointer;
+  background: #fff;
   transition: background 0.15s ease;
 }
-.faq-header:hover { background:#f8fafc; }
-.faq-header i { transition:transform 0.3s; color:#94a3b8; }
-.faq-body {
-  padding:0 20px;
-  max-height:0;
-  overflow:hidden;
-  transition:max-height 0.35s ease, padding 0.35s ease;
-  font-size:0.9rem;
-  color:#475569;
-  line-height:1.7;
+.v2-faq-header:hover { background: #F8FAFC; }
+.v2-faq-header i { transition: transform 0.25s ease; color: var(--ch-muted); }
+.v2-faq-body {
+  padding: 0 20px;
+  max-height: 0;
+  overflow: hidden;
+  font-size: 0.88rem;
+  color: var(--ch-slate);
+  line-height: 1.6;
+  transition: max-height 0.3s ease, padding 0.3s ease;
 }
-.faq-item.active .faq-body { max-height:220px; padding:0 20px 18px; }
-.faq-item.active .faq-header i { transform:rotate(180deg); color:var(--green); }
-.faq-item.active .faq-header { color:var(--green-dark); }
-
-.test-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
-.test-card {
-  background:#fff;
-  border:1px solid #e2e8f0;
-  border-radius:14px;
-  overflow:hidden;
-  transition: all 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+.v2-faq-card.active .v2-faq-body {
+  max-height: 220px;
+  padding: 0 20px 18px;
 }
-.test-card:hover {
-  box-shadow:0 12px 30px rgba(0,0,0,0.1);
-  transform:translateY(-5px);
-  border-color:var(--green);
+.v2-faq-card.active .v2-faq-header {
+  color: var(--ch-green-mid);
 }
-.test-img {
-  width:100%;
-  height:200px;
-  object-fit:cover;
-  object-position:center center;
-  display:block;
-  background:#e2e8f0;
-  transition: transform 0.35s ease;
-}
-.test-card:hover .test-img {
-  transform: scale(1.05);
-}
-.test-body { padding:18px; }
-.stars { color:#f59e0b; margin-bottom:8px; }
-
-.counter-section {
-  background:linear-gradient(135deg, var(--green-dark), #047857);
-  color:#fff;
-  padding:52px 5%;
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:24px;
-  text-align:center;
-}
-.counter-num {
-  font-size:2.5rem;
-  font-weight:900;
-  transition: transform 0.2s ease;
-}
-.counter-label { font-size:0.88rem; opacity:0.85; margin-top:4px; }
-
-.cat-box {
-  border:1px solid #e2e8f0;
-  background:#fff;
-  padding:14px 16px;
-  border-radius:12px;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  font-weight:700;
-  color:#334155;
-  cursor:pointer;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-  font-size:0.9rem;
-}
-.cat-box:hover {
-  border-color:var(--green);
-  color:var(--green);
-  background:#f0fdf4;
-  transform: translateX(4px) scale(1.02);
+.v2-faq-card.active .v2-faq-header i {
+  transform: rotate(180deg);
+  color: var(--ch-green);
 }
 
-.footer { background:#0f172a; color:#94a3b8; padding:48px 5% 24px; }
-.footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:40px; margin-bottom:32px; }
-.footer h4 { color:#f1f5f9; font-weight:700; margin-bottom:14px; font-size:0.9rem; }
-.footer a { color:#94a3b8; text-decoration:none; display:block; margin-bottom:10px; font-size:0.85rem; transition:0.15s; }
-.footer a:hover { color:#fff; }
-.footer-bottom { border-top:1px solid #1e293b; padding-top:22px; display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; }
-
-.job-list-row {
-  display:flex;
-  align-items:center;
-  gap:16px;
-  padding:14px 18px;
-  border:1px solid #e2e8f0;
-  border-radius:12px;
-  background:#fff;
-  text-decoration:none;
-  color:#0f172a;
-  transition: all 0.22s cubic-bezier(0.2, 0, 0, 1) !important;
-  margin-bottom:10px;
+/* ── Bloque 7: Final CTA & Footer ──────────────────────────────── */
+.v2-final-cta-section {
+  background: var(--ch-green-dark);
+  color: #fff;
+  padding: 60px 6%;
+  text-align: center;
 }
-.job-list-row:hover {
-  border-color:var(--green);
-  box-shadow:0 6px 20px rgba(6,78,59,0.12);
-  transform: translateX(6px);
-}
-.job-list-emoji { font-size:1.6rem; flex-shrink:0; width:40px; text-align:center; transition: transform 0.2s ease; }
-.job-list-row:hover .job-list-emoji { transform: scale(1.2); }
-.job-list-mid { flex:1; min-width:0; }
-.job-list-title { font-weight:800; font-size:0.92rem; margin-bottom:2px; }
-.job-list-meta { font-size:0.78rem; color:#64748b; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.job-list-badge { font-size:0.68rem; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap; }
-.job-list-price { font-weight:800; color:var(--green-dark); font-size:0.92rem; flex-shrink:0; white-space:nowrap; }
-
-.buscado-row {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:11px 16px;
-  background:#fff;
-  border:1px solid #e2e8f0;
-  border-radius:8px;
-  text-decoration:none;
-  color:#334155;
-  font-size:0.85rem;
-  font-weight:600;
+.v2-final-cta-title { font-size: 2.1rem; font-weight: 900; margin: 0 0 10px; color: #fff; }
+.v2-final-cta-sub { font-size: 0.96rem; opacity: 0.9; max-width: 540px; margin: 0 auto 28px; line-height: 1.5; }
+.v2-final-cta-btns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.v2-btn-cta-white {
+  background: #fff;
+  color: var(--ch-green-dark);
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 12px 28px;
+  border-radius: 10px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   transition: all 0.2s ease;
 }
-.buscado-row:hover {
-  border-color:var(--green);
-  color:var(--green);
-  transform: translateX(4px);
+.v2-btn-cta-white:hover {
+  background: #F0FDF4;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.15);
 }
-.buscado-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+.v2-btn-cta-outline {
+  background: transparent;
+  border: 1.5px solid rgba(255,255,255,0.4);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 12px 28px;
+  border-radius: 10px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+.v2-btn-cta-outline:hover {
+  background: rgba(255,255,255,0.12);
+  border-color: #fff;
+  transform: translateY(-2px);
+}
 
-@media(max-width:1100px){ .main-grid { grid-template-columns:1fr; } }
-@media(max-width:900px){ .how-grid { grid-template-columns:repeat(2,1fr); } .test-grid { grid-template-columns:1fr 1fr; } .counter-section { grid-template-columns:repeat(2,1fr); } .footer-grid { grid-template-columns:1fr 1fr; } }
-@media(max-width:600px){ .hero-title { font-size:2rem; } .how-grid,.test-grid,.counter-section { grid-template-columns:1fr; } .alert-banner{margin-top:16px;} }
+/* Footer */
+.v2-footer {
+  background: #0B132B;
+  color: #94A3B8;
+  padding: 56px 6% 28px;
+}
+.v2-footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 40px;
+  max-width: 1160px;
+  margin: 0 auto 36px;
+}
+.v2-footer-brand { font-size: 1.4rem; font-weight: 900; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.v2-footer-brand i { color: var(--ch-green); }
+.v2-footer-desc { font-size: 0.85rem; line-height: 1.6; margin-bottom: 18px; max-width: 300px; }
+.v2-footer-socials { display: flex; gap: 12px; }
+.v2-footer-social-link {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: background 0.2s ease;
+}
+.v2-footer-social-link:hover { background: var(--ch-green); }
+
+.v2-footer-col h4 { font-size: 0.9rem; font-weight: 800; color: #fff; margin: 0 0 16px; }
+.v2-footer-col a {
+  display: block;
+  color: #94A3B8;
+  text-decoration: none;
+  font-size: 0.84rem;
+  margin-bottom: 10px;
+  transition: color 0.15s ease;
+}
+.v2-footer-col a:hover { color: #fff; }
+
+.v2-footer-bottom {
+  max-width: 1160px;
+  margin: 0 auto;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+}
+
+/* Responsividad */
+@media (max-width: 992px) {
+  .main-v2-grid { grid-template-columns: 1fr; }
+  .v2-map-content-grid { grid-template-columns: 1fr; }
+  .v2-mock-body { grid-template-columns: 1fr; }
+  .v2-metrics-banner { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .v2-how-grid { grid-template-columns: repeat(2, 1fr); }
+  .v2-testimonials-grid { grid-template-columns: 1fr; }
+  .v2-footer-grid { grid-template-columns: 1fr 1fr; }
+  .v2-searched-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .hero-title { font-size: 2.1rem; }
+  .v2-metrics-banner { grid-template-columns: 1fr; }
+  .v2-how-grid { grid-template-columns: 1fr; }
+  .v2-footer-grid { grid-template-columns: 1fr; }
+  .v2-searched-grid { grid-template-columns: 1fr; }
+  .v2-job-card { flex-direction: column; align-items: flex-start; }
+  .v2-job-right { width: 100%; justify-content: space-between; margin-top: 10px; }
+}
 </style>
 
-<!-- HERO -->
+<!-- 1. HERO -->
 <div class="hero-section">
   <div class="hero-content">
     <div class="hero-badge-pill">
@@ -509,359 +1203,716 @@ body { background:#f8fafc; margin:0; }
     </div>
     <h1 class="hero-title">Chamba que impulsa tu futuro.</h1>
     <p class="hero-sub">Encuentra oportunidades laborales confiables en El Salvador. Busca y postula a chambas en tu comunidad de manera fácil, rápida y segura.</p>
-    <a href="{% if request.user.is_authenticated %}{% if request.user.profile.rol == 'contratista' %}{% url 'buscar_trabajadores' %}{% else %}{% url 'home_trabajador' %}{% endif %}{% else %}{% url 'login' %}{% endif %}" class="btn btn-g btn-lg hero-cta" style="font-size:1rem;padding:14px 34px;border-radius:12px;font-weight:800;display:inline-flex;align-items:center;gap:10px;">
+    <a href="{% if request.user.is_authenticated %}{% if request.user.profile.rol == 'contratista' %}{% url 'buscar_trabajadores' %}{% else %}{% url 'home_trabajador' %}{% endif %}{% else %}{% url 'login' %}{% endif %}" class="btn btn-g btn-lg hero-cta">
       <i class="bi bi-search"></i> Explorar oportunidades
     </a>
   </div>
 </div>
 
-<!-- ALERTA (movida arriba) -->
-<div class="alert-banner">
-  <div>
-    <h4 style="font-size:1.1rem; font-weight:800; margin:0 0 6px;">¿No encuentras lo que buscas?</h4>
-    <p style="font-size:0.85rem; margin:0; opacity:0.9;">Crea una alerta y te avisaremos cuando haya nuevas chambas para ti.</p>
-  </div>
-  <a href="{% url 'login' %}" class="btn" style="background:#fff; color:var(--green-dark); font-weight:700; padding:10px 20px; border-radius:8px; text-decoration:none;white-space:nowrap;">Crear Alerta <i class="bi bi-bell-fill"></i></a>
-</div>
-
-<!-- CATEGORIES (centrado) -->
-<div class="cats-bar">
-  <div style="font-weight:800;color:#0f172a;font-size:0.92rem;margin-right:8px;white-space:nowrap;">Categoría</div>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-search"></i>Habilidad</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-geo-alt-fill" style="color:#ef4444;"></i>Ubicación</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-hammer"></i>Carpintería</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-paint-bucket" style="color:#f59e0b;"></i>Pintura</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-stars" style="color:#3b82f6;"></i>Limpieza</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-flower1" style="color:#22c55e;"></i>Jardinería</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-lightning-charge" style="color:#f59e0b;"></i>Electricidad</a>
-  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-wrench" style="color:#6366f1;"></i>Plomería</a>
-  <a href="{% url 'login' %}" class="cat-pill" style="color:var(--green);font-weight:700;">Ver todas <i class="bi bi-chevron-right"></i></a>
-</div>
-
-<!-- MAIN GRID: filtros + panel de registro (ya sin "Chambas Destacadas", que se eliminó) -->
-<div class="main-grid">
-  <div>
-    <h2 class="section-title" style="font-size:1rem;">Filtra tu búsqueda</h2>
-    <div class="filter-box">
-      <label class="filter-label">Categoría</label>
-      <select class="filter-select">
-        <option>Todas</option><option>Electricidad</option><option>Limpieza</option>
-        <option>Carpintería</option><option>Cocina</option><option>Jardinería</option>
-      </select>
-      <label class="filter-label">Ubicación</label>
-      <select class="filter-select">
-        <option>Todas</option><option>San Salvador</option><option>Santa Ana</option>
-        <option>San Miguel</option><option>Santa Tecla</option><option>Sonsonate</option>
-      </select>
-      <label class="filter-label">Rango Salarial</label>
-      <select class="filter-select" style="margin-bottom:4px;">
-        <option>Todas</option><option>$0 - $200</option><option>$200 - $400</option>
-        <option>$400 - $700</option><option>$700+</option>
-      </select>
-      <input type="text" placeholder="Sueldo exacto..." style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:0.85rem;background:#f8fafc;color:#334155;outline:none;box-sizing:border-box;">
+<!-- 2. ALERTA FLOTANTE -->
+<div class="alert-banner-wrap">
+  <div class="alert-banner">
+    <div>
+      <div class="alert-title">¿No encuentras lo que buscas?</div>
+      <div class="alert-sub">Crea una alerta y te avisaremos cuando haya nuevas chambas para ti.</div>
     </div>
-  </div>
-
-  <div>
-    <div class="side-card" style="text-align:center;">
-      <div style="width:52px;height:52px;border-radius:26px;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
-        <i class="bi bi-person-fill-add" style="font-size:1.6rem;color:var(--green);"></i>
-      </div>
-      <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">Crea tu perfil</h3>
-      <p style="font-size:0.8rem;color:#64748b;margin-bottom:14px;line-height:1.5;">Perfil recomendado para recibir notificaciones de chambas que se adapten a ti.</p>
-      <a href="{% url 'registro_step1' %}" class="btn btn-g btn-full" style="justify-content:center;">Crear perfil</a>
-    </div>
-    <div class="stat-box">
-      <div style="font-size:0.75rem;opacity:0.8;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px;">📊 Esta Semana</div>
-      <div style="display:flex;justify-content:space-between;">
-        <div>
-          <div class="stat-num">+300</div>
-          <div class="stat-label">Chambas nuevas</div>
-        </div>
-        <div style="width:1px;background:rgba(255,255,255,0.2);"></div>
-        <div style="text-align:right;">
-          <div class="stat-num">+1,500</div>
-          <div class="stat-label">Perfiles activos</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- COUNTER SECTION -->
-<div class="counter-section">
-  <div><div class="counter-num">+10,000</div><div class="counter-label">Chambas publicadas</div></div>
-  <div><div class="counter-num">+5,000</div><div class="counter-label">Trabajadores registrados</div></div>
-  <div><div class="counter-num">+2,000</div><div class="counter-label">Contratistas activos</div></div>
-  <div><div class="counter-num">98%</div><div class="counter-label">Satisfacción de usuarios</div></div>
-</div>
-
-<!-- EXPLORA CHAMBAZO: Cómo funciona / Consejos / Testimonios, en pestañas -->
-<div class="tabs-wrap" id="explora-chambazo">
-  <h2 class="section-title" style="text-align:center;font-size:1.6rem;">Explora Chambazo</h2>
-  <p style="text-align:center;color:#64748b;margin-bottom:8px;font-size:0.95rem;">Todo lo que necesitas saber antes de empezar.</p>
-  <div class="tabs-nav">
-    <button class="tab-btn active" data-tab="como-funciona" onclick="mostrarTab('como-funciona')">Cómo funciona</button>
-    <button class="tab-btn" data-tab="consejos" onclick="mostrarTab('consejos')">Consejos</button>
-    <button class="tab-btn" data-tab="testimonios" onclick="mostrarTab('testimonios')">Lo que dicen nuestros usuarios</button>
-  </div>
-
-  <div class="tab-panel active" id="panel-como-funciona">
-    <div class="how-grid">
-      <div class="how-step">
-        <div class="how-icon" style="background:var(--green);"><i class="bi bi-person-plus-fill"></i></div>
-        <div class="step-num" style="color:var(--green);">Paso 1</div>
-        <h3 style="font-size:0.95rem;font-weight:800;margin:0 0 8px;">Crea tu cuenta</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin:0;">Regístrate como Trabajador o Contratista en menos de 2 minutos.</p>
-      </div>
-      <div class="how-step">
-        <div class="how-icon" style="background:#3b82f6;"><i class="bi bi-search"></i></div>
-        <div class="step-num" style="color:#3b82f6;">Paso 2</div>
-        <h3 style="font-size:0.95rem;font-weight:800;margin:0 0 8px;">Explora chambas</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin:0;">Filtra por categoría, ubicación y salario para la mejor opción.</p>
-      </div>
-      <div class="how-step">
-        <div class="how-icon" style="background:#f59e0b;"><i class="bi bi-send-fill"></i></div>
-        <div class="step-num" style="color:#f59e0b;">Paso 3</div>
-        <h3 style="font-size:0.95rem;font-weight:800;margin:0 0 8px;">Postúlate</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin:0;">Envía tu perfil y espera la respuesta del contratista al instante.</p>
-      </div>
-      <div class="how-step">
-        <div class="how-icon" style="background:#8b5cf6;"><i class="bi bi-cash-coin"></i></div>
-        <div class="step-num" style="color:#8b5cf6;">Paso 4</div>
-        <h3 style="font-size:0.95rem;font-weight:800;margin:0 0 8px;">¡Cobra seguro!</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin:0;">Tu pago está protegido. Se libera cuando el trabajo es confirmado.</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="tab-panel" id="panel-consejos">
-    <div class="tips-grid">
-      <div class="tip-card">
-        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" style="height:68px;margin-bottom:14px;" alt="Perfil">
-        <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">Cómo destacar tu perfil</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin-bottom:14px;line-height:1.6;">Tips para que las empresas te encuentren fácilmente.</p>
-        <a href="{% url 'login' %}" class="btn btn-outline btn-sm" style="font-size:0.82rem;">Ver Consejos</a>
-      </div>
-      <div class="tip-card">
-        <img src="https://cdn-icons-png.flaticon.com/512/1006/1006555.png" style="height:68px;margin-bottom:14px;" alt="Entrevista">
-        <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">Prepárate para la entrevista</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin-bottom:14px;line-height:1.6;">Las preguntas más comunes y cómo responderlas con éxito.</p>
-        <a href="{% url 'login' %}" class="btn btn-g btn-sm" style="font-size:0.82rem;">Aprender Más</a>
-      </div>
-      <div class="tip-card">
-        <img src="https://cdn-icons-png.flaticon.com/512/854/854929.png" style="height:68px;margin-bottom:14px;" alt="Mapa">
-        <h3 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">Navega chambas en tu zona</h3>
-        <p style="font-size:0.82rem;color:#64748b;margin-bottom:14px;line-height:1.6;">Usa el mapa interactivo para encontrar tu mejor opción cerca.</p>
-        <a href="{% url 'login' %}" class="btn btn-sm" style="background:#064e3b;color:#fff;border:none;border-radius:8px;padding:8px 16px;text-decoration:none;font-size:0.82rem;">Explorar Mapas</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="tab-panel" id="panel-testimonios">
-    <div class="test-grid">
-      <div class="test-card">
-        <img class="test-img" src="https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=800&q=80" alt="María G.">
-        <div class="test-body">
-          <div class="stars">★★★★★</div>
-          <h4 style="font-weight:800;margin:0 0 4px;font-size:0.95rem;">María G. | San Salvador</h4>
-          <div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">Limpieza Residencial</div>
-          <p style="font-size:0.85rem;color:#334155;font-style:italic;margin:0;line-height:1.6;">"Gracias a Chambazo encontré trabajo estable en menos de una semana. ¡Súper confiable!"</p>
-        </div>
-      </div>
-      <div class="test-card">
-        <img class="test-img" src="https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=800&q=80" alt="Juan C.">
-        <div class="test-body">
-          <div class="stars">★★★★★</div>
-          <h4 style="font-weight:800;margin:0 0 4px;font-size:0.95rem;">Juan C. | Santa Ana</h4>
-          <div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">Cocinero de Restaurante</div>
-          <p style="font-size:0.85rem;color:#334155;font-style:italic;margin:0;line-height:1.6;">"Increíble plataforma para conseguir chambas extras. Ya llevo 3 contratos este mes."</p>
-        </div>
-      </div>
-      <div class="test-card">
-        <img class="test-img" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80" alt="Luis M.">
-        <div class="test-body">
-          <div class="stars">★★★★★</div>
-          <h4 style="font-weight:800;margin:0 0 4px;font-size:0.95rem;">Luis M. | Santa Tecla</h4>
-          <div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">Electricidad y Reparaciones</div>
-          <p style="font-size:0.85rem;color:#334155;font-style:italic;margin:0;line-height:1.6;">"Panel muy intuitivo y atención rápida. Chambazo cambió mi futuro laboral completamente."</p>
-        </div>
-      </div>
-    </div>
-    <div style="text-align:center;margin-top:32px;">
-      <a href="{% url 'login' %}" class="btn btn-g" style="padding:12px 32px;font-size:0.95rem;">Ver más testimonios <i class="bi bi-arrow-right"></i></a>
-    </div>
-  </div>
-</div>
-
-<!-- CATEGORÍAS -->
-<div style="padding:40px 5%;">
-  <h2 class="section-title">Explora Más Categorías</h2>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;">
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-heart-pulse" style="font-size:1.3rem;color:#ef4444;"></i> Salud y Cuidado</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-cone-striped" style="font-size:1.3rem;color:#f59e0b;"></i> Construcción</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-house-door" style="font-size:1.3rem;color:#3b82f6;"></i> Servicios Domésticos</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-book" style="font-size:1.3rem;color:var(--green);"></i> Educación</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-car-front" style="font-size:1.3rem;color:#6b7280;"></i> Mecánica</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-shop" style="font-size:1.3rem;color:#8b5cf6;"></i> Ventas y Comercio</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-camera" style="font-size:1.3rem;color:#ec4899;"></i> Fotografía y Video</div>
-    <div class="cat-box" onclick="window.location='{% url 'login' %}'"><i class="bi bi-laptop" style="font-size:1.3rem;color:#0ea5e9;"></i> Tecnología y TI</div>
-  </div>
-</div>
-
-<!-- OPORTUNIDADES DESTACADAS DE LA SEMANA (formato lista, única sección de destacadas) -->
-<div style="padding:0 5% 40px;max-width:900px;margin:0 auto;">
-  <h2 class="section-title" style="border-bottom:3px solid var(--green);padding-bottom:10px;">Oportunidades Destacadas de la Semana</h2>
-
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">🍳</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Cocinero de Restaurante</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#f0fdf4;color:var(--green-dark);">Cocina</span>
-        <span><i class="bi bi-geo-alt"></i> Santa Ana</span>
-      </div>
-    </div>
-    <div class="job-list-price">$100 - $200</div>
-  </a>
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">⚡</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Electricista Residencial</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#eff6ff;color:#1d4ed8;">Electricidad</span>
-        <span><i class="bi bi-geo-alt"></i> San Salvador</span>
-      </div>
-    </div>
-    <div class="job-list-price">$200 - $300</div>
-  </a>
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">🚚</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Conductor de Reparto</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#fef9c3;color:#854d0e;">Transporte</span>
-        <span><i class="bi bi-geo-alt"></i> San Salvador</span>
-      </div>
-    </div>
-    <div class="job-list-price">$200 - $300</div>
-  </a>
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">📊</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Auxiliar Contable</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#f5f3ff;color:#6d28d9;">Oficina</span>
-        <span><i class="bi bi-geo-alt"></i> San Miguel</span>
-      </div>
-    </div>
-    <div class="job-list-price">$300 - $400</div>
-  </a>
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">🚗</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Conductor Residencial</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#fef9c3;color:#854d0e;">Transporte</span>
-        <span><i class="bi bi-geo-alt"></i> San Miguel</span>
-      </div>
-    </div>
-    <div class="job-list-price">$250 - $350</div>
-  </a>
-  <a href="{% url 'login' %}" class="job-list-row">
-    <div class="job-list-emoji">📦</div>
-    <div class="job-list-mid">
-      <div class="job-list-title">Preparador de Bodega</div>
-      <div class="job-list-meta">
-        <span class="job-list-badge" style="background:#ecfdf5;color:#064e3b;">Bodega</span>
-        <span><i class="bi bi-geo-alt"></i> San Salvador</span>
-      </div>
-    </div>
-    <div class="job-list-price">$300 - $500</div>
-  </a>
-
-  <!-- LO MÁS BUSCADO (ahora debajo de Oportunidades, no al lado) -->
-  <h2 class="section-title" style="margin-top:36px;">Lo Más Buscado</h2>
-  <div class="buscado-grid">
-    <a href="{% url 'login' %}" class="buscado-row">Auxiliar Contable <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-    <a href="{% url 'login' %}" class="buscado-row">Motociclista <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-    <a href="{% url 'login' %}" class="buscado-row">Ayudante de Albañil <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-    <a href="{% url 'login' %}" class="buscado-row">Panadero <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-    <a href="{% url 'login' %}" class="buscado-row">Mecánico <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-    <a href="{% url 'login' %}" class="buscado-row">Limpiadora <i class="bi bi-arrow-right" style="font-size:0.75rem;"></i></a>
-  </div>
-</div>
-
-<!-- FAQ -->
-<div style="background:#f8fafc;padding:48px 5%;border-top:1px solid #e2e8f0;">
-  <div class="faq-wrap">
-    <h2 class="section-title" style="text-align:center;font-size:1.6rem;">Preguntas Frecuentes</h2>
-    <p style="text-align:center;color:#64748b;margin-bottom:32px;">Todo lo que necesitas saber sobre Chambazo.</p>
-
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>¿Cómo me postulo a una chamba?</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">Es muy sencillo. Regístrate como trabajador, completa tu perfil con tus habilidades, y podrás navegar por el mapa o las categorías para enviar tu postulación con un solo clic.</div>
-    </div>
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>¿Es seguro el pago?</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">Sí. Chambazo actúa como intermediario de confianza. El cliente deposita el dinero al contratarte y nosotros te lo liberamos cuando el trabajo sea confirmado como finalizado.</div>
-    </div>
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>¿Cómo creo mi perfil?</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">Haz clic en el botón "Registrarse", selecciona tu rol como Trabajador, y sigue los pasos para añadir tus datos personales, foto, habilidades y ubicación.</div>
-    </div>
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>¿Qué pasa si el cliente no paga?</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">No te preocupes. Al usar nuestra función de pago protegido, el cliente debe pagar por adelantado. Si realizaste el trabajo correctamente, tu pago está garantizado.</div>
-    </div>
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>¿Puedo publicar chambas siendo contratista?</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">¡Por supuesto! Regístrate como Contratista, publica el trabajo indicando categoría, salario, ubicación y descripción, y recibe postulaciones de trabajadores calificados.</div>
-    </div>
-    <div class="faq-item" onclick="this.classList.toggle('active')">
-      <div class="faq-header"><span>Soporte técnico</span><i class="bi bi-chevron-down"></i></div>
-      <div class="faq-body">Si tienes algún problema con la plataforma, puedes contactar a nuestro equipo de soporte técnico 24/7. Respondemos en menos de 2 horas.</div>
-    </div>
-  </div>
-</div>
-
-<!-- CTA -->
-<div style="background:linear-gradient(135deg, #064e3b, #065f46);color:#fff;padding:60px 5%;text-align:center;">
-  <h2 style="font-size:1.8rem;font-weight:900;margin-bottom:14px;">¿Listo para encontrar tu chamba?</h2>
-  <p style="font-size:0.95rem;opacity:0.85;margin-bottom:30px;max-width:480px;margin-left:auto;margin-right:auto;line-height:1.6;">Únete a miles de trabajadores salvadoreños que ya usan Chambazo para crecer profesionalmente.</p>
-  <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
-    <a href="{% url 'registro_step1' %}" class="btn" style="background:#fff;color:var(--green-dark);padding:13px 28px;border-radius:10px;font-weight:800;font-size:0.95rem;text-decoration:none;">
-      <i class="bi bi-person-plus-fill"></i> Crear cuenta gratis
+    <a href="{% if request.user.is_authenticated %}{% url 'preferencias_notificaciones' %}{% else %}{% url 'login' %}{% endif %}" class="btn-alert">
+      Crear Alerta <i class="bi bi-bell-fill" style="color:var(--ch-green-mid);"></i>
     </a>
-    <a href="{% url 'login' %}" class="btn" style="background:transparent;color:#fff;border:2px solid rgba(255,255,255,0.45);padding:13px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none;">
+  </div>
+</div>
+
+<!-- 3. BARRA HORIZONTAL DE CATEGORÍAS -->
+<div class="cats-bar-wrap">
+  <div class="cats-bar-label">Categoría</div>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-search" style="color:#64748B;"></i>Habilidad</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-geo-alt-fill" style="color:#EF4444;"></i>Ubicación</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-hammer" style="color:#854D0E;"></i>Carpintería</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-paint-bucket" style="color:#F59E0B;"></i>Pintura</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-stars" style="color:#3B82F6;"></i>Limpieza</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-flower1" style="color:#10B981;"></i>Jardinería</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-lightning-charge" style="color:#F59E0B;"></i>Electricidad</a>
+  <a href="{% url 'login' %}" class="cat-pill"><i class="bi bi-wrench" style="color:#6366F1;"></i>Plomería</a>
+  <a href="{% url 'login' %}" class="cat-pill cat-pill-more">Ver todas <i class="bi bi-chevron-right"></i></a>
+</div>
+
+<!-- 4. BLOQUE PRINCIPAL V2 (Filtra tu búsqueda + Crea tu perfil + Métricas de la semana) -->
+<div class="main-v2-grid">
+  <!-- Columna izquierda: Filtros con candado para registrarse -->
+  <div class="v2-filter-card">
+    <div class="v2-filter-hd">
+      <h3 class="v2-filter-title">Filtra tu búsqueda</h3>
+      <span class="v2-badge-locked"><i class="bi bi-lock-fill"></i> Solo en tu panel</span>
+    </div>
+    <p class="v2-filter-desc">Regístrate gratis para activar los filtros avanzados en tiempo real dentro de tu panel de usuario.</p>
+    
+    <div class="v2-form-group">
+      <label class="v2-form-label">Categoría</label>
+      <select class="v2-select" id="homeCatSelect">
+        <option>Tecnología y TI</option>
+        <option>Electricidad Residencial</option>
+        <option>Construcción y Albañilería</option>
+        <option>Mecánica y Transporte</option>
+        <option>Oficina y Contabilidad</option>
+        <option>Limpieza y Mantenimiento</option>
+      </select>
+    </div>
+
+    <div class="v2-form-group">
+      <label class="v2-form-label">Ubicación</label>
+      <select class="v2-select" id="homeUbicSelect">
+        <option>Todos los departamentos</option>
+        <option>San Salvador</option>
+        <option>La Libertad</option>
+        <option>Santa Ana</option>
+        <option>San Miguel</option>
+        <option>Sonsonate</option>
+        <option>Usulután</option>
+      </select>
+    </div>
+
+    <div class="v2-form-group">
+      <label class="v2-form-label">Rango Salarial</label>
+      <select class="v2-select">
+        <option>Definido por el contratista</option>
+        <option>$100 - $300 USD</option>
+        <option>$300 - $600 USD</option>
+        <option>$600+ USD</option>
+      </select>
+    </div>
+
+    <div class="v2-form-group">
+      <label class="v2-form-label">Sueldo Referencial</label>
+      <input type="text" class="v2-input" placeholder="Sueldo exacto...">
+    </div>
+
+    <button type="button" class="v2-btn-filter-activate" onclick="window.location.href='{% url 'registro_step1' %}'">
+      <i class="bi bi-lock-fill"></i> Crear cuenta para activar filtros
+    </button>
+  </div>
+
+  <!-- Columna derecha: Crea tu perfil + Estadísticas Semanales -->
+  <div>
+    <div class="v2-profile-card">
+      <div class="v2-profile-icon"><i class="bi bi-person-fill-add"></i></div>
+      <h2 class="v2-profile-title">Crea tu perfil</h2>
+      <p class="v2-profile-desc">Perfil recomendado para acceder a tu panel, recibir notificaciones de chambas que se adapten a ti y postularte en segundos.</p>
+      <a href="{% url 'registro_step1' %}" class="v2-btn-profile-create">Crear perfil gratis</a>
+    </div>
+
+    <div class="v2-weekly-stats-card">
+      <div class="v2-weekly-tag"><i class="bi bi-calendar-check-fill"></i> Esta semana en El Salvador</div>
+      <div class="v2-weekly-stats-grid">
+        <div>
+          <div class="v2-stat-number">+300</div>
+          <div class="v2-stat-text">Chambas nuevas publicadas por contratistas y empresas</div>
+        </div>
+        <div>
+          <div class="v2-stat-number">+1,500</div>
+          <div class="v2-stat-text">Perfiles activos verificados listos para trabajar hoy</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. BANNER DE MÉTRICAS GENERALES -->
+<div class="v2-metrics-banner">
+  <div>
+    <div class="v2-metric-val">+10,000</div>
+    <div class="v2-metric-lbl">Chambas publicadas</div>
+  </div>
+  <div>
+    <div class="v2-metric-val">+5,000</div>
+    <div class="v2-metric-lbl">Trabajadores registrados</div>
+  </div>
+  <div>
+    <div class="v2-metric-val">+2,000</div>
+    <div class="v2-metric-lbl">Contratistas activos</div>
+  </div>
+  <div>
+    <div class="v2-metric-val">98%</div>
+    <div class="v2-metric-lbl">Satisfacción de usuarios</div>
+  </div>
+</div>
+
+<!-- 6. OPORTUNIDADES DESTACADAS DE LA SEMANA (Página 4) -->
+<div class="v2-jobs-section">
+  <div class="v2-section-badge">Vista previa de la bolsa semanal</div>
+  <h2 class="v2-section-title">Oportunidades Destacadas de la Semana</h2>
+  <p class="v2-section-sub">Estas son algunas vacantes publicadas recientemente. Crea tu cuenta o inicia sesión para ver los detalles completos y postularte desde tu panel.</p>
+
+  <!-- Vacante 1 -->
+  <div class="v2-job-card">
+    <div class="v2-job-left">
+      <div class="v2-job-icon-wrap" style="color:#F59E0B;">🍳</div>
+      <div>
+        <h4 class="v2-job-title">Cocinero de Restaurante</h4>
+        <div class="v2-job-meta">
+          <span>Cocina</span> · <span>Santa Ana</span> · <span>Tiempo completo</span> · <span class="v2-job-pill">Turno vespertino</span> · <span>Hoy</span>
+        </div>
+      </div>
+    </div>
+    <div class="v2-job-right">
+      <div class="v2-job-salary">$160 - $200</div>
+      <a href="{% url 'login' %}" class="v2-btn-apply-lock"><i class="bi bi-lock-fill"></i> Postular en panel</a>
+    </div>
+  </div>
+
+  <!-- Vacante 2 -->
+  <div class="v2-job-card">
+    <div class="v2-job-left">
+      <div class="v2-job-icon-wrap" style="color:#EAB308;">⚡</div>
+      <div>
+        <h4 class="v2-job-title">Electricista Residencial</h4>
+        <div class="v2-job-meta">
+          <span>Electricidad</span> · <span>San Salvador</span> · <span>Por proyecto</span> · <span class="v2-job-pill green">Pago Protegido</span> · <span>Hace 2 horas</span>
+        </div>
+      </div>
+    </div>
+    <div class="v2-job-right">
+      <div class="v2-job-salary">$200 - $300</div>
+      <a href="{% url 'login' %}" class="v2-btn-apply-lock"><i class="bi bi-lock-fill"></i> Postular en panel</a>
+    </div>
+  </div>
+
+  <!-- Vacante 3 -->
+  <div class="v2-job-card">
+    <div class="v2-job-left">
+      <div class="v2-job-icon-wrap" style="color:#3B82F6;">🚚</div>
+      <div>
+        <h4 class="v2-job-title">Conductor de Reparto</h4>
+        <div class="v2-job-meta">
+          <span>Transporte</span> · <span>San Salvador</span> · <span>Tiempo completo</span> · <span class="v2-job-pill">Ruta AMSS</span> · <span>Hace 4 horas</span>
+        </div>
+      </div>
+    </div>
+    <div class="v2-job-right">
+      <div class="v2-job-salary">$200 - $300</div>
+      <a href="{% url 'login' %}" class="v2-btn-apply-lock"><i class="bi bi-lock-fill"></i> Postular en panel</a>
+    </div>
+  </div>
+
+  <!-- Vacante 4 -->
+  <div class="v2-job-card">
+    <div class="v2-job-left">
+      <div class="v2-job-icon-wrap" style="color:#6366F1;">💼</div>
+      <div>
+        <h4 class="v2-job-title">Auxiliar Contable</h4>
+        <div class="v2-job-meta">
+          <span>Oficina</span> · <span>San Miguel</span> · <span>Plaza fija</span> · <span class="v2-job-pill yellow">Facturación DTE</span> · <span>Ayer</span>
+        </div>
+      </div>
+    </div>
+    <div class="v2-job-right">
+      <div class="v2-job-salary">$360 - $400</div>
+      <a href="{% url 'login' %}" class="v2-btn-apply-lock"><i class="bi bi-lock-fill"></i> Postular en panel</a>
+    </div>
+  </div>
+
+  <!-- Vacante 5 -->
+  <div class="v2-job-card">
+    <div class="v2-job-left">
+      <div class="v2-job-icon-wrap" style="color:#10B981;">🏠</div>
+      <div>
+        <h4 class="v2-job-title">Conductor Residencial</h4>
+        <div class="v2-job-meta">
+          <span>Transporte</span> · <span>La Libertad</span> · <span>Tiempo completo</span> · <span class="v2-job-pill">Santa Tecla</span> · <span>Hoy</span>
+        </div>
+      </div>
+    </div>
+    <div class="v2-job-right">
+      <div class="v2-job-salary">$350 - $450</div>
+      <a href="{% url 'login' %}" class="v2-btn-apply-lock"><i class="bi bi-lock-fill"></i> Postular en panel</a>
+    </div>
+  </div>
+
+  <!-- Lo Más Buscado -->
+  <div class="v2-searched-wrap">
+    <div class="v2-searched-title">Lo Más Buscado</div>
+    <div class="v2-searched-grid">
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Auxiliar Contable</span> <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Motociclista</span> <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Ayudante de Albañil</span> <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Panadero</span> <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Mecánico</span> <i class="bi bi-arrow-right"></i></a>
+      <a href="{% url 'login' %}" class="v2-search-chip"><span><i class="bi bi-search"></i> Limpiadora</span> <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+</div>
+
+<!-- 7. SECCIÓN NUEVA: "ASÍ FUNCIONA TU PANEL AL REGISTRARTE" (Página 5) -->
+<div class="v2-panel-preview-section">
+  <div class="v2-panel-preview-container">
+    <div class="v2-panel-header-row">
+      <div class="v2-panel-header-left">
+        <div class="v2-section-badge" style="text-align:left;">Innovación en gestión laboral</div>
+        <h2 class="v2-section-title" style="text-align:left;">Así funciona tu panel al registrarte en Chambazo</h2>
+        <p class="v2-section-sub" style="text-align:left; margin:0;">Las tarifas y condiciones se acuerdan directamente entre trabajador y contratista. Nuestro panel organiza postulaciones, verificación por DUI y respaldo de pagos.</p>
+      </div>
+      <div class="v2-panel-toggle-wrap">
+        <button type="button" class="v2-panel-toggle-btn active" id="btnToggleTrabajador" onclick="mostrarMockPanel('trabajador')">Vista Panel Trabajador</button>
+        <button type="button" class="v2-panel-toggle-btn" id="btnToggleContratista" onclick="mostrarMockPanel('contratista')">Vista Panel Contratista</button>
+      </div>
+    </div>
+
+    <!-- Mock Window: VISTA TRABAJADOR -->
+    <div class="v2-mock-window" id="mockPanelTrabajador">
+      <div class="v2-mock-topbar">
+        <span>Panel Chambazo · Modo Trabajador</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="bi bi-patch-check-fill" style="color:#34D399;"></i> DUI Verificado</span>
+      </div>
+      <div class="v2-mock-body">
+        <div>
+          <div class="v2-mock-list-hd">
+            <span>Seguimiento de tus postulaciones</span>
+          </div>
+          <div class="v2-mock-item">
+            <div>
+              <div class="v2-mock-item-title">Electricista Residencial · Santa Tecla</div>
+              <div class="v2-mock-item-meta">Grupo Inmobiliario Cuscatlán · <strong style="color:#059669;">Contrato aceptado</strong> · Pago en resguardo</div>
+            </div>
+            <div class="v2-mock-item-price">$280.00</div>
+          </div>
+          <div class="v2-mock-item">
+            <div>
+              <div class="v2-mock-item-title">Mantenimiento Eléctrico · San Benito</div>
+              <div class="v2-mock-item-meta">Torres del Pacífico · <strong style="color:#2563EB;">Entrevista confirmada para mañana</strong></div>
+            </div>
+            <div class="v2-mock-item-price">$320.00</div>
+          </div>
+          <div class="v2-mock-item">
+            <div>
+              <div class="v2-mock-item-title">Instalación de Luminarias · Zaragoza</div>
+              <div class="v2-mock-item-meta">Residenciales del Sur · Postulación enviada hace 1 hora</div>
+            </div>
+            <div class="v2-mock-item-price">$190.00</div>
+          </div>
+        </div>
+
+        <!-- Columna derecha del mock trabajador: Pago protegido -->
+        <div class="v2-mock-side-box">
+          <div>
+            <div class="v2-escrow-badge"><i class="bi bi-shield-check"></i> Simulación de Pago Protegido</div>
+            <div class="v2-escrow-amount" id="escrowAmountText">$280.00 USD</div>
+            <p class="v2-escrow-text" id="escrowDescText">Fondos depositados por el contratista antes de que inicies la obra.</p>
+          </div>
+          <div>
+            <button type="button" class="v2-btn-simulate" id="btnSimularCobro" onclick="ejecutarSimulacionCobro()">
+              <i class="bi bi-play-circle-fill"></i> Simular entrega y cobro
+            </button>
+            <a href="{% url 'registro_step1' %}" class="v2-btn-mock-enter">Crear mi cuenta y entrar al panel</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mock Window: VISTA CONTRATISTA (Oculta por defecto) -->
+    <div class="v2-mock-window" id="mockPanelContratista" style="display:none;">
+      <div class="v2-mock-topbar" style="background:#0F172A;">
+        <span>Panel Chambazo · Modo Contratista</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="bi bi-patch-check-fill" style="color:#38BDF8;"></i> Empresa Verificada</span>
+      </div>
+      <div class="v2-mock-body">
+        <div>
+          <div class="v2-mock-list-hd">
+            <span>Postulantes verificados para tu obra</span>
+            <span style="font-size:0.78rem;color:#059669;font-weight:700;"><i class="bi bi-people-fill"></i> 3 disponibles</span>
+          </div>
+          <div class="v2-mock-item" onclick="seleccionarMockCandidato('Carlos Ernesto Mejía', 'Electricista Certificado · Santa Tecla, La Libertad', '★ 4.9 (18 obras)')" style="cursor:pointer;border-left:4px solid #10B981;">
+            <div>
+              <div class="v2-mock-item-title">Carlos Ernesto Mejía</div>
+              <div class="v2-mock-item-meta">Electricista Certificado · Santa Tecla, La Libertad · <strong style="color:#F59E0B;">★ 4.9 (18 obras)</strong></div>
+            </div>
+            <div class="v2-mock-item-price">$240 por proyecto</div>
+          </div>
+          <div class="v2-mock-item" onclick="seleccionarMockCandidato('Kevin Alexander Rivas', 'Técnico Electricista · Soyapango, San Salvador', '★ 4.8 (12 obras)')" style="cursor:pointer;">
+            <div>
+              <div class="v2-mock-item-title">Kevin Alexander Rivas</div>
+              <div class="v2-mock-item-meta">Técnico Electricista · Soyapango, San Salvador · <strong style="color:#F59E0B;">★ 4.8 (12 obras)</strong></div>
+            </div>
+            <div class="v2-mock-item-price">$225 por proyecto</div>
+          </div>
+          <div class="v2-mock-item" onclick="seleccionarMockCandidato('Marvin Orellana', 'Instalaciones 110/220V · Antiguo Cuscatlán', '★ 5.0 (24 obras)')" style="cursor:pointer;">
+            <div>
+              <div class="v2-mock-item-title">Marvin Orellana</div>
+              <div class="v2-mock-item-meta">Instalaciones 110/220V · Antiguo Cuscatlán · <strong style="color:#F59E0B;">★ 5.0 (24 obras)</strong></div>
+            </div>
+            <div class="v2-mock-item-price">$265 por proyecto</div>
+          </div>
+        </div>
+
+        <!-- Columna derecha del mock contratista -->
+        <div class="v2-mock-side-box" style="background:#0F172A;">
+          <div>
+            <div class="v2-escrow-badge" style="color:#7DD3FC;"><i class="bi bi-person-check-fill"></i> Candidato seleccionado</div>
+            <div style="font-size:1.3rem;font-weight:900;color:#fff;margin:8px 0 4px;" id="mockCandName">Carlos Ernesto Mejía</div>
+            <div style="font-size:0.8rem;color:#94A3B8;margin-bottom:14px;" id="mockCandRole">Electricista Certificado · Santa Tecla, La Libertad</div>
+            <div style="background:rgba(255,255,255,0.06);padding:10px 14px;border-radius:8px;font-size:0.78rem;color:#E2E8F0;line-height:1.4;">
+              <i class="bi bi-check-circle-fill" style="color:#10B981;"></i> DUI y referencias laborales verificadas en El Salvador.
+            </div>
+          </div>
+          <div style="margin-top:20px;">
+            <a href="{% url 'registro_step1' %}" class="v2-btn-simulate" style="display:block;text-align:center;text-decoration:none;">
+              <i class="bi bi-lock-fill"></i> Registrar empresa para contratar
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 8. SECCIÓN NUEVA: "ACTIVIDAD LABORAL POR DEPARTAMENTO" (Página 6) -->
+<div class="v2-map-section">
+  <div class="v2-map-header-row">
+    <div>
+      <div class="v2-section-badge" style="text-align:left;">Cobertura en los 14 departamentos</div>
+      <h2 class="v2-section-title" style="text-align:left;">Actividad laboral por departamento en El Salvador</h2>
+      <p class="v2-section-sub" style="text-align:left; margin:0;">Explora dónde hay mayor movimiento de contratistas y trabajadores registrados antes de crear tu perfil.</p>
+    </div>
+    <!-- Pestañas de Zona -->
+    <div class="v2-zone-tabs">
+      <button type="button" class="v2-zone-tab-btn active" onclick="filtrarZonaMapa('todo')">Todo el país</button>
+      <button type="button" class="v2-zone-tab-btn" onclick="filtrarZonaMapa('occidente')">Zona Occidente</button>
+      <button type="button" class="v2-zone-tab-btn" onclick="filtrarZonaMapa('central')">Zona Central</button>
+      <button type="button" class="v2-zone-tab-btn" onclick="filtrarZonaMapa('paracentral')">Zona Paracentral</button>
+      <button type="button" class="v2-zone-tab-btn" onclick="filtrarZonaMapa('oriente')">Zona Oriente</button>
+    </div>
+  </div>
+
+  <div class="v2-map-content-grid">
+    <!-- Caja del Mapa SVG interactivo -->
+    <div class="v2-map-box">
+      <div class="v2-map-legend">
+        <span>Haz clic en un departamento para ver su actividad:</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box base"></span> Base</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box high"></span> Alta demanda</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box active"></span> Seleccionado</span>
+      </div>
+
+      <!-- SVG Interactivo de El Salvador con los 14 departamentos -->
+      <svg viewBox="0 0 700 320" class="sv-map-svg" id="svMapElSalvador">
+        <!-- Ahuachapán -->
+        <path id="dept-ahuachapan" class="sv-dept" data-dept="Ahuachapán" data-zone="Zona Occidente" d="M 30,120 L 70,80 L 110,95 L 100,165 L 60,195 L 35,160 Z" onclick="seleccionarDepartamento('Ahuachapán')"></path>
+        <text x="65" y="145" class="sv-dept-label">Ahuachapán</text>
+
+        <!-- Santa Ana -->
+        <path id="dept-santa-ana" class="sv-dept high-demand" data-dept="Santa Ana" data-zone="Zona Occidente" d="M 70,80 L 150,45 L 200,80 L 175,150 L 110,135 L 110,95 Z" onclick="seleccionarDepartamento('Santa Ana')"></path>
+        <text x="145" y="105" class="sv-dept-label">Santa Ana</text>
+
+        <!-- Sonsonate -->
+        <path id="dept-sonsonate" class="sv-dept" data-dept="Sonsonate" data-zone="Zona Occidente" d="M 60,195 L 100,165 L 165,155 L 160,230 L 95,230 Z" onclick="seleccionarDepartamento('Sonsonate')"></path>
+        <text x="115" y="200" class="sv-dept-label">Sonsonate</text>
+
+        <!-- Chalatenango -->
+        <path id="dept-chalatenango" class="sv-dept" data-dept="Chalatenango" data-zone="Zona Central" d="M 150,45 L 290,30 L 315,95 L 245,115 L 200,80 Z" onclick="seleccionarDepartamento('Chalatenango')"></path>
+        <text x="240" y="75" class="sv-dept-label">Chalatenango</text>
+
+        <!-- La Libertad -->
+        <path id="dept-la-libertad" class="sv-dept high-demand" data-dept="La Libertad" data-zone="Zona Central" d="M 165,155 L 235,140 L 255,200 L 220,250 L 160,230 Z" onclick="seleccionarDepartamento('La Libertad')"></path>
+        <text x="205" y="195" class="sv-dept-label">La Libertad</text>
+
+        <!-- San Salvador -->
+        <path id="dept-san-salvador" class="sv-dept high-demand selected" data-dept="San Salvador" data-zone="Zona Central" d="M 235,140 L 275,130 L 285,175 L 255,200 Z" onclick="seleccionarDepartamento('San Salvador')"></path>
+        <text x="260" y="165" class="sv-dept-label">San Salvador</text>
+
+        <!-- Cuscatlán -->
+        <path id="dept-cuscatlan" class="sv-dept" data-dept="Cuscatlán" data-zone="Zona Central" d="M 275,130 L 315,115 L 325,160 L 285,175 Z" onclick="seleccionarDepartamento('Cuscatlán')"></path>
+        <text x="300" y="148" class="sv-dept-label">Cuscatlán</text>
+
+        <!-- Cabañas -->
+        <path id="dept-cabanas" class="sv-dept" data-dept="Cabañas" data-zone="Zona Paracentral" d="M 315,95 L 390,85 L 405,145 L 335,145 L 315,115 Z" onclick="seleccionarDepartamento('Cabañas')"></path>
+        <text x="360" y="120" class="sv-dept-label">Cabañas</text>
+
+        <!-- La Paz -->
+        <path id="dept-la-paz" class="sv-dept" data-dept="La Paz" data-zone="Zona Paracentral" d="M 255,200 L 325,185 L 335,260 L 265,265 L 220,250 Z" onclick="seleccionarDepartamento('La Paz')"></path>
+        <text x="285" y="235" class="sv-dept-label">La Paz</text>
+
+        <!-- San Vicente -->
+        <path id="dept-san-vicente" class="sv-dept" data-dept="San Vicente" data-zone="Zona Paracentral" d="M 325,160 L 405,145 L 395,230 L 335,225 L 325,185 Z" onclick="seleccionarDepartamento('San Vicente')"></path>
+        <text x="365" y="195" class="sv-dept-label">San Vicente</text>
+
+        <!-- Usulután -->
+        <path id="dept-usulutan" class="sv-dept high-demand" data-dept="Usulután" data-zone="Zona Oriente" d="M 395,230 L 485,210 L 495,290 L 415,295 L 335,260 Z" onclick="seleccionarDepartamento('Usulután')"></path>
+        <text x="440" y="260" class="sv-dept-label">Usulután</text>
+
+        <!-- San Miguel -->
+        <path id="dept-san-miguel" class="sv-dept high-demand" data-dept="San Miguel" data-zone="Zona Oriente" d="M 405,145 L 485,125 L 535,165 L 515,245 L 485,210 L 395,190 Z" onclick="seleccionarDepartamento('San Miguel')"></path>
+        <text x="465" y="175" class="sv-dept-label">San Miguel</text>
+
+        <!-- Morazán -->
+        <path id="dept-morazan" class="sv-dept" data-dept="Morazán" data-zone="Zona Oriente" d="M 485,125 L 575,105 L 585,175 L 535,165 Z" onclick="seleccionarDepartamento('Morazán')"></path>
+        <text x="535" y="145" class="sv-dept-label">Morazán</text>
+
+        <!-- La Unión -->
+        <path id="dept-la-union" class="sv-dept" data-dept="La Unión" data-zone="Zona Oriente" d="M 535,165 L 585,175 L 635,220 L 595,285 L 515,245 Z" onclick="seleccionarDepartamento('La Unión')"></path>
+        <text x="575" y="225" class="sv-dept-label">La Unión</text>
+
+        <!-- Océano Pacífico Marca -->
+        <text x="300" y="305" style="font-size:10px;fill:#94A3B8;letter-spacing:2px;font-weight:700;">OCÉANO PACÍFICO</text>
+      </svg>
+
+      <!-- Botones chips de los 14 departamentos -->
+      <div class="v2-dept-chips-wrap" id="deptChipsWrap">
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Ahuachapán')">Ahuachapán</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Santa Ana')">Santa Ana</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Sonsonate')">Sonsonate</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Chalatenango')">Chalatenango</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('La Libertad')">La Libertad</button>
+        <button type="button" class="v2-dept-chip active" onclick="seleccionarDepartamento('San Salvador')">San Salvador</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Cuscatlán')">Cuscatlán</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('La Paz')">La Paz</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Cabañas')">Cabañas</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('San Vicente')">San Vicente</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Usulután')">Usulután</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('San Miguel')">San Miguel</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('Morazán')">Morazán</button>
+        <button type="button" class="v2-dept-chip" onclick="seleccionarDepartamento('La Unión')">La Unión</button>
+      </div>
+    </div>
+
+    <!-- Card lateral dinámica de estadísticas departamentales -->
+    <div class="v2-dept-info-card" id="deptInfoCard">
+      <div class="v2-dic-tag" id="deptZoneTag">Zona Central · El Salvador</div>
+      <h3 class="v2-dic-title" id="deptNameTitle">San Salvador</h3>
+
+      <div class="v2-dic-stats-grid">
+        <div>
+          <div class="v2-dic-stat-lbl"><i class="bi bi-briefcase-fill"></i> Chambas activas</div>
+          <div class="v2-dic-stat-val" id="deptChambasVal">1,850</div>
+        </div>
+        <div>
+          <div class="v2-dic-stat-lbl"><i class="bi bi-person-badge-fill"></i> Perfiles verificados</div>
+          <div class="v2-dic-stat-val" id="deptPerfilesVal">2,740</div>
+        </div>
+      </div>
+
+      <div class="v2-dic-row">
+        <span class="v2-dic-row-lbl"><i class="bi bi-clock-history"></i> Tiempo medio de respuesta:</span>
+        <strong style="color:#fff;" id="deptTiempoVal">0.8 horas</strong>
+      </div>
+
+      <div class="v2-dic-row">
+        <span class="v2-dic-row-lbl"><i class="bi bi-graph-up-arrow"></i> Oficios con mayor demanda hoy:</span>
+        <div class="v2-dic-badges-wrap" id="deptDemandBadges">
+          <span class="v2-dic-pill">Tecnología</span>
+          <span class="v2-dic-pill">Electricidad</span>
+          <span class="v2-dic-pill">Oficina</span>
+          <span class="v2-dic-pill">Plomería</span>
+        </div>
+      </div>
+
+      <a href="{% url 'registro_step1' %}" class="v2-btn-register-dept" id="btnRegisterDept">
+        Registrarme para San Salvador ↗
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 9. SECCIÓN: "EXPLORA CHAMBAZO" (Tabs: Cómo funciona, Consejos, Testimonios) -->
+<div class="v2-explora-section" id="explora-chambazo">
+  <div class="v2-section-badge">Explora Chambazo</div>
+  <h2 class="v2-section-title">Todo lo que necesitas saber antes de empezar</h2>
+  <div class="v2-explora-tabs-nav">
+    <button type="button" class="v2-explora-tab-btn active" id="tabBtnComoFunciona" onclick="activarTabExplora('como-funciona')">Cómo funciona</button>
+    <button type="button" class="v2-explora-tab-btn" id="tabBtnConsejos" onclick="activarTabExplora('consejos')">Consejos</button>
+    <button type="button" class="v2-explora-tab-btn" id="tabBtnTestimonios" onclick="activarTabExplora('testimonios')">Lo que dicen nuestros usuarios</button>
+  </div>
+
+  <!-- Tab 1: Cómo Funciona (4 Pasos) -->
+  <div class="v2-how-grid" id="panelComoFunciona">
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#10B981;"><i class="bi bi-person-fill-add"></i></div>
+      <div class="v2-how-num">Paso 1</div>
+      <div class="v2-how-title">Crea tu cuenta</div>
+      <p class="v2-how-desc">Regístrate como Trabajador o Contratista en menos de 2 minutos.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#3B82F6;"><i class="bi bi-search"></i></div>
+      <div class="v2-how-num">Paso 2</div>
+      <div class="v2-how-title">Explora chambas</div>
+      <p class="v2-how-desc">Filtra por categoría, ubicación y salario para la mejor opción.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#F59E0B;"><i class="bi bi-send-fill"></i></div>
+      <div class="v2-how-num">Paso 3</div>
+      <div class="v2-how-title">Postúlate</div>
+      <p class="v2-how-desc">Envía tu perfil y espera la respuesta del contratista al instante.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#8B5CF6;"><i class="bi bi-shield-lock-fill"></i></div>
+      <div class="v2-how-num">Paso 4</div>
+      <div class="v2-how-title">¡Cobra seguro!</div>
+      <p class="v2-how-desc">Tu pago está protegido. Se libera cuando el trabajo es confirmado.</p>
+    </div>
+  </div>
+
+  <!-- Tab 2: Consejos (Oculto por defecto) -->
+  <div class="v2-how-grid" id="panelConsejos" style="display:none;">
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#059669;"><i class="bi bi-card-checklist"></i></div>
+      <div class="v2-how-title">Verifica tu DUI</div>
+      <p class="v2-how-desc">Los perfiles verificados tienen 4 veces más probabilidades de ser contratados.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#2563EB;"><i class="bi bi-images"></i></div>
+      <div class="v2-how-title">Sube fotos de tus obras</div>
+      <p class="v2-how-desc">Muestra trabajos previos de carpintería, pintura o electricidad para generar confianza.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#D97706;"><i class="bi bi-chat-dots-fill"></i></div>
+      <div class="v2-how-title">Acuerda precios claros</div>
+      <p class="v2-how-desc">Define el alcance y costos antes de iniciar la obra para evitar malentendidos.</p>
+    </div>
+    <div class="v2-how-card">
+      <div class="v2-how-icon" style="background:#7C3AED;"><i class="bi bi-star-fill"></i></div>
+      <div class="v2-how-title">Pide valoraciones</div>
+      <p class="v2-how-desc">Solicita a tus clientes que dejen 5 estrellas al terminar el servicio.</p>
+    </div>
+  </div>
+
+  <!-- Tab 3: Testimonios con Fotos reales (Página 6) -->
+  <div id="panelTestimonios" style="display:none;">
+    <div class="v2-testimonials-grid">
+      <div class="v2-testimonial-card">
+        <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="María G.">
+        <div class="v2-testimonial-body">
+          <div class="v2-stars">★★★★★</div>
+          <h4 class="v2-test-author">María G. | San Salvador</h4>
+          <div class="v2-test-role">Limpieza Residencial</div>
+          <p class="v2-test-quote">"Gracias a Chambazo encontré trabajo estable en menos de una semana. ¡Súper confiable y me pagan al instante!"</p>
+        </div>
+      </div>
+
+      <div class="v2-testimonial-card">
+        <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Juan C.">
+        <div class="v2-testimonial-body">
+          <div class="v2-stars">★★★★★</div>
+          <h4 class="v2-test-author">Juan C. | Santa Ana</h4>
+          <div class="v2-test-role">Cocinero de Restaurante</div>
+          <p class="v2-test-quote">"Increíble plataforma para conseguir chambas extras. Ya llevo 3 contratos este mes y todo el proceso es transparente."</p>
+        </div>
+      </div>
+
+      <div class="v2-testimonial-card">
+        <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Luis M.">
+        <div class="v2-testimonial-body">
+          <div class="v2-stars">★★★★★</div>
+          <h4 class="v2-test-author">Luis M. | Santa Tecla</h4>
+          <div class="v2-test-role">Electricista y Reparaciones</div>
+          <p class="v2-test-quote">"Panel muy intuitivo y atención rápida. Chambazo cambió mi futuro laboral completamente permitiéndome crecer."</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 10. PREGUNTAS FRECUENTES (Página 7) -->
+<div class="v2-faq-section">
+  <div class="v2-section-badge">Preguntas Frecuentes</div>
+  <h2 class="v2-section-title">Todo lo que necesitas saber sobre Chambazo.</h2>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>¿Cómo me postulo a una chamba?</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      Es muy sencillo. Regístrate como trabajador, completa tu perfil con tus habilidades y explora las vacantes disponibles. Con tu plan básico o superior podrás postularte en un solo clic.
+    </div>
+  </div>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>¿Es seguro el pago?</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      Sí. Chambazo cuenta con un mecanismo de Pago Protegido / Resguardo. El cliente deposita los fondos al pactar el servicio y estos se liberan al trabajador una vez entregada y confirmada la obra.
+    </div>
+  </div>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>¿Cómo creo mi perfil?</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      Haz clic en el botón "Registrarse", selecciona tu rol (Trabajador u Oficio o Empresa/Contratista), ingresa tus datos básicos y sube tu comprobante de DUI para recibir la insignia de verificación oficial.
+    </div>
+  </div>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>¿Qué pasa si el cliente no paga?</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      No te preocupes. Al usar nuestra función de pago protegido, el dinero queda resguardado antes de que inicies labores. Si surge cualquier desacuerdo, nuestro equipo de mediación interviene con evidencias para garantizar tu cobro.
+    </div>
+  </div>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>¿Puedo publicar chambas siendo contratista?</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      ¡Por supuesto! Regístrate como Contratista o Empresa, define los requerimientos de la plaza, fija el punto en el mapa interactivo de El Salvador y recibe postulaciones de especialistas verificados en minutos.
+    </div>
+  </div>
+
+  <div class="v2-faq-card" onclick="this.classList.toggle('active')">
+    <div class="v2-faq-header">
+      <span>Soporte técnico</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    <div class="v2-faq-body">
+      Si tienes algún problema o duda sobre la plataforma, puedes visitar nuestro Centro de Ayuda o enviar un ticket de soporte. Respondemos en un promedio menor a 2 horas.
+    </div>
+  </div>
+</div>
+
+<!-- 11. FINAL CTA -->
+<div class="v2-final-cta-section">
+  <h2 class="v2-final-cta-title">¿Listo para encontrar tu chamba?</h2>
+  <p class="v2-final-cta-sub">Únete a miles de trabajadores salvadoreños que ya usan Chambazo para crecer profesionalmente.</p>
+  <div class="v2-final-cta-btns">
+    <a href="{% url 'registro_step1' %}" class="v2-btn-cta-white">
+      <i class="bi bi-person-fill-add"></i> Crear cuenta gratis
+    </a>
+    <a href="{% url 'login' %}" class="v2-btn-cta-outline">
       <i class="bi bi-box-arrow-in-right"></i> Iniciar sesión
     </a>
   </div>
 </div>
 
-<!-- FOOTER -->
-<footer class="footer">
-  <div class="footer-grid">
+<!-- 12. FOOTER -->
+<footer class="v2-footer">
+  <div class="v2-footer-grid">
     <div>
-      <div style="font-size:1.35rem;font-weight:900;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
-        <i class="bi bi-wrench-adjustable-circle-fill" style="color:var(--green);"></i> Chambazo
+      <div class="v2-footer-brand">
+        <i class="bi bi-wrench-adjustable-circle-fill"></i> Chambazo
       </div>
-      <p style="font-size:0.82rem;line-height:1.7;color:#94a3b8;max-width:260px;">La plataforma líder en El Salvador para conectar trabajadores con oportunidades reales de empleo.</p>
-      <div style="display:flex;gap:10px;margin-top:18px;">
-        <a href="#" style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;color:#94a3b8;text-decoration:none;" onmouseover="this.style.background='var(--green)';this.style.color='#fff'" onmouseout="this.style.background='#1e293b';this.style.color='#94a3b8'"><i class="bi bi-facebook"></i></a>
-        <a href="#" style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;color:#94a3b8;text-decoration:none;" onmouseover="this.style.background='var(--green)';this.style.color='#fff'" onmouseout="this.style.background='#1e293b';this.style.color='#94a3b8'"><i class="bi bi-instagram"></i></a>
-        <a href="#" style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;color:#94a3b8;text-decoration:none;" onmouseover="this.style.background='var(--green)';this.style.color='#fff'" onmouseout="this.style.background='#1e293b';this.style.color='#94a3b8'"><i class="bi bi-twitter-x"></i></a>
-        <a href="#" style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;color:#94a3b8;text-decoration:none;" onmouseover="this.style.background='var(--green)';this.style.color='#fff'" onmouseout="this.style.background='#1e293b';this.style.color='#94a3b8'"><i class="bi bi-whatsapp"></i></a>
+      <p class="v2-footer-desc">La plataforma líder en El Salvador para conectar trabajadores con oportunidades reales de empleo.</p>
+      <div class="v2-footer-socials">
+        <a href="https://facebook.com" class="v2-footer-social-link" target="_blank"><i class="bi bi-facebook"></i></a>
+        <a href="https://instagram.com" class="v2-footer-social-link" target="_blank"><i class="bi bi-instagram"></i></a>
+        <a href="https://x.com" class="v2-footer-social-link" target="_blank"><i class="bi bi-twitter-x"></i></a>
+        <a href="https://whatsapp.com" class="v2-footer-social-link" target="_blank"><i class="bi bi-whatsapp"></i></a>
       </div>
     </div>
-    <div>
+
+    <div class="v2-footer-col">
       <h4>Plataforma</h4>
       <a href="{% url 'login' %}">Buscar trabajo</a>
       <a href="{% url 'login' %}">Publicar trabajo</a>
       <a href="{% url 'registro_step1' %}">Crear cuenta</a>
-      <a href="#explora-chambazo" onclick="mostrarTab('como-funciona')">Cómo funciona</a>
+      <a href="#como-funciona" onclick="activarTabExplora('como-funciona')">Cómo funciona</a>
     </div>
-    <div>
+
+    <div class="v2-footer-col">
       <h4>Categorías</h4>
       <a href="{% url 'login' %}">Electricidad</a>
       <a href="{% url 'login' %}">Limpieza</a>
@@ -869,25 +1920,265 @@ body { background:#f8fafc; margin:0; }
       <a href="{% url 'login' %}">Jardinería</a>
       <a href="{% url 'login' %}">Cocina</a>
     </div>
-    <div>
+
+    <div class="v2-footer-col">
       <h4>Soporte</h4>
-      <a href="#explora-chambazo" onclick="mostrarTab('como-funciona')">Preguntas Frecuentes</a>
-      <a href="#">Centro de Ayuda</a>
-      <a href="#">Contacto</a>
-      <a href="{% url 'terminos_condiciones' %}">Términos y Condiciones</a>
-      <a href="{% url 'politica_privacidad' %}">Política de Privacidad</a>
+      <a href="{% url 'centro_ayuda' %}">Preguntas Frecuentes</a>
+      <a href="{% url 'centro_ayuda' %}">Centro de Ayuda</a>
+      <a href="{% url 'soporte_contacto' %}">Contacto</a>
+      <a href="{% url 'ajustes_privacidad' %}">Términos y Condiciones</a>
+      <a href="{% url 'ajustes_privacidad' %}">Política de Privacidad</a>
     </div>
   </div>
-  <div class="footer-bottom">
-    <span>© 2026 Chambazo El Salvador. Todos los derechos reservados.</span>
-    <span style="display:flex;align-items:center;gap:6px;"><i class="bi bi-shield-check" style="color:var(--green);"></i> Pagos 100% seguros</span>
+
+  <div class="v2-footer-bottom">
+    <div>© 2026 Chambazo El Salvador. Todos los derechos reservados.</div>
+    <div style="display:flex;align-items:center;gap:6px;color:#34D399;font-weight:700;">
+      <i class="bi bi-shield-lock-fill"></i> Pagos 100% seguros
+    </div>
   </div>
 </footer>
 
+<!-- Toast de simulación de cobro -->
+<div id="simulacionToast" style="display:none;position:fixed;bottom:24px;right:24px;background:#064E3B;color:#fff;padding:16px 22px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:9999;border:1.5px solid #10B981;font-size:0.9rem;animation:pageEnter 0.3s ease;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <i class="bi bi-check-circle-fill" style="color:#34D399;font-size:1.4rem;"></i>
+    <div>
+      <strong style="display:block;">¡Pago liberado exitosamente!</strong>
+      <span style="font-size:0.8rem;color:#D1FAE5;">$280.00 USD transferidos a la cuenta del trabajador.</span>
+    </div>
+  </div>
+</div>
+
 <script>
-function mostrarTab(nombre){
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === nombre));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + nombre));
+/* ── Datos de los 14 Departamentos de El Salvador ─────────────── */
+const DEPARTAMENTOS_DATA = {
+  'Ahuachapán': {
+    zona: 'Zona Occidente · El Salvador',
+    chambas: '310',
+    perfiles: '430',
+    tiempo: '2.4 h',
+    oficios: ['Agricultura', 'Albañilería', 'Transporte']
+  },
+  'Santa Ana': {
+    zona: 'Zona Occidente · El Salvador',
+    chambas: '640',
+    perfiles: '890',
+    tiempo: '1.5 h',
+    oficios: ['Comercio', 'Mecánica', 'Electricidad', 'Cocina']
+  },
+  'Sonsonate': {
+    zona: 'Zona Occidente · El Salvador',
+    chambas: '480',
+    perfiles: '610',
+    tiempo: '1.8 h',
+    oficios: ['Turismo', 'Cocina', 'Mantenimiento']
+  },
+  'Chalatenango': {
+    zona: 'Zona Central · El Salvador',
+    chambas: '240',
+    perfiles: '320',
+    tiempo: '2.6 h',
+    oficios: ['Carpintería', 'Soldadura', 'Pintura']
+  },
+  'La Libertad': {
+    zona: 'Zona Central · El Salvador',
+    chambas: '1,120',
+    perfiles: '1,650',
+    tiempo: '1.1 h',
+    oficios: ['Construcción', 'Jardinería', 'Logística', 'Transporte']
+  },
+  'San Salvador': {
+    zona: 'Zona Central · El Salvador',
+    chambas: '1,850',
+    perfiles: '2,740',
+    tiempo: '0.8 h',
+    oficios: ['Tecnología', 'Electricidad', 'Oficina', 'Plomería']
+  },
+  'Cuscatlán': {
+    zona: 'Zona Central · El Salvador',
+    chambas: '340',
+    perfiles: '460',
+    tiempo: '2.0 h',
+    oficios: ['Metalmecánica', 'Limpieza', 'Construcción']
+  },
+  'La Paz': {
+    zona: 'Zona Paracentral · El Salvador',
+    chambas: '410',
+    perfiles: '530',
+    tiempo: '1.9 h',
+    oficios: ['Industria', 'Transporte', 'Mantenimiento']
+  },
+  'Cabañas': {
+    zona: 'Zona Paracentral · El Salvador',
+    chambas: '210',
+    perfiles: '290',
+    tiempo: '2.8 h',
+    oficios: ['Albañilería', 'Pintura', 'Fontanería']
+  },
+  'San Vicente': {
+    zona: 'Zona Paracentral · El Salvador',
+    chambas: '330',
+    perfiles: '420',
+    tiempo: '2.2 h',
+    oficios: ['Reparaciones', 'Electricidad', 'Mecánica']
+  },
+  'Usulután': {
+    zona: 'Zona Oriente · El Salvador',
+    chambas: '428',
+    perfiles: '560',
+    tiempo: '2.1 h',
+    oficios: ['Albañilería', 'Mecánica', 'Jardinería']
+  },
+  'San Miguel': {
+    zona: 'Zona Oriente · El Salvador',
+    chambas: '785',
+    perfiles: '1,090',
+    tiempo: '1.3 h',
+    oficios: ['Oficina', 'Electricidad', 'Transporte']
+  },
+  'Morazán': {
+    zona: 'Zona Oriente · El Salvador',
+    chambas: '260',
+    perfiles: '340',
+    tiempo: '2.5 h',
+    oficios: ['Turismo', 'Ebanistería', 'Construcción']
+  },
+  'La Unión': {
+    zona: 'Zona Oriente · El Salvador',
+    chambas: '390',
+    perfiles: '490',
+    tiempo: '2.2 h',
+    oficios: ['Puerto/Logística', 'Soldadura', 'Refrigeración']
+  }
+};
+
+/* ── Función para seleccionar departamento en el Mapa ───────── */
+function seleccionarDepartamento(nombre) {
+  const data = DEPARTAMENTOS_DATA[nombre];
+  if (!data) return;
+
+  // Actualizar clases en SVG
+  document.querySelectorAll('.sv-dept').forEach(el => el.classList.remove('selected'));
+  const svgEl = document.querySelector(`.sv-dept[data-dept="${nombre}"]`);
+  if (svgEl) svgEl.classList.add('selected');
+
+  // Actualizar chips de botones
+  document.querySelectorAll('.v2-dept-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === nombre);
+  });
+
+  // Actualizar Card lateral
+  document.getElementById('deptZoneTag').textContent = data.zona;
+  document.getElementById('deptNameTitle').textContent = nombre;
+  document.getElementById('deptChambasVal').textContent = data.chambas;
+  document.getElementById('deptPerfilesVal').textContent = data.perfiles;
+  document.getElementById('deptTiempoVal').textContent = data.tiempo;
+  document.getElementById('btnRegisterDept').textContent = `Registrarme para ${nombre} ↗`;
+
+  // Badges de oficios
+  const badgesWrap = document.getElementById('deptDemandBadges');
+  badgesWrap.innerHTML = '';
+  data.oficios.forEach(oficio => {
+    const span = document.createElement('span');
+    span.className = 'v2-dic-pill';
+    span.textContent = oficio;
+    badgesWrap.appendChild(span);
+  });
+}
+
+/* ── Filtro de Zonas del Mapa ────────────────────────────────── */
+function filtrarZonaMapa(zona) {
+  document.querySelectorAll('.v2-zone-tab-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const mapaZonas = {
+    'occidente': ['Ahuachapán', 'Santa Ana', 'Sonsonate'],
+    'central': ['Chalatenango', 'La Libertad', 'San Salvador', 'Cuscatlán'],
+    'paracentral': ['La Paz', 'Cabañas', 'San Vicente'],
+    'oriente': ['Usulután', 'San Miguel', 'Morazán', 'La Unión']
+  };
+
+  document.querySelectorAll('.v2-dept-chip').forEach(chip => {
+    const dept = chip.textContent.trim();
+    if (zona === 'todo') {
+      chip.style.display = 'inline-block';
+    } else {
+      chip.style.display = mapaZonas[zona]?.includes(dept) ? 'inline-block' : 'none';
+    }
+  });
+
+  // Seleccionar primer departamento de esa zona
+  if (zona !== 'todo' && mapaZonas[zona]?.length > 0) {
+    seleccionarDepartamento(mapaZonas[zona][0]);
+  }
+}
+
+/* ── Toggle entre Panel Trabajador y Contratista (Página 5) ──── */
+function mostrarMockPanel(rol) {
+  const btnTrab = document.getElementById('btnToggleTrabajador');
+  const btnContr = document.getElementById('btnToggleContratista');
+  const panelTrab = document.getElementById('mockPanelTrabajador');
+  const panelContr = document.getElementById('mockPanelContratista');
+
+  if (rol === 'trabajador') {
+    btnTrab.classList.add('active');
+    btnContr.classList.remove('active');
+    panelTrab.style.display = 'block';
+    panelContr.style.display = 'none';
+  } else {
+    btnTrab.classList.remove('active');
+    btnContr.classList.add('active');
+    panelTrab.style.display = 'none';
+    panelContr.style.display = 'block';
+  }
+}
+
+function seleccionarMockCandidato(nombre, rol, estrellas) {
+  document.getElementById('mockCandName').textContent = nombre;
+  document.getElementById('mockCandRole').textContent = `${rol} · ${estrellas}`;
+}
+
+function ejecutarSimulacionCobro() {
+  const btn = document.getElementById('btnSimularCobro');
+  const amount = document.getElementById('escrowAmountText');
+  const desc = document.getElementById('escrowDescText');
+  const toast = document.getElementById('simulacionToast');
+
+  btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Procesando entrega...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    amount.textContent = '$0.00 USD';
+    amount.style.color = '#34D399';
+    desc.textContent = '✅ ¡Trabajo entregado y confirmado! Los $280.00 fueron transferidos exitosamente a tu saldo disponible.';
+    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> ¡Pago recibido en cuenta!';
+    btn.style.background = '#059669';
+
+    toast.style.display = 'block';
+    if (typeof launchConfetti === 'function') {
+      launchConfetti();
+    }
+    setTimeout(() => { toast.style.display = 'none'; }, 4500);
+  }, 1200);
+}
+
+/* ── Tabs de Explora Chambazo ────────────────────────────────── */
+function activarTabExplora(tabId) {
+  const tabs = ['como-funciona', 'consejos', 'testimonios'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(t === 'como-funciona' ? 'tabBtnComoFunciona' : (t === 'consejos' ? 'tabBtnConsejos' : 'tabBtnTestimonios'));
+    const panel = document.getElementById(t === 'como-funciona' ? 'panelComoFunciona' : (t === 'consejos' ? 'panelConsejos' : 'panelTestimonios'));
+    if (btn && panel) {
+      if (t === tabId) {
+        btn.classList.add('active');
+        panel.style.display = (t === 'testimonios' ? 'block' : 'grid');
+      } else {
+        btn.classList.remove('active');
+        panel.style.display = 'none';
+      }
+    }
+  });
 }
 </script>
 {% endblock %}
