@@ -17,7 +17,7 @@
 
 ---
 
-## 🌟 Visión del Sistema y Propuesta de Valor
+##  Visión del Sistema y Propuesta de Valor
 
 **Chambazo** es una plataforma tecnológica de grado empresarial (B2B / B2C / P2P) diseñada para transformar e innovar el mercado laboral, técnico y de oficios en El Salvador. Nace con la misión de erradicar la informalidad laboral, conectar de forma transparente a trabajadores con contratistas y hogares, y garantizar la seguridad física y financiera de cada servicio prestado mediante tecnologías web de última generación.
 
@@ -31,7 +31,7 @@ garantizando trazabilidad absoluta, auditoría de transacciones, protección de 
 
 ---
 
-## 📜 Certificaciones y Apego a Estándares ISO
+## Certificaciones y Apego a Estándares ISO
 
 Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, **Chambazo** ha sido diseñado bajo los lineamientos de las principales normas internacionales de ingeniería de software:
 
@@ -42,7 +42,7 @@ Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, *
 
 ---
 
-## 🛠️ Stack Tecnológico del Sistema
+##  Stack Tecnológico del Sistema
 
 | Capa Tecnológica | Tecnologías y Herramientas Utilizadas |
 | :--- | :--- |
@@ -56,7 +56,7 @@ Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, *
 
 ---
 
-## 🗺️ Estructura y Orden Lógico del Repositorio
+## Estructura y Orden Lógico del Repositorio
 
 El código fuente se encuentra organizado bajo principios de Clean Architecture y modularidad de Django:
 
@@ -127,7 +127,7 @@ Chambazo_2026/
 
 ---
 
-## 🚀 Fases y Etapas de Desarrollo e Implementación
+##  Fases y Etapas de Desarrollo e Implementación
 
 El proyecto se estructuró en cuatro etapas secuenciales de ingeniería:
 
@@ -213,11 +213,11 @@ Para facilitar la evaluación de los diferentes roles y paneles del sistema, la 
 
 | Rol de Usuario | Correo Electrónico | Contraseña | Panel Asignado |
 | :--- | :--- | :--- | :--- |
-| **👷 Trabajador** | `carlos@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
-| **👷 Trabajadora** | `ana@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
-| **🏢 Contratista** | `empresa@constructora.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
-| **🏢 Contratista** | `juan@perez.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
-| **🔑 Administrador** | `admin@chambazo.com` | `admin123` | Django Admin y Mediación de Soporte |
+| **Trabajador** | `carlos@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
+| **Trabajadora** | `ana@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
+| **Contratista** | `empresa@constructora.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
+| **Contratista** | `juan@perez.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
+| **Administrador** | `admin@chambazo.com` | `admin123` | Django Admin y Mediación de Soporte |
 
 > [!TIP]
 > Puedes acceder directamente al panel administrativo oficial de Django en [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) utilizando las credenciales de Administrador.
@@ -249,11 +249,11 @@ Destroying test database for alias 'default'...
 
 Para visualización rápida de la Landing Page sin necesidad de levantar un servidor local de Python, el proyecto cuenta con un despliegue estático optimizado en la raíz del repositorio (`index.html`) y en la carpeta `docs/`:
 
-* 🌐 **URL de Despliegue en GitHub Pages:** [https://diego-017.github.io/Chambazo-2026-Sprint-2/](https://diego-017.github.io/Chambazo-2026-Sprint-2/)
+*  **URL de Despliegue en GitHub Pages:** [https://diego-017.github.io/Chambazo-2026-Sprint-2/](https://diego-017.github.io/Chambazo-2026-Sprint-2/)
 
 ---
 
-## 👥 Equipo de Desarrollo y Créditos
+##  Equipo de Desarrollo y Créditos
 
 Proyecto académico y técnico desarrollado con los más altos estándares de calidad para la cátedra de Ingeniería de Software / Programación Web en El Salvador.
 
