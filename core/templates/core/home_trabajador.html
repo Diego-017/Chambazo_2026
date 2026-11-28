@@ -211,12 +211,15 @@ function toggleMap(){
   if(!vis && !mapInited){ setTimeout(initMapaTrabajo,100); mapInited=true; }
   else if(!vis && mapObj){ setTimeout(()=>mapObj.invalidateSize(), 150); }
 }
+let baseTileLayer = null;
+
 function initMapaTrabajo(){
   mapObj = L.map('mapaTrabajos').setView([13.6929, -89.2182], 9);
   
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    attribution: 'Tiles &copy; Esri',
-    maxZoom: 19
+  baseTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 20
   }).addTo(mapObj);
 
   TRABAJOS_MAP.forEach(t=>{
@@ -258,15 +261,23 @@ function filtrarUrgentes(){
   }); 
 }
 function toggleMapStyle(){
-  // Leaflet toggle basemap (simplificado: toggle a satélite)
+  // Leaflet toggle basemap (callejero moderno Voyager vs satélite de alta resolución Esri)
   if(!mapObj) return;
   estiloSat = !estiloSat;
+  if (baseTileLayer) {
+    mapObj.removeLayer(baseTileLayer);
+  }
   if(estiloSat) {
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri'
+    baseTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; DigitalGlobe, GeoEye, Earthstar Geographics',
+      maxZoom: 18
     }).addTo(mapObj);
   } else {
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}').addTo(mapObj);
+    baseTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(mapObj);
   }
 }
 async function buscarEnMapa(){
