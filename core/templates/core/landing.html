@@ -1218,8 +1218,17 @@ body {
 
 /* ── Bloque 5: "Explora Chambazo" (Tabs & Testimonios) ────────── */
 .v2-explora-section {
+  width: 100%;
   padding: 56px 6%;
   background: #fff;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+.v2-explora-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 .v2-explora-tabs-nav {
   display: flex;
@@ -1290,6 +1299,13 @@ body {
   background: #F8FAFC;
   border: 1px solid var(--ch-border);
   border-radius: 14px;
+  transition: all 0.25s ease;
+}
+.v2-how-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.06);
+  border-color: var(--ch-green);
+}
 }
 .v2-how-icon {
   width: 58px;
@@ -1552,8 +1568,10 @@ body {
   .hero-section { min-height: 520px; }
   .hero-title { font-size: 3.4rem; }
   .hero-content { max-width: 720px; }
-  .v2-jobs-section, .v2-panel-preview-container, .v2-map-section, .v2-calc-container, .v2-explora-section, .v2-faq-section, .v2-footer-grid, .v2-footer-bottom {
+  .v2-jobs-section, .v2-panel-preview-container, .v2-map-section, .v2-calc-container, .v2-explora-container, .v2-faq-section, .v2-footer-grid, .v2-footer-bottom {
     max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
   }
   #deptLeafletMap { height: 440px; }
 }
@@ -2140,96 +2158,98 @@ body {
 
 <!-- 9. SECCIÓN: "EXPLORA CHAMBAZO" (Tabs: Cómo funciona, Consejos, Testimonios) -->
 <div class="v2-explora-section" id="explora-chambazo">
-  <div class="v2-section-badge">Explora Chambazo</div>
-  <h2 class="v2-section-title">Todo lo que necesitas saber antes de empezar</h2>
-  <div class="v2-explora-tabs-nav">
-    <button type="button" class="v2-explora-tab-btn active" id="tabBtnComoFunciona" onclick="activarTabExplora('como-funciona')">Cómo funciona</button>
-    <button type="button" class="v2-explora-tab-btn" id="tabBtnConsejos" onclick="activarTabExplora('consejos')">Consejos</button>
-    <button type="button" class="v2-explora-tab-btn" id="tabBtnTestimonios" onclick="activarTabExplora('testimonios')">Lo que dicen nuestros usuarios</button>
-  </div>
+  <div class="v2-explora-container">
+    <div class="v2-section-badge">Explora Chambazo</div>
+    <h2 class="v2-section-title">Todo lo que necesitas saber antes de empezar</h2>
+    <div class="v2-explora-tabs-nav">
+      <button type="button" class="v2-explora-tab-btn active" id="tabBtnComoFunciona" onclick="activarTabExplora('como-funciona')">Cómo funciona</button>
+      <button type="button" class="v2-explora-tab-btn" id="tabBtnConsejos" onclick="activarTabExplora('consejos')">Consejos</button>
+      <button type="button" class="v2-explora-tab-btn" id="tabBtnTestimonios" onclick="activarTabExplora('testimonios')">Lo que dicen nuestros usuarios</button>
+    </div>
 
-  <!-- Tab 1: Cómo Funciona (4 Pasos) -->
-  <div class="v2-how-grid" id="panelComoFunciona">
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#10B981;"><i class="bi bi-person-fill-add"></i></div>
-      <div class="v2-how-num">Paso 1</div>
-      <div class="v2-how-title">Crea tu cuenta</div>
-      <p class="v2-how-desc">Regístrate como Trabajador o Contratista en menos de 2 minutos.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#3B82F6;"><i class="bi bi-search"></i></div>
-      <div class="v2-how-num">Paso 2</div>
-      <div class="v2-how-title">Explora chambas</div>
-      <p class="v2-how-desc">Filtra por categoría, ubicación y salario para la mejor opción.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#F59E0B;"><i class="bi bi-send-fill"></i></div>
-      <div class="v2-how-num">Paso 3</div>
-      <div class="v2-how-title">Postúlate</div>
-      <p class="v2-how-desc">Envía tu perfil y espera la respuesta del contratista al instante.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#8B5CF6;"><i class="bi bi-shield-lock-fill"></i></div>
-      <div class="v2-how-num">Paso 4</div>
-      <div class="v2-how-title">¡Cobra seguro!</div>
-      <p class="v2-how-desc">Tu pago está protegido. Se libera cuando el trabajo es confirmado.</p>
-    </div>
-  </div>
-
-  <!-- Tab 2: Consejos (Oculto por defecto) -->
-  <div class="v2-how-grid" id="panelConsejos" style="display:none;">
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#059669;"><i class="bi bi-card-checklist"></i></div>
-      <div class="v2-how-title">Verifica tu DUI</div>
-      <p class="v2-how-desc">Los perfiles verificados tienen 4 veces más probabilidades de ser contratados.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#2563EB;"><i class="bi bi-images"></i></div>
-      <div class="v2-how-title">Sube fotos de tus obras</div>
-      <p class="v2-how-desc">Muestra trabajos previos de carpintería, pintura o electricidad para generar confianza.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#D97706;"><i class="bi bi-chat-dots-fill"></i></div>
-      <div class="v2-how-title">Acuerda precios claros</div>
-      <p class="v2-how-desc">Define el alcance y costos antes de iniciar la obra para evitar malentendidos.</p>
-    </div>
-    <div class="v2-how-card">
-      <div class="v2-how-icon" style="background:#7C3AED;"><i class="bi bi-star-fill"></i></div>
-      <div class="v2-how-title">Pide valoraciones</div>
-      <p class="v2-how-desc">Solicita a tus clientes que dejen 5 estrellas al terminar el servicio.</p>
-    </div>
-  </div>
-
-  <!-- Tab 3: Testimonios con Fotos reales (Página 6) -->
-  <div id="panelTestimonios" style="display:none;">
-    <div class="v2-testimonials-grid">
-      <div class="v2-testimonial-card">
-        <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="María G.">
-        <div class="v2-testimonial-body">
-          <div class="v2-stars">★★★★★</div>
-          <h4 class="v2-test-author">María G. | San Salvador</h4>
-          <div class="v2-test-role">Limpieza Residencial</div>
-          <p class="v2-test-quote">"Gracias a Chambazo encontré trabajo estable en menos de una semana. ¡Súper confiable y me pagan al instante!"</p>
-        </div>
+    <!-- Tab 1: Cómo Funciona (4 Pasos) -->
+    <div class="v2-how-grid" id="panelComoFunciona">
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#10B981;"><i class="bi bi-person-fill-add"></i></div>
+        <div class="v2-how-num">Paso 1</div>
+        <div class="v2-how-title">Crea tu cuenta</div>
+        <p class="v2-how-desc">Regístrate como Trabajador o Contratista en menos de 2 minutos.</p>
       </div>
-
-      <div class="v2-testimonial-card">
-        <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Juan C.">
-        <div class="v2-testimonial-body">
-          <div class="v2-stars">★★★★★</div>
-          <h4 class="v2-test-author">Juan C. | Santa Ana</h4>
-          <div class="v2-test-role">Cocinero de Restaurante</div>
-          <p class="v2-test-quote">"Increíble plataforma para conseguir chambas extras. Ya llevo 3 contratos este mes y todo el proceso es transparente."</p>
-        </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#3B82F6;"><i class="bi bi-search"></i></div>
+        <div class="v2-how-num">Paso 2</div>
+        <div class="v2-how-title">Explora chambas</div>
+        <p class="v2-how-desc">Filtra por categoría, ubicación y salario para la mejor opción.</p>
       </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#F59E0B;"><i class="bi bi-send-fill"></i></div>
+        <div class="v2-how-num">Paso 3</div>
+        <div class="v2-how-title">Postúlate</div>
+        <p class="v2-how-desc">Envía tu perfil y espera la respuesta del contratista al instante.</p>
+      </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#8B5CF6;"><i class="bi bi-shield-lock-fill"></i></div>
+        <div class="v2-how-num">Paso 4</div>
+        <div class="v2-how-title">¡Cobra seguro!</div>
+        <p class="v2-how-desc">Tu pago está protegido. Se libera cuando el trabajo es confirmado.</p>
+      </div>
+    </div>
 
-      <div class="v2-testimonial-card">
-        <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Luis M.">
-        <div class="v2-testimonial-body">
-          <div class="v2-stars">★★★★★</div>
-          <h4 class="v2-test-author">Luis M. | Santa Tecla</h4>
-          <div class="v2-test-role">Electricista y Reparaciones</div>
-          <p class="v2-test-quote">"Panel muy intuitivo y atención rápida. Chambazo cambió mi futuro laboral completamente permitiéndome crecer."</p>
+    <!-- Tab 2: Consejos (Oculto por defecto) -->
+    <div class="v2-how-grid" id="panelConsejos" style="display:none;">
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#059669;"><i class="bi bi-card-checklist"></i></div>
+        <div class="v2-how-title">Verifica tu DUI</div>
+        <p class="v2-how-desc">Los perfiles verificados tienen 4 veces más probabilidades de ser contratados.</p>
+      </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#2563EB;"><i class="bi bi-images"></i></div>
+        <div class="v2-how-title">Sube fotos de tus obras</div>
+        <p class="v2-how-desc">Muestra trabajos previos de carpintería, pintura o electricidad para generar confianza.</p>
+      </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#D97706;"><i class="bi bi-chat-dots-fill"></i></div>
+        <div class="v2-how-title">Acuerda precios claros</div>
+        <p class="v2-how-desc">Define el alcance y costos antes de iniciar la obra para evitar malentendidos.</p>
+      </div>
+      <div class="v2-how-card">
+        <div class="v2-how-icon" style="background:#7C3AED;"><i class="bi bi-star-fill"></i></div>
+        <div class="v2-how-title">Pide valoraciones</div>
+        <p class="v2-how-desc">Solicita a tus clientes que dejen 5 estrellas al terminar el servicio.</p>
+      </div>
+    </div>
+
+    <!-- Tab 3: Testimonios con Fotos reales (Página 6) -->
+    <div id="panelTestimonios" style="display:none;">
+      <div class="v2-testimonials-grid">
+        <div class="v2-testimonial-card">
+          <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="María G.">
+          <div class="v2-testimonial-body">
+            <div class="v2-stars">★★★★★</div>
+            <h4 class="v2-test-author">María G. | San Salvador</h4>
+            <div class="v2-test-role">Limpieza Residencial</div>
+            <p class="v2-test-quote">"Gracias a Chambazo encontré trabajo estable en menos de una semana. ¡Súper confiable y me pagan al instante!"</p>
+          </div>
+        </div>
+
+        <div class="v2-testimonial-card">
+          <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Juan C.">
+          <div class="v2-testimonial-body">
+            <div class="v2-stars">★★★★★</div>
+            <h4 class="v2-test-author">Juan C. | Santa Ana</h4>
+            <div class="v2-test-role">Cocinero de Restaurante</div>
+            <p class="v2-test-quote">"Increíble plataforma para conseguir chambas extras. Ya llevo 3 contratos este mes y todo el proceso es transparente."</p>
+          </div>
+        </div>
+
+        <div class="v2-testimonial-card">
+          <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=80" class="v2-testimonial-img" alt="Luis M.">
+          <div class="v2-testimonial-body">
+            <div class="v2-stars">★★★★★</div>
+            <h4 class="v2-test-author">Luis M. | Santa Tecla</h4>
+            <div class="v2-test-role">Electricista y Reparaciones</div>
+            <p class="v2-test-quote">"Panel muy intuitivo y atención rápida. Chambazo cambió mi futuro laboral completamente permitiéndome crecer."</p>
+          </div>
         </div>
       </div>
     </div>
