@@ -9,13 +9,20 @@
 </p>
 
 <p align="center">
-  <img width="629" height="480" alt="WhatsApp Image 2026-11-28 at 5 32 45 PM-no-bg" src="https://github.com/user-attachments/assets/a4b7fcbd-944b-4cfb-9810-6a5b4bdc38c6" />
-
+<img src="https://img.shields.io/badge/Calidad-ISO%209001%3A2015-059669?style=for-the-badge&logo=checkmarx&logoColor=white" alt="ISO 9001">
+  <img src="https://img.shields.io/badge/Seguridad-ISO%2FIEC%2027001-0284C7?style=for-the-badge&logo=springsecurity&logoColor=white" alt="ISO 27001">
+  <img src="https://img.shields.io/badge/Backend-Django%204.2%20LTS-092E20?style=for-the-badge&logo=django&logoColor=white" alt="Django">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Motor%20GIS-Leaflet%20%2B%20Esri%202026-10B981?style=for-the-badge&logo=leaflet&logoColor=white" alt="GIS">
+  <img src="https://img.shields.io/badge/Cobertura-14%20Departamentos%20SV-F59E0B?style=for-the-badge&logo=googlemaps&logoColor=white" alt="14 Departamentos">
+  <img src="https://img.shields.io/badge/Pruebas-29%2F29%20Tests%20Passing-16A34A?style=for-the-badge&logo=pytest&logoColor=white" alt="29 Tests Passing">
+  <img src="https://img.shields.io/badge/Responsive-Mobile%20%7C%20Tablet%20%7C%204K%20TV-8B5CF6?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Multi-Device">
+  <img src="https://img.shields.io/badge/GitHub%20Pages-Live%20Deploy-181717?style=for-the-badge&logo=githubpages&logoColor=white" alt="GitHub Pages">
 </p>
 
 ---
 
-## 🌟 Visión del Sistema y Propuesta de Valor
+##  Visión del Sistema y Propuesta de Valor
 
 **Chambazo** es una plataforma tecnológica de grado empresarial (B2B / B2C / P2P) diseñada para transformar e innovar el mercado laboral, técnico y de oficios en El Salvador. Nace con la misión de erradicar la informalidad laboral, conectar de forma transparente a trabajadores con contratistas y hogares, y garantizar la seguridad física y financiera de cada servicio prestado mediante tecnologías web de última generación.
 
@@ -29,7 +36,7 @@ garantizando trazabilidad absoluta, auditoría de transacciones, protección de 
 
 ---
 
-## 📜 Certificaciones y Apego a Estándares ISO
+## Certificaciones y Apego a Estándares ISO
 
 Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, **Chambazo** ha sido diseñado bajo los lineamientos de las principales normas internacionales de ingeniería de software:
 
@@ -40,7 +47,7 @@ Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, *
 
 ---
 
-## 🛠️ Stack Tecnológico del Sistema
+##  Stack Tecnológico del Sistema
 
 | Capa Tecnológica | Tecnologías y Herramientas Utilizadas |
 | :--- | :--- |
@@ -54,7 +61,7 @@ Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, *
 
 ---
 
-## 🗺️ Estructura y Orden Lógico del Repositorio
+## Estructura y Orden Lógico del Repositorio
 
 El código fuente se encuentra organizado bajo principios de Clean Architecture y modularidad de Django:
 
@@ -125,7 +132,7 @@ Chambazo_2026/
 
 ---
 
-## 🚀 Fases y Etapas de Desarrollo e Implementación
+##  Fases y Etapas de Desarrollo e Implementación
 
 El proyecto se estructuró en cuatro etapas secuenciales de ingeniería:
 
@@ -211,11 +218,11 @@ Para facilitar la evaluación de los diferentes roles y paneles del sistema, la 
 
 | Rol de Usuario | Correo Electrónico | Contraseña | Panel Asignado |
 | :--- | :--- | :--- | :--- |
-| **👷 Trabajador** | `carlos@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
-| **👷 Trabajadora** | `ana@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
-| **🏢 Contratista** | `empresa@constructora.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
-| **🏢 Contratista** | `juan@perez.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
-| **🔑 Administrador** | `admin@chambazo.com` | `admin123` | Django Admin y Mediación de Soporte |
+| **Trabajador** | `carlos@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
+| **Trabajadora** | `ana@gmail.com` | `demo1234` | Portal de Búsqueda, Solicitudes y Ganancias |
+| **Contratista** | `empresa@constructora.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
+| **Contratista** | `juan@perez.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
+| **Administrador** | `admin@chambazo.com` | `admin123` | Django Admin y Mediación de Soporte |
 
 > [!TIP]
 > Puedes acceder directamente al panel administrativo oficial de Django en [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) utilizando las credenciales de Administrador.
@@ -247,11 +254,11 @@ Destroying test database for alias 'default'...
 
 Para visualización rápida de la Landing Page sin necesidad de levantar un servidor local de Python, el proyecto cuenta con un despliegue estático optimizado en la raíz del repositorio (`index.html`) y en la carpeta `docs/`:
 
-* 🌐 **URL de Despliegue en GitHub Pages:** [https://diego-017.github.io/Chambazo-2026-Sprint-2/](https://diego-017.github.io/Chambazo-2026-Sprint-2/)
+*  **URL de Despliegue en GitHub Pages:** [https://diego-017.github.io/Chambazo-2026-Sprint-2/](https://diego-017.github.io/Chambazo-2026-Sprint-2/)
 
 ---
 
-## 👥 Equipo de Desarrollo y Créditos
+##  Equipo de Desarrollo y Créditos
 
 Proyecto académico y técnico desarrollado con los más altos estándares de calidad para la cátedra de Ingeniería de Software / Programación Web en El Salvador.
 
