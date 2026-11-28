@@ -822,37 +822,173 @@ body {
 .legend-box.high { background: #059669; }
 .legend-box.active { background: #064E3B; }
 
-/* SVG Map Styling */
-.sv-map-svg { width: 100%; height: auto; max-height: 280px; display: block; overflow: visible; }
-.sv-dept {
-  fill: #6EE7B7;
-  stroke: #FFFFFF;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  transition: fill 0.25s ease, filter 0.25s ease, opacity 0.3s ease;
+/* ── @keyframes globales y efectos especiales ────────────────── */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-8px); }
+}
+@keyframes heroGlow {
+  0%, 100% { box-shadow: 0 4px 20px rgba(31,163,90,0.35); }
+  50%      { box-shadow: 0 10px 32px rgba(31,163,90,0.6); }
+}
+@keyframes bannerPulse {
+  0%, 100% { box-shadow: 0 8px 20px rgba(4,120,87,0.22); transform: scale(1); }
+  50%      { box-shadow: 0 12px 28px rgba(4,120,87,0.38); transform: scale(1.006); }
+}
+@keyframes floatBadge {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+@keyframes pulseGreen {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+  50%       { box-shadow: 0 0 0 12px rgba(16,185,129,0); }
+}
+@keyframes pulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.6); }
+  50%       { box-shadow: 0 0 0 12px rgba(250,204,21,0); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Clases utilitarias para scroll-reveal */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-left { opacity: 0; transform: translateX(-28px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal-left.visible { opacity: 1; transform: translateX(0); }
+.reveal-right { opacity: 0; transform: translateX(28px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+.spin { animation: spin 1s linear infinite; }
+
+/* ── Leaflet Department Map Styling (Mapa Real de El Salvador) ── */
+#deptLeafletMap {
+  width: 100%;
+  height: 380px;
+  border-radius: 14px;
+  z-index: 1;
+  border: 1.5px solid #E2E8F0;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+  position: relative;
+}
+
+/* Barra superior de controles del mapa */
+.dept-map-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dept-map-mode-btns {
+  display: flex;
+  gap: 6px;
+  background: #F1F5F9;
+  padding: 4px;
+  border-radius: 10px;
+}
+.dm-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 7px;
+  color: #475569;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
-.sv-dept:hover {
-  fill: #059669 !important;
-  filter: drop-shadow(0 4px 10px rgba(5, 150, 105, 0.45));
+.dm-mode-btn:hover { color: #064E3B; }
+.dm-mode-btn.active {
+  background: #064E3B;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(6,78,59,0.25);
 }
-.sv-dept.high-demand { fill: #10B981; }
-.sv-dept.selected {
-  fill: #064E3B !important;
-  stroke: #FACC15 !important;
-  stroke-width: 2.8 !important;
-  filter: drop-shadow(0 4px 12px rgba(250, 204, 21, 0.65)) !important;
-}
-.sv-dept.sv-dept-dimmed { opacity: 0.22 !important; }
-.sv-dept-label {
-  font-size: 9.5px;
+
+/* Pines interactivos estilo Fintech / Airbnb */
+.ch-map-pin {
+  background: #064E3B;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
   font-weight: 800;
-  fill: #064E3B;
-  pointer-events: none;
-  text-anchor: middle;
-  transition: fill 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 4px 12px rgba(6,78,59,0.35);
+  border: 2px solid #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
   user-select: none;
+}
+.ch-map-pin:hover {
+  transform: translateY(-4px) scale(1.08);
+  background: #059669;
+  z-index: 999;
+}
+.ch-map-pin.high-demand {
+  background: #10B981;
+}
+.ch-map-pin.selected {
+  background: #064E3B;
+  border-color: #FACC15;
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.4), 0 8px 20px rgba(0,0,0,0.3);
+  transform: scale(1.15);
+  z-index: 1000;
+  animation: pulseGold 2s infinite;
+}
+.ch-pin-badge {
+  background: rgba(255,255,255,0.25);
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+}
+.ch-map-pin.selected .ch-pin-badge {
+  background: #FACC15;
+  color: #064E3B;
+  font-weight: 900;
+}
+
+/* Tooltip elegante de Leaflet para departamentos */
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  padding: 4px;
+}
+.dept-popup-card {
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #1E293B;
+}
+.dept-popup-card h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #064E3B;
+}
+.dept-popup-card p { margin: 0 0 8px; color: #64748B; font-size: 0.78rem; }
+.dept-popup-badge {
+  display: inline-block;
+  background: #ECFDF5;
+  color: #059669;
+  font-weight: 800;
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 .sv-dept.selected + .sv-dept-label, .sv-dept:hover + .sv-dept-label {
   fill: #fff !important;
@@ -1322,25 +1458,104 @@ body {
   font-size: 0.78rem;
 }
 
-/* Responsividad */
-@media (max-width: 992px) {
-  .main-v2-grid { grid-template-columns: 1fr; }
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVIDAD AVANZADA (Celular, Tablet, PC, Smart TVs / Pantallas 4K)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Tablets y Laptops medianas (< 1024px) */
+@media (max-width: 1024px) {
+  .main-v2-grid { grid-template-columns: 1fr; gap: 20px; }
   .v2-map-content-grid { grid-template-columns: 1fr; }
   .v2-mock-body { grid-template-columns: 1fr; }
   .v2-metrics-banner { grid-template-columns: repeat(2, 1fr); gap: 20px; }
   .v2-how-grid { grid-template-columns: repeat(2, 1fr); }
-  .v2-testimonials-grid { grid-template-columns: 1fr; }
-  .v2-footer-grid { grid-template-columns: 1fr 1fr; }
+  .v2-testimonials-grid { grid-template-columns: 1fr 1fr; }
+  .v2-footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
   .v2-searched-grid { grid-template-columns: 1fr 1fr; }
+  .v2-calc-grid { grid-template-columns: 1fr; }
+  #deptLeafletMap { height: 350px; }
 }
+
+/* Celulares y Móviles (< 640px) */
 @media (max-width: 640px) {
-  .hero-title { font-size: 2.1rem; }
-  .v2-metrics-banner { grid-template-columns: 1fr; }
+  .chambazo-nav-header { padding: 10px 4%; }
+  .nav-links-wrap a:not(.btn-nav-reg):not(.nav-login-link) { display: none; }
+  .nav-divider { display: none; }
+  .brand-logo-wrap { font-size: 1.3rem; }
+  .brand-icon { font-size: 1.35rem; }
+  .btn-nav-reg { padding: 7px 14px !important; font-size: 0.8rem !important; }
+  .nav-login-link { font-size: 0.82rem; }
+
+  .hero-section { min-height: 380px; padding: 48px 4%; }
+  .hero-title { font-size: 2.1rem; line-height: 1.15; }
+  .hero-sub { font-size: 0.92rem; margin-bottom: 22px; }
+  .hero-cta { width: 100%; justify-content: center; padding: 12px 20px; font-size: 0.94rem; }
+
+  .alert-banner-wrap { padding: 0 4%; margin-top: -22px; }
+  .alert-banner { padding: 16px; flex-direction: column; align-items: stretch; gap: 12px; }
+  .btn-alert { width: 100%; text-align: center; justify-content: center; }
+
+  .cats-bar-wrap {
+    padding: 14px 4%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+  }
+  .cats-bar-wrap::-webkit-scrollbar { display: none; }
+  .cats-bar-label { display: none; }
+  .cat-pill { min-width: 70px; padding: 8px 12px; font-size: 0.74rem; flex-shrink: 0; }
+  .cat-pill i { font-size: 1.15rem; }
+
+  .main-v2-grid { padding: 24px 4%; gap: 16px; }
+  .v2-metrics-banner { grid-template-columns: 1fr 1fr; padding: 24px 4%; gap: 16px; }
+  .v2-metric-item:nth-child(2) { border-right: none; }
+  .v2-metric-num { font-size: 1.8rem; }
+
+  .v2-jobs-section { padding: 40px 4%; }
+  .v2-job-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .v2-job-right { width: 100%; justify-content: space-between; border-top: 1px dashed #E2E8F0; padding-top: 10px; }
+
+  .v2-panel-preview-section { padding: 40px 4%; }
+  .v2-panel-tabs-row { flex-direction: column; gap: 8px; }
+  .v2-ptab-btn { width: 100%; text-align: center; }
+  .v2-mock-card { border-radius: 14px; }
+  .v2-mock-header { padding: 14px 16px; font-size: 0.85rem; }
+  .v2-mock-body { padding: 16px; gap: 16px; }
+
+  .v2-map-section { padding: 40px 4%; }
+  .v2-map-header-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .v2-zone-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .v2-zone-tabs::-webkit-scrollbar { display: none; }
+  .v2-zone-tab-btn { flex-shrink: 0; white-space: nowrap; }
+  #deptLeafletMap { height: 320px; }
+
+  .v2-calc-section { padding: 40px 4%; }
+  .v2-calc-trade-grid { grid-template-columns: repeat(2, 1fr); }
+  .v2-cr-amount { font-size: 2.3rem; }
+
   .v2-how-grid { grid-template-columns: 1fr; }
-  .v2-footer-grid { grid-template-columns: 1fr; }
+  .v2-testimonials-grid { grid-template-columns: 1fr; }
+  .v2-footer-grid { grid-template-columns: 1fr; gap: 24px; }
+  .v2-footer-bottom { flex-direction: column; gap: 10px; text-align: center; }
   .v2-searched-grid { grid-template-columns: 1fr; }
-  .v2-job-card { flex-direction: column; align-items: flex-start; }
-  .v2-job-right { width: 100%; justify-content: space-between; margin-top: 10px; }
+  .v2-final-cta-section { padding: 44px 4%; }
+  .v2-final-cta-title { font-size: 1.6rem; }
+  .v2-final-cta-btns { flex-direction: column; width: 100%; }
+  .v2-btn-cta-white, .v2-btn-cta-outline { width: 100%; justify-content: center; }
+}
+
+/* Smart TVs y Pantallas Grandes Ultra-Wide (> 1441px) */
+@media (min-width: 1441px) {
+  .hero-section { min-height: 520px; }
+  .hero-title { font-size: 3.4rem; }
+  .hero-content { max-width: 720px; }
+  .v2-jobs-section, .v2-panel-preview-container, .v2-map-section, .v2-calc-container, .v2-explora-section, .v2-faq-section, .v2-footer-grid, .v2-footer-bottom {
+    max-width: 1320px;
+  }
+  #deptLeafletMap { height: 440px; }
 }
 </style>
 
@@ -1486,8 +1701,8 @@ body {
 </div>
 
 <!-- 6. OPORTUNIDADES DESTACADAS DE LA SEMANA (Página 4) -->
-<div class="v2-jobs-section">
-  <div class="v2-section-badge">Vista previa de la bolsa semanal</div>
+<div class="v2-jobs-section reveal">
+  <div class="v2-section-badge" style="animation: floatBadge 2.5s ease-in-out infinite;">Vista previa de la bolsa semanal</div>
   <h2 class="v2-section-title">Oportunidades Destacadas de la Semana</h2>
   <p class="v2-section-sub">Estas son algunas vacantes publicadas recientemente. Crea tu cuenta o inicia sesión para ver los detalles completos y postularte desde tu panel.</p>
 
@@ -1591,7 +1806,7 @@ body {
 </div>
 
 <!-- 7. SECCIÓN NUEVA: "ASÍ FUNCIONA TU PANEL AL REGISTRARTE" (Página 5) -->
-<div class="v2-panel-preview-section">
+<div class="v2-panel-preview-section reveal">
   <div class="v2-panel-preview-container">
     <div class="v2-panel-header-row">
       <div class="v2-panel-header-left">
@@ -1731,76 +1946,23 @@ body {
   </div>
 
   <div class="v2-map-content-grid">
-    <!-- Caja del Mapa SVG interactivo -->
+    <!-- Caja del Mapa interactivo real de El Salvador -->
     <div class="v2-map-box">
-      <div class="v2-map-legend">
-        <span>Haz clic en un departamento para ver su actividad:</span>
-        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box base"></span> Base</span>
-        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box high"></span> Alta demanda</span>
-        <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box active"></span> Seleccionado</span>
+      <div class="dept-map-top-bar">
+        <div class="v2-map-legend" style="margin-bottom:0;">
+          <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box base"></span> Regular</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box high"></span> Alta Demanda</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span class="legend-box active"></span> Seleccionado</span>
+        </div>
+        <div class="dept-map-mode-btns">
+          <button type="button" class="dm-mode-btn active" id="btnMapStreet" onclick="cambiarCapaDept('calle')">🗺️ Calles</button>
+          <button type="button" class="dm-mode-btn" id="btnMapSat" onclick="cambiarCapaDept('sat')">🛰️ Satélite</button>
+          <button type="button" class="dm-mode-btn" onclick="centrarDeptMapa()">🇸🇻 Todo El Salvador</button>
+        </div>
       </div>
 
-      <!-- SVG Interactivo de El Salvador con los 14 departamentos -->
-      <svg viewBox="0 0 700 320" class="sv-map-svg" id="svMapElSalvador">
-        <!-- Ahuachapán -->
-        <path id="dept-ahuachapan" class="sv-dept" data-dept="Ahuachapán" data-zone="Zona Occidente" d="M 30,120 L 70,80 L 110,95 L 100,165 L 60,195 L 35,160 Z" onclick="seleccionarDepartamento('Ahuachapán')"></path>
-        <text x="65" y="145" class="sv-dept-label">Ahuachapán</text>
-
-        <!-- Santa Ana -->
-        <path id="dept-santa-ana" class="sv-dept high-demand" data-dept="Santa Ana" data-zone="Zona Occidente" d="M 70,80 L 150,45 L 200,80 L 175,150 L 110,135 L 110,95 Z" onclick="seleccionarDepartamento('Santa Ana')"></path>
-        <text x="145" y="105" class="sv-dept-label">Santa Ana</text>
-
-        <!-- Sonsonate -->
-        <path id="dept-sonsonate" class="sv-dept" data-dept="Sonsonate" data-zone="Zona Occidente" d="M 60,195 L 100,165 L 165,155 L 160,230 L 95,230 Z" onclick="seleccionarDepartamento('Sonsonate')"></path>
-        <text x="115" y="200" class="sv-dept-label">Sonsonate</text>
-
-        <!-- Chalatenango -->
-        <path id="dept-chalatenango" class="sv-dept" data-dept="Chalatenango" data-zone="Zona Central" d="M 150,45 L 290,30 L 315,95 L 245,115 L 200,80 Z" onclick="seleccionarDepartamento('Chalatenango')"></path>
-        <text x="240" y="75" class="sv-dept-label">Chalatenango</text>
-
-        <!-- La Libertad -->
-        <path id="dept-la-libertad" class="sv-dept high-demand" data-dept="La Libertad" data-zone="Zona Central" d="M 165,155 L 235,140 L 255,200 L 220,250 L 160,230 Z" onclick="seleccionarDepartamento('La Libertad')"></path>
-        <text x="205" y="195" class="sv-dept-label">La Libertad</text>
-
-        <!-- San Salvador -->
-        <path id="dept-san-salvador" class="sv-dept high-demand selected" data-dept="San Salvador" data-zone="Zona Central" d="M 235,140 L 275,130 L 285,175 L 255,200 Z" onclick="seleccionarDepartamento('San Salvador')"></path>
-        <text x="260" y="165" class="sv-dept-label">San Salvador</text>
-
-        <!-- Cuscatlán -->
-        <path id="dept-cuscatlan" class="sv-dept" data-dept="Cuscatlán" data-zone="Zona Central" d="M 275,130 L 315,115 L 325,160 L 285,175 Z" onclick="seleccionarDepartamento('Cuscatlán')"></path>
-        <text x="300" y="148" class="sv-dept-label">Cuscatlán</text>
-
-        <!-- Cabañas -->
-        <path id="dept-cabanas" class="sv-dept" data-dept="Cabañas" data-zone="Zona Paracentral" d="M 315,95 L 390,85 L 405,145 L 335,145 L 315,115 Z" onclick="seleccionarDepartamento('Cabañas')"></path>
-        <text x="360" y="120" class="sv-dept-label">Cabañas</text>
-
-        <!-- La Paz -->
-        <path id="dept-la-paz" class="sv-dept" data-dept="La Paz" data-zone="Zona Paracentral" d="M 255,200 L 325,185 L 335,260 L 265,265 L 220,250 Z" onclick="seleccionarDepartamento('La Paz')"></path>
-        <text x="285" y="235" class="sv-dept-label">La Paz</text>
-
-        <!-- San Vicente -->
-        <path id="dept-san-vicente" class="sv-dept" data-dept="San Vicente" data-zone="Zona Paracentral" d="M 325,160 L 405,145 L 395,230 L 335,225 L 325,185 Z" onclick="seleccionarDepartamento('San Vicente')"></path>
-        <text x="365" y="195" class="sv-dept-label">San Vicente</text>
-
-        <!-- Usulután -->
-        <path id="dept-usulutan" class="sv-dept high-demand" data-dept="Usulután" data-zone="Zona Oriente" d="M 395,230 L 485,210 L 495,290 L 415,295 L 335,260 Z" onclick="seleccionarDepartamento('Usulután')"></path>
-        <text x="440" y="260" class="sv-dept-label">Usulután</text>
-
-        <!-- San Miguel -->
-        <path id="dept-san-miguel" class="sv-dept high-demand" data-dept="San Miguel" data-zone="Zona Oriente" d="M 405,145 L 485,125 L 535,165 L 515,245 L 485,210 L 395,190 Z" onclick="seleccionarDepartamento('San Miguel')"></path>
-        <text x="465" y="175" class="sv-dept-label">San Miguel</text>
-
-        <!-- Morazán -->
-        <path id="dept-morazan" class="sv-dept" data-dept="Morazán" data-zone="Zona Oriente" d="M 485,125 L 575,105 L 585,175 L 535,165 Z" onclick="seleccionarDepartamento('Morazán')"></path>
-        <text x="535" y="145" class="sv-dept-label">Morazán</text>
-
-        <!-- La Unión -->
-        <path id="dept-la-union" class="sv-dept" data-dept="La Unión" data-zone="Zona Oriente" d="M 535,165 L 585,175 L 635,220 L 595,285 L 515,245 Z" onclick="seleccionarDepartamento('La Unión')"></path>
-        <text x="575" y="225" class="sv-dept-label">La Unión</text>
-
-        <!-- Océano Pacífico Marca -->
-        <text x="300" y="305" style="font-size:10px;fill:#94A3B8;letter-spacing:2px;font-weight:700;">OCÉANO PACÍFICO</text>
-      </svg>
+      <!-- MAPA LEAFLET REAL INTERACTIVO -->
+      <div id="deptLeafletMap"></div>
 
       <!-- Botones chips de los 14 departamentos -->
       <div class="v2-dept-chips-wrap" id="deptChipsWrap">
@@ -2319,26 +2481,155 @@ const DEPARTAMENTOS_DATA = {
   }
 };
 
-/* ── Función para seleccionar departamento en el Mapa ───────── */
+/* ── Coordenadas Geográficas de los 14 Departamentos ─────────── */
+const DEPT_COORDS = {
+  'Ahuachapán':   { lat: 13.9214, lng: -89.8450, zona: 'occidente' },
+  'Santa Ana':    { lat: 13.9942, lng: -89.5597, zona: 'occidente' },
+  'Sonsonate':    { lat: 13.7189, lng: -89.7242, zona: 'occidente' },
+  'Chalatenango': { lat: 14.0422, lng: -88.9372, zona: 'central' },
+  'La Libertad':  { lat: 13.6769, lng: -89.2797, zona: 'central' },
+  'San Salvador': { lat: 13.6929, lng: -89.2182, zona: 'central' },
+  'Cuscatlán':    { lat: 13.7203, lng: -89.0272, zona: 'central' },
+  'Cabañas':      { lat: 13.8647, lng: -88.6342, zona: 'paracentral' },
+  'La Paz':       { lat: 13.5042, lng: -88.9806, zona: 'paracentral' },
+  'San Vicente':  { lat: 13.6422, lng: -88.7842, zona: 'paracentral' },
+  'Usulután':     { lat: 13.3458, lng: -88.4394, zona: 'oriente' },
+  'San Miguel':   { lat: 13.4833, lng: -88.1833, zona: 'oriente' },
+  'Morazán':      { lat: 13.7833, lng: -88.1000, zona: 'oriente' },
+  'La Unión':     { lat: 13.3369, lng: -87.8439, zona: 'oriente' }
+};
+
+const MAPA_ZONAS = {
+  'occidente': ['Ahuachapán', 'Santa Ana', 'Sonsonate'],
+  'central': ['Chalatenango', 'La Libertad', 'San Salvador', 'Cuscatlán'],
+  'paracentral': ['La Paz', 'Cabañas', 'San Vicente'],
+  'oriente': ['Usulután', 'San Miguel', 'Morazán', 'La Unión']
+};
+
+let deptMapObj = null;
+let deptStreetLayer = null;
+let deptSatLayer = null;
+let deptMarkers = {};
+let deptCircles = {};
+let deptSelectedName = 'San Salvador';
+
+/* ── Inicialización del Mapa Leaflet Real de El Salvador ───── */
+function initDeptLeafletMap() {
+  const mapDiv = document.getElementById('deptLeafletMap');
+  if (!mapDiv || typeof L === 'undefined') return;
+
+  // Capas de mapas sin bloqueo ni API key
+  deptStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; El Salvador',
+    maxZoom: 18
+  });
+
+  deptSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Satélite',
+    maxZoom: 18
+  });
+
+  deptMapObj = L.map('deptLeafletMap', {
+    center: [13.75, -88.85],
+    zoom: 9,
+    zoomControl: true,
+    scrollWheelZoom: false,
+    layers: [deptStreetLayer]
+  });
+
+  const highDemand = ['San Salvador', 'La Libertad', 'Santa Ana', 'San Miguel', 'Usulután'];
+
+  // Crear pines personalizados para cada uno de los 14 departamentos
+  Object.keys(DEPT_COORDS).forEach(nombre => {
+    const coord = DEPT_COORDS[nombre];
+    const data = DEPARTAMENTOS_DATA[nombre] || { chambas: '300', perfiles: '400', tiempo: '2.0 h' };
+    const isHigh = highDemand.includes(nombre);
+    const slug = nombre.toLowerCase().replace(/[\s\u00e1\u00e9\u00ed\u00f3\u00fa]/g, '');
+
+    // Círculo de cobertura territorial
+    const circle = L.circle([coord.lat, coord.lng], {
+      radius: isHigh ? 11000 : 8000,
+      color: isHigh ? '#10B981' : '#6EE7B7',
+      fillColor: isHigh ? '#10B981' : '#6EE7B7',
+      fillOpacity: 0.18,
+      weight: 1.5
+    }).addTo(deptMapObj);
+    deptCircles[nombre] = circle;
+
+    // Pin interactivo con HTML
+    const pinIcon = L.divIcon({
+      className: 'ch-pin-container',
+      html: `<div class="ch-map-pin ${isHigh ? 'high-demand' : ''} ${nombre === 'San Salvador' ? 'selected' : ''}" id="mapPin-${slug}">
+               <span>📍</span>
+               <span>${nombre}</span>
+               <span class="ch-pin-badge">${data.chambas}</span>
+             </div>`,
+      iconSize: [110, 30],
+      iconAnchor: [55, 15]
+    });
+
+    const marker = L.marker([coord.lat, coord.lng], { icon: pinIcon }).addTo(deptMapObj);
+    deptMarkers[nombre] = marker;
+
+    // Popup informativo
+    const popupContent = `
+      <div class="dept-popup-card">
+        <h4>📍 ${nombre}</h4>
+        <p>💼 <strong>${data.chambas}</strong> chambas activas<br>
+        👤 <strong>${data.perfiles}</strong> perfiles verificados<br>
+        ⏱️ Tiempo de respuesta: <strong>${data.tiempo}</strong></p>
+        <span class="dept-popup-badge">${data.zona}</span>
+      </div>
+    `;
+    marker.bindPopup(popupContent);
+
+    // Eventos de clic
+    marker.on('click', () => {
+      seleccionarDepartamento(nombre);
+    });
+    circle.on('click', () => {
+      seleccionarDepartamento(nombre);
+    });
+  });
+
+  // Centrar y seleccionar San Salvador por defecto
+  setTimeout(() => {
+    if (deptMapObj) deptMapObj.invalidateSize();
+  }, 350);
+}
+
+/* ── Seleccionar Departamento en Mapa y Card ─────────────────── */
 function seleccionarDepartamento(nombre) {
+  deptSelectedName = nombre;
   const data = DEPARTAMENTOS_DATA[nombre];
+  const coord = DEPT_COORDS[nombre];
   if (!data) return;
 
-  // Actualizar clases en SVG con animación
-  document.querySelectorAll('.sv-dept').forEach(el => el.classList.remove('selected'));
-  const svgEl = document.querySelector(`.sv-dept[data-dept="${nombre}"]`);
-  if (svgEl) svgEl.classList.add('selected');
+  // Actualizar clases de pines en el mapa
+  document.querySelectorAll('.ch-map-pin').forEach(pin => pin.classList.remove('selected'));
+  const slug = nombre.toLowerCase().replace(/[\s\u00e1\u00e9\u00ed\u00f3\u00fa]/g, '');
+  const activePin = document.getElementById(`mapPin-${slug}`);
+  if (activePin) activePin.classList.add('selected');
 
-  // Actualizar chips de botones
+  // Centrar mapa suavemente si está disponible
+  if (deptMapObj && coord) {
+    deptMapObj.flyTo([coord.lat, coord.lng], 11, { duration: 1.0 });
+    const marker = deptMarkers[nombre];
+    if (marker) {
+      setTimeout(() => marker.openPopup(), 600);
+    }
+  }
+
+  // Actualizar botones chips
   document.querySelectorAll('.v2-dept-chip').forEach(btn => {
     btn.classList.toggle('active', btn.textContent.trim() === nombre);
   });
 
-  // Animar card lateral con fade
+  // Animar Card Lateral con suavidad
   const card = document.getElementById('deptInfoCard');
   if (card) {
     card.style.opacity = '0';
-    card.style.transform = 'translateY(8px)';
+    card.style.transform = 'translateY(6px)';
     setTimeout(() => {
       document.getElementById('deptZoneTag').textContent = data.zona;
       document.getElementById('deptNameTitle').textContent = nombre;
@@ -2346,15 +2637,17 @@ function seleccionarDepartamento(nombre) {
       document.getElementById('deptPerfilesVal').textContent = data.perfiles;
       document.getElementById('deptTiempoVal').textContent = data.tiempo;
       document.getElementById('btnRegisterDept').textContent = `Registrarme para ${nombre} ↗`;
-      // Badges de oficios
+
       const badgesWrap = document.getElementById('deptDemandBadges');
-      badgesWrap.innerHTML = '';
-      data.oficios.forEach(oficio => {
-        const span = document.createElement('span');
-        span.className = 'v2-dic-pill';
-        span.textContent = oficio;
-        badgesWrap.appendChild(span);
-      });
+      if (badgesWrap) {
+        badgesWrap.innerHTML = '';
+        data.oficios.forEach(oficio => {
+          const span = document.createElement('span');
+          span.className = 'v2-dic-pill';
+          span.textContent = oficio;
+          badgesWrap.appendChild(span);
+        });
+      }
       card.style.opacity = '1';
       card.style.transform = 'translateY(0)';
     }, 180);
@@ -2364,58 +2657,82 @@ function seleccionarDepartamento(nombre) {
 /* ── Filtro de Zonas del Mapa ────────────────────────────────── */
 function filtrarZonaMapa(zona) {
   document.querySelectorAll('.v2-zone-tab-btn').forEach(btn => btn.classList.remove('active'));
-  event.target.classList.add('active');
+  if (event && event.target) event.target.classList.add('active');
 
-  const mapaZonas = {
-    'occidente': ['Ahuachapán', 'Santa Ana', 'Sonsonate'],
-    'central': ['Chalatenango', 'La Libertad', 'San Salvador', 'Cuscatlán'],
-    'paracentral': ['La Paz', 'Cabañas', 'San Vicente'],
-    'oriente': ['Usulután', 'San Miguel', 'Morazán', 'La Unión']
-  };
-
-  document.querySelectorAll('.sv-dept').forEach(el => {
-    if (zona === 'todo') {
-      el.classList.remove('sv-dept-dimmed');
-    } else {
-      const dept = el.getAttribute('data-dept');
-      el.classList.toggle('sv-dept-dimmed', !mapaZonas[zona]?.includes(dept));
+  // Filtrar visibilidad de pines y círculos
+  Object.keys(DEPT_COORDS).forEach(nombre => {
+    const marker = deptMarkers[nombre];
+    const circle = deptCircles[nombre];
+    const pertenece = (zona === 'todo') || (MAPA_ZONAS[zona] && MAPA_ZONAS[zona].includes(nombre));
+    if (marker && circle) {
+      if (pertenece) {
+        if (!deptMapObj.hasLayer(marker)) deptMapObj.addLayer(marker);
+        if (!deptMapObj.hasLayer(circle)) deptMapObj.addLayer(circle);
+      } else {
+        if (deptMapObj.hasLayer(marker)) deptMapObj.removeLayer(marker);
+        if (deptMapObj.hasLayer(circle)) deptMapObj.removeLayer(circle);
+      }
     }
   });
 
+  // Filtrar botones chips
   document.querySelectorAll('.v2-dept-chip').forEach(chip => {
     const dept = chip.textContent.trim();
-    if (zona === 'todo') {
-      chip.style.display = 'inline-block';
-    } else {
-      chip.style.display = mapaZonas[zona]?.includes(dept) ? 'inline-block' : 'none';
-    }
+    chip.style.display = (zona === 'todo' || (MAPA_ZONAS[zona] && MAPA_ZONAS[zona].includes(dept))) ? 'inline-block' : 'none';
   });
 
-  if (zona !== 'todo' && mapaZonas[zona]?.length > 0) {
-    seleccionarDepartamento(mapaZonas[zona][0]);
+  // Ajustar vista del mapa
+  if (zona === 'todo') {
+    centrarDeptMapa();
+    seleccionarDepartamento('San Salvador');
+  } else if (MAPA_ZONAS[zona] && MAPA_ZONAS[zona].length > 0) {
+    seleccionarDepartamento(MAPA_ZONAS[zona][0]);
   }
 }
 
-/* ── Tooltip flotante del mapa SVG ──────────────────────────── */
-(function() {
-  const tooltip = document.getElementById('svMapTooltip');
-  if (!tooltip) return;
-  document.querySelectorAll('.sv-dept').forEach(el => {
-    el.addEventListener('mouseenter', (e) => {
-      const nombre = el.getAttribute('data-dept');
-      const d = DEPARTAMENTOS_DATA[nombre];
-      if (d) tooltip.textContent = `${nombre} · ${d.chambas} chambas · ${d.perfiles} perfiles`;
-      tooltip.classList.add('visible');
-    });
-    el.addEventListener('mousemove', (e) => {
-      tooltip.style.left = e.clientX + 'px';
-      tooltip.style.top = e.clientY + 'px';
-    });
-    el.addEventListener('mouseleave', () => {
-      tooltip.classList.remove('visible');
-    });
-  });
-})();
+/* ── Cambiar Capa de Mapa (Calles / Satélite) ────────────────── */
+function cambiarCapaDept(tipo) {
+  document.getElementById('btnMapStreet')?.classList.toggle('active', tipo === 'calle');
+  document.getElementById('btnMapSat')?.classList.toggle('active', tipo === 'sat');
+  if (!deptMapObj) return;
+
+  if (tipo === 'sat') {
+    if (deptMapObj.hasLayer(deptStreetLayer)) deptMapObj.removeLayer(deptStreetLayer);
+    if (!deptMapObj.hasLayer(deptSatLayer)) deptMapObj.addLayer(deptSatLayer);
+  } else {
+    if (deptMapObj.hasLayer(deptSatLayer)) deptMapObj.removeLayer(deptSatLayer);
+    if (!deptMapObj.hasLayer(deptStreetLayer)) deptMapObj.addLayer(deptStreetLayer);
+  }
+}
+
+/* ── Centrar Mapa en todo El Salvador ────────────────────────── */
+function centrarDeptMapa() {
+  if (deptMapObj) {
+    deptMapObj.setView([13.75, -88.85], 9);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initDeptLeafletMap();
+
+  // ── Scroll Reveal Observer ──
+  const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+  if (revealEls.length > 0 && 'IntersectionObserver' in window) {
+    const revealObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => revealObs.observe(el));
+  }
+
+  // ── Animate card transition ──
+  const card = document.getElementById('deptInfoCard');
+  if (card) card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+});
 
 /* ── BONUS: Calculadora de Ingresos ─────────────────────────── */
 let calcOficioRateMin = 12, calcOficioRateMax = 22, calcOficioName = 'Electricidad';
@@ -2499,11 +2816,6 @@ setTimeout(() => {
 // Init calculadora on page load
 document.addEventListener('DOMContentLoaded', () => {
   recalcular();
-  // Animate card transition
-  const card = document.getElementById('deptInfoCard');
-  if (card) {
-    card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-  }
 });
 
 /* ── Toggle entre Panel Trabajador y Contratista (Página 5) ──── */
