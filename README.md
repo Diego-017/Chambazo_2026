@@ -9,15 +9,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Calidad-ISO%209001%3A2015-059669?style=for-the-badge&logo=checkmarx&logoColor=white" alt="ISO 9001">
-  <img src="https://img.shields.io/badge/Seguridad-ISO%2FIEC%2027001-0284C7?style=for-the-badge&logo=springsecurity&logoColor=white" alt="ISO 27001">
-  <img src="https://img.shields.io/badge/Backend-Django%204.2%20LTS-092E20?style=for-the-badge&logo=django&logoColor=white" alt="Django">
-  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/Motor%20GIS-Leaflet%20%2B%20Esri%202026-10B981?style=for-the-badge&logo=leaflet&logoColor=white" alt="GIS">
-  <img src="https://img.shields.io/badge/Cobertura-14%20Departamentos%20SV-F59E0B?style=for-the-badge&logo=googlemaps&logoColor=white" alt="14 Departamentos">
-  <img src="https://img.shields.io/badge/Pruebas-29%2F29%20Tests%20Passing-16A34A?style=for-the-badge&logo=pytest&logoColor=white" alt="29 Tests Passing">
-  <img src="https://img.shields.io/badge/Responsive-Mobile%20%7C%20Tablet%20%7C%204K%20TV-8B5CF6?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Multi-Device">
-  <img src="https://img.shields.io/badge/GitHub%20Pages-Live%20Deploy-181717?style=for-the-badge&logo=githubpages&logoColor=white" alt="GitHub Pages">
+  <img width="629" height="480" alt="WhatsApp Image 2026-11-28 at 5 32 45 PM-no-bg" src="https://github.com/user-attachments/assets/a4b7fcbd-944b-4cfb-9810-6a5b4bdc38c6" />
+
 </p>
 
 ---
