@@ -136,6 +136,7 @@ urlpatterns = [
     path('contratista/trabajo/<int:pk>/comparar/', views.comparar_candidatos, name='comparar_candidatos'),
     path('preferencias/notificaciones/', views.preferencias_notificaciones, name='preferencias_notificaciones'),
     path('configuracion/', views.configuracion_sistema, name='configuracion_sistema'),
+    path('api/notificaciones/en-vivo/', views.api_notificaciones_en_vivo, name='api_notificaciones_en_vivo'),
     path('onboarding/completar/', views.completar_onboarding, name='completar_onboarding'),
     path('resena/<int:resena_pk>/reportar/', views.reportar_resena, name='reportar_resena'),
     # Planes de Suscripción

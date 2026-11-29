@@ -389,5 +389,127 @@ function animateCounters() {
 window.addEventListener('load', animateCounters);
 </script>
 {% block extra_js %}{% endblock %}
+
+{% if user.is_authenticated %}
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   CHAMBAZO — Sistema de Notificaciones en Tiempo Real + Sonido
+   Polling cada 5 s → new notifications → audio chime + toast + badge update
+   Sin dependencias externas (Web Audio API nativa del browser)
+═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  // ── Chime de notificación (D5 → A5 via Web Audio API) ───────────────────
+  let _audioCtx = null;
+  function getAudioCtx() {
+    if (!_audioCtx || _audioCtx.state === 'closed') {
+      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return _audioCtx;
+  }
+
+  function playNotificationSound() {
+    // Respetar preferencia de silencio guardada en localStorage
+    if (localStorage.getItem('chz_mute_sound') === '1') return;
+    try {
+      const ctx = getAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+      [[587.33, 0, 0.18], [880, 0.18, 0.4]].forEach(([freq, start, end]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(0, now + start);
+        gain.gain.linearRampToValueAtTime(0.4, now + start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + end);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + start);
+        osc.stop(now + end + 0.05);
+      });
+    } catch (e) { /* silent fail */ }
+  }
+  window.playNotificationSound = playNotificationSound;  // exponer globalmente
+
+  // ── Icono según tipo de notificación ────────────────────────────────────
+  const ICONS = {
+    solicitud: 'bi-briefcase-fill',
+    contratado: 'bi-trophy-fill',
+    estado: 'bi-arrow-repeat',
+    resena: 'bi-star-fill',
+    sistema: 'bi-bell-fill',
+    mensaje: 'bi-chat-dots-fill',
+    pago: 'bi-currency-dollar',
+    disputa: 'bi-exclamation-triangle-fill',
+  };
+  function tipoIcono(tipo) {
+    return ICONS[tipo] || 'bi-bell-fill';
+  }
+
+  // ── Polling liviano ─────────────────────────────────────────────────────
+  let lastId = 0;
+  let pollActive = true;
+
+  async function pollNotificaciones() {
+    if (!pollActive) return;
+    try {
+      const r = await fetch(`/api/notificaciones/en-vivo/?last_id=${lastId}`, {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data.total > 0) {
+        playNotificationSound();
+        data.notificaciones.forEach((n, i) => {
+          if (n.id > lastId) lastId = n.id;
+          setTimeout(() => {
+            showPushNotification(tipoIcono(n.tipo), n.titulo, n.mensaje, 0, n.url || '/');
+          }, i * 800);
+        });
+        // Actualizar badge de notificaciones en el sidebar
+        const badges = document.querySelectorAll('.notif-badge, [data-notif-badge]');
+        badges.forEach(b => {
+          const cur = parseInt(b.textContent) || 0;
+          const nv = cur + data.total;
+          b.textContent = nv;
+          b.style.display = nv > 0 ? '' : 'none';
+        });
+      }
+    } catch (e) { /* red caída, seguir intentando */ }
+  }
+
+  // Arrancar polling si el usuario está logueado (5 s de intervalo)
+  document.addEventListener('DOMContentLoaded', () => {
+    // Inicializar lastId con el id máximo actual para no repetir notifs históricas
+    fetch('/api/notificaciones/en-vivo/?last_id=999999999', { credentials: 'same-origin' })
+      .then(r => r.json())
+      .then(d => {
+        // Obtener max id real desde el backend mediante un GET sin filtro de last
+        return fetch('/api/notificaciones/en-vivo/?last_id=0', { credentials: 'same-origin' });
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.notificaciones && d.notificaciones.length) {
+          lastId = Math.max(...d.notificaciones.map(n => n.id));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setInterval(pollNotificaciones, 5000);
+      });
+  });
+
+  // ── Parar polling cuando el tab pierde foco (ahorra requests) ───────────
+  document.addEventListener('visibilitychange', () => {
+    pollActive = !document.hidden;
+    if (pollActive) pollNotificaciones();  // poll inmediato al volver
+  });
+
+})();
+</script>
+{% endif %}
 </body>
 </html>

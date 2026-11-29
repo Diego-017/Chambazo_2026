@@ -243,6 +243,312 @@
 
 {% include 'core/_sidebar_close.html' %}
 
+<!-- ===================== SECCIÓN: SONIDO DE NOTIFICACIONES ===================== -->
+<div style="max-width:1100px;margin:0 auto 32px;">
+  <div class="card" style="border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:26px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <div style="font-weight:800;font-size:17px;color:#0f172a;display:flex;align-items:center;gap:8px;">
+          🔊 Sonido de Notificaciones en Tiempo Real
+        </div>
+        <div style="font-size:13px;color:#64748b;margin-top:2px;">
+          Cuando llegue una notificación (postulación, mensaje, contratación) sonará un chime audible en el navegador.
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;">
+      <div>
+        <div style="font-weight:700;font-size:14px;color:#0f172a;">Chime al Recibir Notificación</div>
+        <div style="font-size:12px;color:#64748b;">Generado vía Web Audio API (sin archivos externos).</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="toggleSoundPref" onchange="localStorage.setItem('chz_mute_sound', this.checked ? '0' : '1')">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <button onclick="playNotificationSound()" class="btn btn-secondary btn-sm" style="display:flex;align-items:center;gap:6px;font-weight:700;">
+        🔔 Probar Sonido Ahora
+      </button>
+      <span style="font-size:12px;color:#64748b;">Si no escuchas nada, verifica que el volumen del equipo esté activo y que hayas interactuado con la página.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========= SECCIÓN: SEGUIMIENTO / ESTADO SEGÚN ROL ========= -->
+<div style="max-width:1100px;margin:0 auto 48px;">
+
+  {# ─── ROL TRABAJADOR: Mis Postulaciones ────────────────────────────── #}
+  {% if profile.rol == 'trabajador' %}
+  <div class="card" style="border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:26px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <div style="font-weight:800;font-size:17px;color:#0f172a;">📋 Mis Postulaciones — Estado en Tiempo Real</div>
+        <div style="font-size:13px;color:#64748b;margin-top:2px;">Rastrea el estado de cada trabajo al que te has postulado.</div>
+      </div>
+      <a href="{% url 'mis_solicitudes' %}" class="btn btn-secondary btn-sm" style="font-weight:700;">Ver todo →</a>
+    </div>
+
+    {% if mis_postulaciones %}
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      {% for sol in mis_postulaciones %}
+      {% with estado=sol.estado %}
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;transition:.2s;" onmouseover="this.style.borderColor='#10b981'" onmouseout="this.style.borderColor='#e2e8f0'">
+        <!-- Avatar empresa -->
+        <div style="width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#064e3b,#10b981);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;flex-shrink:0;">
+          🏗️
+        </div>
+        <!-- Información -->
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ sol.trabajo.titulo }}</div>
+          <div style="font-size:12px;color:#64748b;margin-top:1px;">
+            {{ sol.trabajo.contratista.get_full_name|default:sol.trabajo.contratista.username }} · {{ sol.trabajo.ubicacion|default:"El Salvador" }}
+          </div>
+          <!-- Barra de progreso según estado -->
+          {% if estado == 'pendiente' %}
+            {% with pct=20 label="Pendiente de revisión" bg="#fef3c7" fg="#b45309" w=20 %}
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:11px;font-weight:700;color:{{ fg }};padding:2px 8px;background:{{ bg }};border-radius:99px;">{{ label }}</span>
+                <span style="font-size:11px;color:#94a3b8;">{{ pct }}%</span>
+              </div>
+              <div style="height:4px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div style="height:4px;background:#f59e0b;border-radius:99px;width:{{ pct }}%;"></div></div>
+            </div>
+            {% endwith %}
+          {% elif estado == 'en_revision' %}
+            {% with pct=50 label="En revisión" bg="#dbeafe" fg="#1e40af" %}
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:11px;font-weight:700;color:{{ fg }};padding:2px 8px;background:{{ bg }};border-radius:99px;">{{ label }}</span>
+                <span style="font-size:11px;color:#94a3b8;">{{ pct }}%</span>
+              </div>
+              <div style="height:4px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div style="height:4px;background:#3b82f6;border-radius:99px;width:{{ pct }}%;"></div></div>
+            </div>
+            {% endwith %}
+          {% elif estado == 'aceptado' %}
+            {% with pct=70 label="Aceptado" bg="#d1fae5" fg="#065f46" %}
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:11px;font-weight:700;color:{{ fg }};padding:2px 8px;background:{{ bg }};border-radius:99px;">{{ label }}</span>
+                <span style="font-size:11px;color:#94a3b8;">{{ pct }}%</span>
+              </div>
+              <div style="height:4px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div style="height:4px;background:#10b981;border-radius:99px;width:{{ pct }}%;"></div></div>
+            </div>
+            {% endwith %}
+          {% elif estado == 'contratado' %}
+            {% with pct=90 label="Contratado ✅" bg="#cffafe" fg="#0e7490" %}
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:11px;font-weight:700;color:{{ fg }};padding:2px 8px;background:{{ bg }};border-radius:99px;">{{ label }}</span>
+                <span style="font-size:11px;color:#94a3b8;">{{ pct }}%</span>
+              </div>
+              <div style="height:4px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div style="height:4px;background:#06b6d4;border-radius:99px;width:{{ pct }}%;"></div></div>
+            </div>
+            {% endwith %}
+          {% elif estado == 'completado' %}
+            {% with pct=100 label="Completado 🏆" bg="#d1fae5" fg="#047857" %}
+            <div style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:11px;font-weight:700;color:{{ fg }};padding:2px 8px;background:{{ bg }};border-radius:99px;">{{ label }}</span>
+                <span style="font-size:11px;color:#94a3b8;">{{ pct }}%</span>
+              </div>
+              <div style="height:4px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div style="height:4px;background:#059669;border-radius:99px;width:{{ pct }}%;"></div></div>
+            </div>
+            {% endwith %}
+          {% else %}
+            <div style="margin-top:6px;"><span style="font-size:11px;color:#64748b;">{{ estado|capfirst }}</span></div>
+          {% endif %}
+        </div>
+        <!-- Acciones -->
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;text-align:right;">
+          <span style="font-size:14px;font-weight:800;color:#059669;">${{ sol.trabajo.pago_estimado|floatformat:2 }}</span>
+          {% if sol.trabajo.escrow %}
+          <span style="font-size:10px;color:#059669;font-weight:700;padding:2px 6px;background:#d1fae5;border-radius:99px;">🔒 Escrow</span>
+          {% endif %}
+          <a href="{% url 'chat_privado' sol.trabajo.contratista.pk %}" style="font-size:11px;color:#3b82f6;font-weight:700;text-decoration:none;margin-top:2px;">💬 Chat</a>
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:32px 16px;color:#94a3b8;">
+      <div style="font-size:36px;margin-bottom:10px;">📭</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Sin postulaciones aún</div>
+      <div style="font-size:13px;">Busca empleos disponibles y aplica para verlos aquí.</div>
+      <a href="{% url 'buscar_empleos' %}" class="btn btn-primary btn-sm" style="margin-top:14px;font-weight:700;">🔍 Buscar Empleos</a>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {# ─── ROL CONTRATISTA: Postulantes en Mis Obras ────────────────────── #}
+  {% if profile.rol == 'contratista' %}
+  <div class="card" style="border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:26px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+      <div>
+        <div style="font-weight:800;font-size:17px;color:#0f172a;">👷 Postulantes en Mis Obras — Estado Global</div>
+        <div style="font-size:13px;color:#64748b;margin-top:2px;">Revisa y gestiona a los trabajadores que aplicaron a tus publicaciones.</div>
+      </div>
+    </div>
+
+    {% if postulantes_en_obras %}
+    <div style="overflow-x:auto;">
+      <table class="data-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;">
+            <th style="padding:10px 14px;text-align:left;font-weight:700;color:#334155;">Trabajador</th>
+            <th style="padding:10px 14px;text-align:left;font-weight:700;color:#334155;">Obra / Proyecto</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#334155;">Tarifa</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#334155;">Rating</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#334155;">Estado</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#334155;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sol in postulantes_en_obras %}
+          <tr style="border-bottom:1px solid #f1f5f9;">
+            <td style="padding:12px 14px;">
+              <div style="font-weight:700;color:#0f172a;">{{ sol.trabajador.get_full_name|default:sol.trabajador.username }}</div>
+              <div style="font-size:11px;color:#64748b;">{{ sol.trabajador.email }}</div>
+              {% if sol.trabajador.profile.verificado %}
+              <span style="font-size:10px;color:#059669;font-weight:700;">✅ Verificado</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px 14px;">
+              <div style="font-weight:600;color:#0f172a;">{{ sol.trabajo.titulo }}</div>
+              <div style="font-size:11px;color:#64748b;">{{ sol.trabajo.ubicacion|default:"El Salvador" }}</div>
+            </td>
+            <td style="padding:12px 14px;text-align:center;font-weight:700;color:#059669;">${{ sol.trabajo.pago_estimado|floatformat:2 }}</td>
+            <td style="padding:12px 14px;text-align:center;">
+              <span style="font-weight:700;color:#f59e0b;">⭐ {{ sol.trabajador.profile.calificacion|floatformat:1|default:"0.0" }}</span>
+            </td>
+            <td style="padding:12px 14px;text-align:center;">
+              {% if sol.estado == 'pendiente' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#fef3c7;color:#b45309;font-weight:700;font-size:11px;">Pendiente</span>
+              {% elif sol.estado == 'en_revision' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#dbeafe;color:#1e40af;font-weight:700;font-size:11px;">En Revisión</span>
+              {% elif sol.estado == 'aceptado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#d1fae5;color:#065f46;font-weight:700;font-size:11px;">Aceptado</span>
+              {% elif sol.estado == 'contratado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#cffafe;color:#0e7490;font-weight:700;font-size:11px;">Contratado</span>
+              {% elif sol.estado == 'rechazado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:11px;">Rechazado</span>
+              {% elif sol.estado == 'completado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:#d1fae5;color:#047857;font-weight:700;font-size:11px;">Completado 🏆</span>
+              {% else %}
+                <span style="padding:3px 10px;border-radius:99px;background:#f1f5f9;color:#64748b;font-weight:700;font-size:11px;">{{ sol.estado|capfirst }}</span>
+              {% endif %}
+            </td>
+            <td style="padding:12px 14px;text-align:center;">
+              <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+                <a href="{% url 'chat_privado' sol.trabajador.pk %}" title="Chat" style="padding:5px 10px;border-radius:6px;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;text-decoration:none;">💬</a>
+                <a href="{% url 'candidatos_trabajo' sol.trabajo.pk %}" title="Ver candidatos" style="padding:5px 10px;border-radius:6px;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;text-decoration:none;">👁️</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:32px 16px;color:#94a3b8;">
+      <div style="font-size:36px;margin-bottom:10px;">👷</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px;">No hay postulantes aún</div>
+      <div style="font-size:13px;">Publica una vacante para empezar a recibir aplicaciones.</div>
+      <a href="{% url 'publicar_trabajo' %}" class="btn btn-primary btn-sm" style="margin-top:14px;font-weight:700;">➕ Publicar Vacante</a>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {# ─── ROL ADMIN: Radar Global de Postulaciones ─────────────────────── #}
+  {% if user.is_staff or profile.rol == 'administrador' %}
+  <div class="card" style="border:1px solid #334155;border-radius:16px;background:#0f172a;padding:26px;margin-top:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #334155;">
+      <div>
+        <div style="font-weight:800;font-size:17px;color:#38bdf8;display:flex;align-items:center;gap:8px;">
+          🛰️ Radar Global de Postulaciones y Contrataciones — En Vivo
+          <span style="font-size:10px;padding:2px 8px;background:#134e4a;color:#34d399;border-radius:99px;animation:pulse 2s infinite;">LIVE</span>
+        </div>
+        <div style="font-size:13px;color:#94a3b8;margin-top:2px;">Vista de administrador: todas las solicitudes activas en la plataforma.</div>
+      </div>
+    </div>
+    {% if radar_global %}
+    <div style="overflow-x:auto;">
+      <table class="data-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#1e293b;border-bottom:2px solid #334155;">
+            <th style="padding:10px 14px;text-align:left;font-weight:700;color:#94a3b8;">Trabajador</th>
+            <th style="padding:10px 14px;text-align:left;font-weight:700;color:#94a3b8;">Contratista / Empresa</th>
+            <th style="padding:10px 14px;text-align:left;font-weight:700;color:#94a3b8;">Trabajo</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#94a3b8;">Monto</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#94a3b8;">Escrow</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#94a3b8;">Estado</th>
+            <th style="padding:10px 14px;text-align:center;font-weight:700;color:#94a3b8;">Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sol in radar_global %}
+          <tr style="border-bottom:1px solid #1e293b;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background=''">
+            <td style="padding:11px 14px;color:#e2e8f0;font-weight:600;">
+              {{ sol.trabajador.get_full_name|default:sol.trabajador.username }}
+              {% if sol.trabajador.profile.verificado %}<span style="color:#34d399;font-size:10px;"> ✅</span>{% endif %}
+            </td>
+            <td style="padding:11px 14px;color:#cbd5e1;">{{ sol.trabajo.contratista.get_full_name|default:sol.trabajo.contratista.username }}</td>
+            <td style="padding:11px 14px;color:#f1f5f9;font-weight:600;">{{ sol.trabajo.titulo }}</td>
+            <td style="padding:11px 14px;text-align:center;font-weight:700;color:#34d399;">${{ sol.trabajo.pago_estimado|floatformat:2 }}</td>
+            <td style="padding:11px 14px;text-align:center;">
+              {% if sol.trabajo.escrow %}
+              <span style="color:#34d399;font-size:12px;font-weight:700;">🔒 Activo</span>
+              {% else %}
+              <span style="color:#94a3b8;font-size:11px;">—</span>
+              {% endif %}
+            </td>
+            <td style="padding:11px 14px;text-align:center;">
+              {% if sol.estado == 'pendiente' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(245,158,11,.15);color:#fbbf24;font-weight:700;font-size:11px;">Pendiente</span>
+              {% elif sol.estado == 'en_revision' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(99,102,241,.15);color:#a5b4fc;font-weight:700;font-size:11px;">En Revisión</span>
+              {% elif sol.estado == 'aceptado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(16,185,129,.15);color:#34d399;font-weight:700;font-size:11px;">Aceptado</span>
+              {% elif sol.estado == 'contratado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(6,182,212,.15);color:#67e8f9;font-weight:700;font-size:11px;">Contratado</span>
+              {% elif sol.estado == 'rechazado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(239,68,68,.15);color:#f87171;font-weight:700;font-size:11px;">Rechazado</span>
+              {% elif sol.estado == 'completado' %}
+                <span style="padding:3px 10px;border-radius:99px;background:rgba(16,185,129,.25);color:#6ee7b7;font-weight:700;font-size:11px;">Completado 🏆</span>
+              {% else %}
+                <span style="padding:3px 10px;border-radius:99px;background:#1e293b;color:#94a3b8;font-weight:700;font-size:11px;">{{ sol.estado|capfirst }}</span>
+              {% endif %}
+            </td>
+            <td style="padding:11px 14px;text-align:center;color:#64748b;font-size:11px;">{{ sol.actualizado|date:"d/m/Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:32px;color:#64748b;">
+      <div style="font-size:36px;margin-bottom:10px;">📡</div>
+      <div style="font-weight:700;font-size:15px;color:#94a3b8;">Sin postulaciones en la plataforma aún</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+// Inicializar toggle de sonido desde preferencia guardada
+document.addEventListener('DOMContentLoaded', function() {
+  var toggle = document.getElementById('toggleSoundPref');
+  if (toggle) {
+    toggle.checked = (localStorage.getItem('chz_mute_sound') !== '1');
+  }
+});
+</script>
+
 <script>
 // Sincronizar las tarjetas de tema visual
 function syncThemeCards(isDark){

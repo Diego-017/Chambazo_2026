@@ -35,7 +35,7 @@ from .models import (
     PaseQR, PlazaCuadrilla, RetiroBancario, SucursalEmpresa,
     AsistenciaObra, DTERecibo, HerramientaMaterial, ActaGarantia
 )
-from .email_utils import enviar_codigo_2fa, generar_codigo_6
+from .email_utils import enviar_codigo_2fa, generar_codigo_6, enviar_notificacion_push_email
 from .forms import (
     LoginForm, RegistroStep2Form, RegistroStep3Form,
     TrabajoForm, EditarPerfilForm, ResenaForm, GaleriaItemForm,
@@ -89,7 +89,18 @@ def ctx_base(request):
 
 
 def crear_notif(usuario, tipo, titulo, mensaje, url=''):
+    """Crea notificacion en BD y dispara push email asincronico a cada usuario."""
     Notificacion.objects.create(usuario=usuario, tipo=tipo, titulo=titulo, mensaje=mensaje, url=url)
+    # Push email asincronico — no bloquea la respuesta HTTP
+    try:
+        import threading
+        threading.Thread(
+            target=enviar_notificacion_push_email,
+            kwargs=dict(user=usuario, titulo=titulo, mensaje=mensaje, cta_url=url),
+            daemon=True
+        ).start()
+    except Exception:
+        pass  # nunca fallar la vista por un error de email
 
 
 def verificar_logros(user):
@@ -4007,11 +4018,69 @@ def configuracion_sistema(request):
             return redirect('configuracion_sistema')
 
     ctx = ctx_base(request)
+
+    # ── Tracking postulaciones segun rol ──────────────────────────────────
+    mis_postulaciones = []
+    postulantes_en_obras = []
+    radar_global = []
+
+    if profile.rol == 'trabajador':
+        mis_postulaciones = (
+            Solicitud.objects.filter(trabajador=user)
+            .select_related('trabajo', 'trabajo__contratista__profile')
+            .order_by('-actualizado')[:10]
+        )
+    elif profile.rol == 'contratista':
+        postulantes_en_obras = (
+            Solicitud.objects.filter(trabajo__contratista=user)
+            .select_related('trabajador__profile', 'trabajo')
+            .order_by('-actualizado')[:12]
+        )
+    elif profile.rol == 'administrador' or user.is_staff:
+        radar_global = (
+            Solicitud.objects.all()
+            .select_related('trabajador__profile', 'trabajo__contratista__profile', 'trabajo')
+            .order_by('-actualizado')[:20]
+        )
+
     ctx.update({
         'active': 'configuracion',
         'profile': profile,
         'user': user,
         'site_email': user.email,
         'rol_usuario': profile.rol,
+        'mis_postulaciones': mis_postulaciones,
+        'postulantes_en_obras': postulantes_en_obras,
+        'radar_global': radar_global,
     })
     return render(request, 'core/configuracion.html', ctx)
+
+
+@login_required
+def api_notificaciones_en_vivo(request):
+    """Endpoint de polling liviano para notificaciones en tiempo real.
+    GET ?last_id=<int>  → devuelve nuevas notificaciones con id > last_id
+    """
+    last_id = int(request.GET.get('last_id', 0))
+    nuevas = (
+        Notificacion.objects
+        .filter(usuario=request.user, id__gt=last_id)
+        .order_by('id')
+        .values('id', 'tipo', 'titulo', 'mensaje', 'url', 'leida', 'fecha')
+    )
+    data = []
+    for n in nuevas:
+        data.append({
+            'id': n['id'],
+            'tipo': n['tipo'],
+            'titulo': n['titulo'],
+            'mensaje': n['mensaje'],
+            'url': n['url'],
+            'leida': n['leida'],
+            'fecha': n['fecha'].strftime('%H:%M') if n['fecha'] else '',
+        })
+    # Marcar como leidas las notificaciones devueltas
+    if data:
+        ids = [d['id'] for d in data]
+        Notificacion.objects.filter(id__in=ids).update(leida=True)
+    return JsonResponse({'notificaciones': data, 'total': len(data)})
