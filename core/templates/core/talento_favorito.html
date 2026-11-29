@@ -1,0 +1,78 @@
+{% extends 'core/base.html' %}
+{% block title %}Talento Favorito — Chambazo Pro{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_contratista.html' %}
+
+<div class="page-hd">
+  <div>
+    <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Talento Favorito</h1>
+    <p style="color:#64748b;font-size:14px;margin:0;">{{ request.user.profile.empresa|default:"Empresa Salpora SV" }} · Gestión operativa de contrataciones en El Salvador</p>
+  </div>
+  <a href="{% url 'publicar_trabajo' %}" class="btn" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;border-radius:8px;padding:10px 20px;font-size:14px;display:flex;align-items:center;gap:6px;">
+    <span>+</span> Publicar trabajo
+  </a>
+</div>
+
+<div style="max-width:1200px;margin:0 auto 32px;">
+
+  <!-- Card Principal: Mi equipo de confianza -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    
+    <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #f1f5f9;">
+      <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+        Mi equipo de confianza (Talento Favorito)
+      </h3>
+      <p style="color:#64748b;font-size:13px;margin:0;">
+        Recontrata directamente a trabajadores que ya aprobaron tus estándares de calidad sin esperar nuevas postulaciones.
+      </p>
+    </div>
+
+    <!-- Lista de Técnicos Favoritos -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      {% for f in favoritos %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;flex-wrap:wrap;gap:16px;">
+        
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="font-size:12px;color:#059669;font-weight:700;">
+              ★ {{ f.calificacion }}
+            </span>
+            <span style="font-size:12px;color:#94a3b8;">·</span>
+            <span style="font-size:12px;color:#64748b;font-weight:600;">
+              {{ f.obras }} obras
+            </span>
+          </div>
+
+          <div style="font-size:1.15rem;font-weight:800;color:#0f172a;margin-bottom:3px;">
+            {{ f.nombre }}
+          </div>
+
+          <div style="font-size:13px;color:#64748b;">
+            {{ f.especialidad }} · <span style="color:#0f172a;font-weight:600;">{{ f.ubicacion }}</span>
+          </div>
+        </div>
+
+        <div>
+          <form method="POST" action="{% url 'talento_favorito' %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="trabajador_id" value="{{ f.id }}">
+            <button type="submit" style="background:#064e3b;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+              <span>⚡</span> Recontratar en 1 clic
+            </button>
+          </form>
+        </div>
+
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:32px;color:#94a3b8;">
+        Aún no has agregado técnicos a tu equipo favorito. Al finalizar obras satisfactoriamente aparecerán aquí.
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

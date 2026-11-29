@@ -38,6 +38,10 @@
     <a href="{% url 'garantias_soporte' %}" class="sidebar-link {% if active == 'garantias' %}active yellow{% endif %}">
       <i class="bi bi-shield-check"></i><span class="link-text">Garantías y Soporte</span>
     </a>
+    <a href="{% url 'talento_favorito' %}" class="sidebar-link {% if active == 'talento_favorito' %}active yellow{% endif %}">
+      <i class="bi bi-star-fill"></i><span class="link-text">Talento Favorito</span>
+      <span class="sidebar-badge" style="background:#10b981;color:#fff;font-size:9px;">VIP</span>
+    </a>
     {% if es_formal %}
     <a href="{% url 'buscar_trabajadores' %}" class="sidebar-link {% if active == 'buscar_trab' %}active yellow{% endif %}">
       <i class="bi bi-people"></i><span class="link-text">Buscar trabajadores</span>

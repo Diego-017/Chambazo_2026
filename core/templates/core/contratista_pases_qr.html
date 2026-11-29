@@ -1,111 +1,209 @@
 {% extends 'core/base.html' %}
-{% block title %}Pases QR y Cuadrillas — Chambazo Pro{% endblock %}
+{% block title %}Pases QR y Caseta — Chambazo Pro{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_contratista.html' %}
 
 <div class="page-hd">
   <div>
-    <div class="flex-c gap-8 mb-4">
-      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
-      <span class="t-xs t-muted">Control de Seguridad y Vigilancia en Obra</span>
-    </div>
-    <h1>Pases QR y Control de Caseta</h1>
-    <p>Emite credenciales digitales de ingreso para garitas residenciales, bodegas industriales y condominios en El Salvador</p>
+    <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Pases QR y caseta</h1>
+    <p style="color:#64748b;font-size:14px;margin:0;">{{ request.user.profile.empresa|default:"Empresa Salpora SV" }} · Gestión operativa de contrataciones en El Salvador</p>
   </div>
+  <a href="{% url 'publicar_trabajo' %}" class="btn" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;border-radius:8px;padding:10px 20px;font-size:14px;display:flex;align-items:center;gap:6px;">
+    <span>+</span> Publicar trabajo
+  </a>
 </div>
 
-<div class="grid-col2 gap-24 mb-32" style="grid-template-columns: 1fr 380px;">
-  <!-- Formulario de Emisión de Pase -->
-  <div class="card p-24">
-    <h3 class="t-h3 mb-16">🎫 Emitir Nuevo Pase de Acceso a Garita</h3>
-    <form method="POST" action="{% url 'contratista_emitir_pase_qr' %}" class="space-y-16">
-      {% csrf_token %}
-      <div>
-        <label class="lbl">Trabajador o Líder de Cuadrilla Asignado</label>
-        <select name="trabajador" class="input">
-          <option value="1">{{ trabajador_seleccionado }}</option>
-          <option value="2">Marvin Alexander Orellana (Mecánica y Climatización)</option>
-          <option value="3">José David Cortez (Pintura y Acabados)</option>
-        </select>
-      </div>
+<div style="max-width:1200px;margin:0 auto 32px;">
 
-      <div>
-        <label class="lbl">Punto de Acceso / Garita Autorizada</label>
-        <input type="text" name="punto_acceso" value="{{ punto_acceso }}" class="input" required>
-        <small class="t-muted">Indica la caseta específica de control para los guardias de seguridad.</small>
-      </div>
+  <!-- Header de la sección -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px 24px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#059669;letter-spacing:0.5px;margin-bottom:4px;">
+      CONTROL DE SEGURIDAD Y VIGILANCIA EN OBRA
+    </div>
+    <h2 style="font-size:1.4rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+      Pases QR y Control de Caseta
+    </h2>
+    <p style="color:#64748b;font-size:13px;margin:0;">
+      Emite credenciales digitales de ingreso para garitas residenciales, bodegas industriales y condominios en El Salvador.
+    </p>
+  </div>
 
-      <div class="grid-col2 gap-12" style="grid-template-columns: 1fr 1fr;">
-        <div>
-          <label class="lbl">Horario Permitido</label>
-          <input type="text" name="horario" value="07:00 a.m. - 05:00 p.m." class="input">
-        </div>
-        <div>
-          <label class="lbl">Modalidad de Ingreso</label>
-          <select name="modalidad" class="input">
-            <option value="peatonal">🚶‍♂️ Peatonal (DUI verificado)</option>
-            <option value="motocicleta">🛵 Motocicleta de trabajo</option>
-            <option value="camion">🚚 Camión / Vehículo de carga</option>
-            <option value="cuadrilla">👥 Cuadrilla completa (Líder responsable)</option>
+  <!-- Disposición en 2 Columnas: Formulario (Izq) vs Vista Previa Pase (Der) -->
+  <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:24px;align-items:start;margin-bottom:24px;">
+
+    <!-- COLUMNA IZQUIERDA: FORMULARIO -->
+    <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+      <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+        Emitir Nuevo Pase de Acceso a Garita
+      </h3>
+      <p style="color:#64748b;font-size:13px;margin:0 0 20px;">
+        Sincronización automática con la bitácora del guardia en caseta
+      </p>
+
+      <form method="POST" action="{% url 'contratista_emitir_pase_qr' %}">
+        {% csrf_token %}
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            Trabajador o Líder de Cuadrilla Asignado
+          </label>
+          <select name="trabajador_id" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;">
+            {% for w in trabajadores %}
+              <option value="{{ w.id }}">{{ w.get_full_name|default:w.username }} · {{ w.profile.habilidades.0|default:"Electricista y Plomería Industrial" }}</option>
+            {% empty %}
+              <option value="">Carlos Ernesto Mejía · Electricista y Plomería Industrial</option>
+            {% endfor %}
           </select>
         </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            Punto de Acceso / Garita Autorizada
+          </label>
+          <input type="text" name="punto_acceso" value="Bodega Central Escalón · Portón Técnico 2" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+              Horario Permitido
+            </label>
+            <input type="text" name="horario" value="07:00 a.m. - 05:00 p.m." style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+              Modalidad de Ingreso
+            </label>
+            <select name="modalidad" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;">
+              <option value="peatonal">Peatonal (DUI verificado)</option>
+              <option value="motocicleta">Motocicleta (Revisión maletero)</option>
+              <option value="vehiculo">Vehículo / Pick-up Cuadrilla</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="grupal" name="grupal" style="width:16px;height:16px;cursor:pointer;">
+          <label for="grupal" style="font-size:13px;color:#475569;cursor:pointer;">
+            Autorizar ingreso grupal (Cuadrilla completa)
+          </label>
+        </div>
+
+        <button type="submit" style="width:100%;padding:13px;background:#064e3b;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">
+          Emitir Pase Digital QR Inmediato
+        </button>
+      </form>
+    </div>
+
+    <!-- COLUMNA DERECHA: VISTA PREVIA PASE ACTIVO -->
+    <div style="border-radius:14px;background:#091e2f;color:#fff;padding:22px;box-shadow:0 10px 25px rgba(9,30,47,0.3);">
+      
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;background:#1e3a5f;color:#38bdf8;">
+          Pase Activo en Seguridad
+        </span>
+        <span style="font-family:monospace;font-weight:800;font-size:12px;color:#a7f3d0;">
+          {{ pase_activo.codigo|default:"CHZ-QR-4421" }}
+        </span>
       </div>
 
-      <div class="p-12" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;">
-        <div class="flex-c gap-8">
-          <span style="font-size: 18px;">🛡️</span>
-          <span class="t-xs t-muted">
-            Al emitir el pase, se envía una notificación push instantánea al trabajador y se sincroniza en el registro de seguridad de caseta.
-          </span>
+      <div style="font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:2px;">
+        {{ pase_activo.destino|default:"Bodega Central Escalón · Portón Técnico 2" }}
+      </div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:16px;">
+        Autorizado: <strong style="color:#fff;">{{ pase_activo.trabajador.get_full_name|default:"Carlos Ernesto Mejía" }}</strong> · Ingreso Individual
+      </div>
+
+      <!-- Cuadro QR + Datos -->
+      <div style="display:flex;gap:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:14px;margin-bottom:16px;align-items:center;">
+        <div style="background:#fff;padding:8px;border-radius:8px;flex-shrink:0;">
+          <svg width="80" height="80" viewBox="0 0 100 100">
+            <rect width="100" height="100" fill="#fff"/>
+            <rect x="8" y="8" width="22" height="22" fill="#064e3b"/>
+            <rect x="12" y="12" width="14" height="14" fill="#fff"/>
+            <rect x="15" y="15" width="8" height="8" fill="#064e3b"/>
+            <rect x="70" y="8" width="22" height="22" fill="#064e3b"/>
+            <rect x="74" y="12" width="14" height="14" fill="#fff"/>
+            <rect x="77" y="15" width="8" height="8" fill="#064e3b"/>
+            <rect x="8" y="70" width="22" height="22" fill="#064e3b"/>
+            <rect x="12" y="74" width="14" height="14" fill="#fff"/>
+            <rect x="15" y="77" width="8" height="8" fill="#064e3b"/>
+            <rect x="38" y="38" width="24" height="24" fill="#064e3b"/>
+            <rect x="42" y="42" width="16" height="16" fill="#10b981"/>
+          </svg>
+        </div>
+        <div style="font-size:12px;line-height:1.4;color:#d1fae5;">
+          <div style="font-weight:800;color:#34d399;margin-bottom:3px;font-size:11px;">VALIDACIÓN CRIPTOGRÁFICA SV</div>
+          <div>Horario: {{ pase_activo.horario_autorizado|default:"07:00 a.m. - 05:00 p.m." }}</div>
+          <div>Ingreso: Peatonal (DUI verificado)</div>
+          <div style="color:#cbd5e1;font-size:11px;margin-top:2px;">EPP obligatorio: Casco + Chaleco + Botas</div>
         </div>
       </div>
 
-      <div class="text-right">
-        <button type="submit" class="btn btn-primary">
-          ✅ Emitir Pase Digital QR Inmediato
+      <!-- Botones de Acción -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button onclick="window.print()" style="padding:10px;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">
+          🖨️ Imprimir Garita
+        </button>
+        <button onclick="alert('Enlace copiado al portapapeles para WhatsApp del vigilante o trabajador.')" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">
+          📲 Copiar para WhatsApp
         </button>
       </div>
-    </form>
+
+    </div>
+
   </div>
 
-  <!-- Tarjeta de Vista Previa del Pase Emitido -->
-  <div class="card p-24 text-center" style="border: 2px solid #059669; border-radius: 14px; background: #f0fdf4;">
-    <div class="t-xs fw-700 t-green uppercase tracking-wider mb-8">Pase Activo en Seguridad</div>
-    <div class="fw-800 t-base mb-2" style="color: #064e3b;">Bodega Central Escalón</div>
-    <div class="t-xs t-muted mb-16">Portón de Acceso Técnico 2</div>
+  <!-- TABLA INFERIOR: REGISTRO DE PASES EMITIDOS HOY -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 16px;">
+      Registro de Pases Emitidos Hoy ({{ pases_count }})
+    </h3>
 
-    <div class="p-16 mb-16" style="background: white; border-radius: 12px; display: inline-block; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-      <svg width="150" height="150" viewBox="0 0 100 100">
-        <rect width="100" height="100" fill="#ffffff"/>
-        <rect x="10" y="10" width="22" height="22" fill="#0f172a"/>
-        <rect x="13" y="13" width="16" height="16" fill="#ffffff"/>
-        <rect x="16" y="16" width="10" height="10" fill="#0f172a"/>
-        <rect x="68" y="10" width="22" height="22" fill="#0f172a"/>
-        <rect x="71" y="13" width="16" height="16" fill="#ffffff"/>
-        <rect x="74" y="16" width="10" height="10" fill="#0f172a"/>
-        <rect x="10" y="68" width="22" height="22" fill="#0f172a"/>
-        <rect x="13" y="71" width="16" height="16" fill="#ffffff"/>
-        <rect x="16" y="74" width="10" height="10" fill="#0f172a"/>
-        <rect x="42" y="16" width="16" height="6" fill="#059669"/>
-        <rect x="42" y="42" width="16" height="16" fill="#059669"/>
-        <rect x="16" y="44" width="16" height="14" fill="#0f172a"/>
-        <rect x="68" y="44" width="16" height="14" fill="#0f172a"/>
-        <rect x="42" y="74" width="16" height="14" fill="#0f172a"/>
-        <rect x="68" y="74" width="16" height="14" fill="#059669"/>
-      </svg>
-      <div class="font-mono fw-800 t-xs mt-8" style="color: #0f172a; letter-spacing: 2px;">{{ codigo_qr }}</div>
-    </div>
-
-    <div class="t-xs fw-700 mb-12" style="color: #065f46;">
-      Trabajador: Carlos Ernesto Mejía<br>
-      <span class="t-muted">DUI 05124982-1 · EPP Completo</span>
-    </div>
-
-    <div class="flex-c justify-center gap-8">
-      <button class="btn btn-sm btn-secondary" onclick="window.print()">🖨️ Imprimir Garita</button>
-      <button class="btn btn-sm btn-primary" onclick="alert('Enlace copiado al portapapeles para enviar por WhatsApp')">📲 WhatsApp</button>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+        <thead>
+          <tr style="border-bottom:1px solid #f1f5f9;color:#94a3b8;font-weight:700;font-size:11px;text-transform:uppercase;">
+            <th style="padding:10px 8px;">CÓDIGO</th>
+            <th style="padding:10px 8px;">RESPONSABLE / CUADRILLA</th>
+            <th style="padding:10px 8px;">GARITA Y MODALIDAD</th>
+            <th style="padding:10px 8px;">HORARIO</th>
+            <th style="padding:10px 8px;">ESTADO</th>
+            <th style="padding:10px 8px;text-align:right;">CONTROL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pases_lista %}
+          <tr style="border-bottom:1px solid #f8fafc;">
+            <td style="padding:14px 8px;font-family:monospace;font-weight:700;color:#0f172a;">{{ p.codigo }}</td>
+            <td style="padding:14px 8px;">
+              <div style="font-weight:700;color:#0f172a;">{{ p.responsable }}</div>
+              <div style="font-size:11px;color:#94a3b8;">DUI {{ p.dui }} · Individual</div>
+            </td>
+            <td style="padding:14px 8px;color:#64748b;">{{ p.garita_modalidad }}</td>
+            <td style="padding:14px 8px;color:#64748b;">{{ p.horario }}</td>
+            <td style="padding:14px 8px;">
+              <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;">
+                {{ p.estado }}
+              </span>
+            </td>
+            <td style="padding:14px 8px;text-align:right;">
+              <button onclick="alert('Pase revocado con éxito.')" style="background:#fee2e2;color:#991b1b;border:none;padding:5px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">
+                Revocar
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" style="padding:32px;text-align:center;color:#94a3b8;">
+              No hay pases emitidos hoy. Emite uno nuevo arriba.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
+
 </div>
 
 {% include 'core/_sidebar_close.html' %}

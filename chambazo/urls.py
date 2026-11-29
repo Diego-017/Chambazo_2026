@@ -111,6 +111,7 @@ urlpatterns = [
     path('contratista/asistencia-obra/', views.asistencia_obra, name='asistencia_obra'),
     path('contratista/presupuestos-dte/', views.presupuestos_dte, name='presupuestos_dte'),
     path('contratista/garantias-soporte/', views.garantias_soporte, name='garantias_soporte'),
+    path('contratista/talento-favorito/', views.talento_favorito, name='talento_favorito'),
     path('contratista/sucursales-permisos/', views.sucursales_permisos, name='sucursales_permisos'),
     path('contratista/sucursales/crear/', views.crear_sucursal_permiso, name='crear_sucursal_permiso'),
     # Acciones de Administración (PDF)

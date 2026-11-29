@@ -1,104 +1,140 @@
 {% extends 'core/base.html' %}
-{% block title %}Sucursales y Delegación de Permisos — Chambazo Pro{% endblock %}
+{% block title %}Sucursales y Permisos — Chambazo Pro{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_contratista.html' %}
 
 <div class="page-hd">
   <div>
-    <div class="flex-c gap-8 mb-4">
-      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
-      <span class="t-xs t-muted">Gestión Corporativa Multi-Sede</span>
-    </div>
-    <h1>Sucursales y Permisos de Encargados</h1>
-    <p>Administra las sedes operativas de tu constructora o empresa y delega roles de supervisión de obras en El Salvador</p>
+    <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Sucursales y permisos</h1>
+    <p style="color:#64748b;font-size:14px;margin:0;">{{ request.user.profile.empresa|default:"Empresa Salpora SV" }} · Gestión operativa de contrataciones en El Salvador</p>
   </div>
-  <div>
-    <button class="btn btn-primary btn-sm" onclick="document.getElementById('modal-sucursal').classList.toggle('hidden')">
-      + Agregar Nueva Sede o Encargado
-    </button>
-  </div>
+  <a href="{% url 'publicar_trabajo' %}" class="btn" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;border-radius:8px;padding:10px 20px;font-size:14px;display:flex;align-items:center;gap:6px;">
+    <span>+</span> Publicar trabajo
+  </a>
 </div>
 
-<!-- Modal / Formulario Nueva Sede -->
-<div id="modal-sucursal" class="card mb-24 hidden" style="border: 2px solid #3b82f6; background: #eff6ff;">
-  <div class="card-body p-20">
-    <div class="flex-between mb-16">
-      <h3 class="t-h3" style="color: #1e40af;">🏢 Registrar Encargado o Nueva Sucursal</h3>
-      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-sucursal').classList.add('hidden')">✕ Cerrar</button>
+<div style="max-width:1200px;margin:0 auto 32px;">
+
+  <!-- Header de la sección -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px 24px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#059669;letter-spacing:0.5px;margin-bottom:4px;">
+      GESTIÓN CORPORATIVA MULTI-SEDE
     </div>
-    <form method="POST" action="{% url 'crear_sucursal_permiso' %}" class="grid-col2 gap-16">
-      {% csrf_token %}
-      <div>
-        <label class="lbl">Nombre del Encargado / Supervisor</label>
-        <input type="text" name="nombre" placeholder="Ej: Ing. Mauricio Peña" class="input" required>
-      </div>
-      <div>
-        <label class="lbl">Sede o Sucursal Asignada</label>
-        <input type="text" name="sucursal" placeholder="Ej: Bodega Nejapa · San Salvador Norte" class="input" required>
-      </div>
-      <div>
-        <label class="lbl">Cargo y Permisos Otorgados</label>
-        <select name="cargo" class="input">
-          <option value="Supervisor de Obra">Supervisor de Obra (Aprobación en Caseta y EPP)</option>
-          <option value="Residente de Proyecto">Residente de Proyecto (Gestión de Cuadrillas)</option>
-          <option value="Pagador / Finanzas">Pagador / Finanzas (Liberación de Resguardo Escrow)</option>
-          <option value="Seguridad Ocupacional">Seguridad Ocupacional (Auditor de Caseta)</option>
-        </select>
-      </div>
-      <div>
-        <label class="lbl">Teléfono / WhatsApp de Contacto</label>
-        <input type="text" name="telefono" placeholder="Ej: 7123-4567" class="input">
-      </div>
-      <div style="grid-column: 1 / -1;" class="text-right mt-12">
-        <button type="submit" class="btn btn-primary">✓ Asignar Permisos a Encargado</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Listado de Sucursales y Encargados -->
-<div class="card p-24 mb-24">
-  <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
-    <h3 class="t-h3">👥 Equipo con Permisos Delegados en Sedes</h3>
-    <span class="t-xs t-muted">Control centralizado de acceso</span>
+    <h2 style="font-size:1.4rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+      Sucursales y Permisos de Encargados
+    </h2>
+    <p style="color:#64748b;font-size:13px;margin:0;">
+      Administra sedes operativas de tu constructora o empresa y delega permisos por obra en El Salvador.
+    </p>
   </div>
 
-  <div style="overflow-x: auto;">
-    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-      <thead>
-        <tr style="text-align: left; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 11px; text-transform: uppercase;">
-          <th style="padding: 10px 12px;">Encargado</th>
-          <th style="padding: 10px 12px;">Sede / Sucursal</th>
-          <th style="padding: 10px 12px;">Cargo</th>
-          <th style="padding: 10px 12px;">Permisos Habilitados</th>
-          <th style="padding: 10px 12px;">Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in supervisores %}
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="fw-700" style="color: #0f172a;">{{ s.nombre }}</div>
-          </td>
-          <td style="padding: 12px;">
-            <div>{{ s.sucursal }}</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 600;">{{ s.cargo }}</span>
-          </td>
-          <td style="padding: 12px;">
-            <div class="t-xs t-muted">Emisión QR · Inspección en Caseta · Bitácora</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
-              ● {{ s.estado }}
+  <!-- Fila horizontal de tarjetas de Sedes -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;margin-bottom:24px;">
+    {% for s in sedes %}
+    <div style="border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,0.03);display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-weight:800;font-size:14px;color:#0f172a;margin-bottom:4px;">{{ s.nombre }}</div>
+        <div style="font-size:12px;color:#64748b;">{{ s.caseta }}</div>
+      </div>
+      <span style="font-size:12px;font-weight:700;color:#059669;background:#dcfce7;padding:3px 10px;border-radius:12px;white-space:nowrap;">
+        {{ s.activos }} en obra
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Disposición en 2 Columnas: Equipo Delegado (Izq) vs Agregar Encargado (Der) -->
+  <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:24px;align-items:start;">
+
+    <!-- COLUMNA IZQUIERDA: EQUIPO CON PERMISOS DELEGADOS -->
+    <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+      <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+        Equipo con Permisos Delegados en Sedes
+      </h3>
+      <p style="color:#64748b;font-size:13px;margin:0 0 20px;">
+        Activa o restringe facultades individuales sin compartir la clave maestra
+      </p>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        {% for sup in supervisores %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-weight:800;font-size:14px;color:#2563eb;margin-bottom:2px;">
+              {{ sup.nombre }} <span style="color:#64748b;font-weight:600;font-size:13px;">· {{ sup.cargo }}</span>
+            </div>
+            <div style="font-size:12px;color:#64748b;">
+              {{ sup.sucursal }}
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;">
+              ✓ Emitir QR
             </span>
-          </td>
-        </tr>
+            <span style="border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;">
+              ✓ Aprobar Escrow
+            </span>
+            <span style="border:1px solid #e2e8f0;background:#f8fafc;color:{% if sup.permiso_vacantes %}#166534{% else %}#64748b{% endif %};font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;">
+              {% if sup.permiso_vacantes %}✓ {% endif %}Publicar Vacantes
+            </span>
+            <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;">
+              {{ sup.estado }}
+            </span>
+          </div>
+        </div>
         {% endfor %}
-      </tbody>
-    </table>
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: FORMULARIO AGREGAR ENCARGADO -->
+    <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+      <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+        Agregar Encargado de Obra
+      </h3>
+      <p style="color:#64748b;font-size:13px;margin:0 0 20px;">
+        Asigna un ingeniero residente, jefe de bodega o pagador autorizado.
+      </p>
+
+      <form method="POST" action="{% url 'crear_sucursal_permiso' %}">
+        {% csrf_token %}
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            Nombre completo
+          </label>
+          <input type="text" name="nombre" placeholder="🔍 Ej: Arq. Sofía Hernández" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;" required>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            Sucursal / Obra asignada
+          </label>
+          <select name="sucursal" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;">
+            {% for s in sedes %}
+              <option value="{{ s.nombre }}">{{ s.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">
+            Cargo
+          </label>
+          <select name="cargo" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;background:#fff;">
+            <option value="Supervisor de Obra">Supervisor de Obra</option>
+            <option value="Pagadora / Finanzas">Pagadora / Finanzas</option>
+            <option value="Residente Técnico">Residente Técnico</option>
+            <option value="Jefe de Bodega / Logística">Jefe de Bodega / Logística</option>
+          </select>
+        </div>
+
+        <button type="submit" style="width:100%;padding:13px;background:#064e3b;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">
+          ➕ Agregar encargado
+        </button>
+      </form>
+    </div>
+
   </div>
+
 </div>
 
 {% include 'core/_sidebar_close.html' %}

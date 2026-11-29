@@ -1,143 +1,129 @@
 {% extends 'core/base.html' %}
-{% block title %}Presupuestos y Facturación DTE — Chambazo Pro{% endblock %}
+{% block title %}Presupuestos y DTE — Chambazo Pro{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_contratista.html' %}
 
 <div class="page-hd">
   <div>
-    <div class="flex-c gap-8 mb-4">
-      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
-      <span class="t-xs t-muted">Ministerio de Hacienda · Facturación Electrónica El Salvador</span>
+    <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Presupuestos y DTE</h1>
+    <p style="color:#64748b;font-size:14px;margin:0;">{{ request.user.profile.empresa|default:"Empresa Salpora SV" }} · Gestión operativa de contrataciones en El Salvador</p>
+  </div>
+  <a href="{% url 'publicar_trabajo' %}" class="btn" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;border-radius:8px;padding:10px 20px;font-size:14px;display:flex;align-items:center;gap:6px;">
+    <span>+</span> Publicar trabajo
+  </a>
+</div>
+
+<div style="max-width:1200px;margin:0 auto 32px;">
+
+  <!-- Banner Superior Hacienda -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px 24px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#059669;letter-spacing:0.5px;margin-bottom:4px;">
+      MINISTERIO DE HACIENDA · FACTURACIÓN ELECTRÓNICA EL SALVADOR
     </div>
-    <h1>Presupuestos y Comprobantes DTE</h1>
-    <p>Control fiscal de pagos por obra, retenciones y Documentos Tributarios Electrónicos (DTE) con firma MH</p>
-  </div>
-</div>
-
-<!-- Tarjetas de Métricas Fiscales (Matching PDF p. 6) -->
-<div class="stats-grid mb-24" style="grid-template-columns: repeat(3, 1fr);">
-  <div class="card p-20" style="border-left: 4px solid #10b981;">
-    <div class="t-xs fw-700 t-muted uppercase">TOTAL LIQUIDADO ESTE MES</div>
-    <div class="t-2xl fw-800 t-green mb-2">${{ pagado_este_mes }} USD</div>
-    <div class="t-xs t-muted">Obras concluidas y facturadas</div>
+    <h2 style="font-size:1.4rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+      Presupuestos y Comprobantes DTE
+    </h2>
+    <p style="color:#64748b;font-size:13px;margin:0;">
+      Control fiscal de pagos por obra, retenciones F-07 y Documentos Tributarios Electrónicos con sello MH.
+    </p>
   </div>
 
-  <div class="card p-20" style="border-left: 4px solid #f59e0b;">
-    <div class="t-xs fw-700 t-muted uppercase">EN RESGUARDO ACTIVO (ESCROW)</div>
-    <div class="t-2xl fw-800 mb-2" style="color: #f59e0b;">${{ en_resguardo }} USD</div>
-    <div class="t-xs t-muted">Fondos en custodia garantizada</div>
+  <!-- 3 Métricas en fila horizontal -->
+  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;margin-bottom:24px;">
+    <div style="border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:18px;">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;letter-spacing:0.5px;">TOTAL LIBERADO ESTE MES</div>
+      <div style="font-family:monospace;font-size:1.8rem;font-weight:800;color:#059669;line-height:1;">${{ total_liberado|floatformat:2 }} <span style="font-size:12px;color:#64748b;">USD</span></div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:6px;">Obras concluidas y facturadas</div>
+    </div>
+
+    <div style="border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:18px;">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;letter-spacing:0.5px;">EN RESGUARDO ACTIVO (ESCROW)</div>
+      <div style="font-family:monospace;font-size:1.8rem;font-weight:800;color:#d97706;line-height:1;">${{ resguardo_escrow|floatformat:2 }} <span style="font-size:12px;color:#64748b;">USD</span></div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:6px;">Fondos en custodia garantizada</div>
+    </div>
+
+    <div style="border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:18px;">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;letter-spacing:0.5px;">COMPROBANTES DTE EMITIDOS</div>
+      <div style="font-size:1.8rem;font-weight:800;color:#2563eb;line-height:1;">{{ comprobantes_count }} Documentos</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:6px;">Transmitidos y sellados por Hacienda</div>
+    </div>
   </div>
 
-  <div class="card p-20" style="border-left: 4px solid #3b82f6;">
-    <div class="t-xs fw-700 t-muted uppercase">COMPROBANTES DTE EMITIDOS</div>
-    <div class="t-2xl fw-800 mb-2" style="color: #2563eb;">{{ comprobantes_dte_count }} Documentos</div>
-    <div class="t-xs t-muted">Transmitidos y sellados por Hacienda</div>
+  <!-- Card de Historial de DTEs -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;flex-wrap:wrap;gap:12px;">
+      <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0;">
+        Historial de Documentos Tributarios Electrónicos
+      </h3>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <form method="GET" style="margin:0;display:flex;align-items:center;">
+          <input type="text" name="q" value="{{ q }}" placeholder="🔍 Buscar código DTE o técnico" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:12px;width:220px;">
+        </form>
+        <button onclick="alert('Formulario para registrar gasto de obra abierto.')" class="btn btn-sm btn-secondary" style="font-weight:700;font-size:12px;padding:8px 14px;border-radius:8px;">
+          + Agregar Gasto
+        </button>
+        <button onclick="window.print()" class="btn btn-sm" style="background:#064e3b;color:#fff;border:none;font-weight:700;font-size:12px;padding:8px 14px;border-radius:8px;cursor:pointer;">
+          📥 Descargar Reporte F-07
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla de DTEs -->
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+        <thead>
+          <tr style="border-bottom:1px solid #f1f5f9;color:#94a3b8;font-weight:700;font-size:11px;text-transform:uppercase;">
+            <th style="padding:10px 8px;">CÓDIGO DTE / SELLO MH</th>
+            <th style="padding:10px 8px;">CONCEPTO DE OBRA</th>
+            <th style="padding:10px 8px;">TÉCNICO / ESPECIALISTA</th>
+            <th style="padding:10px 8px;">MONTO TOTAL</th>
+            <th style="padding:10px 8px;">ESTADO HACIENDA</th>
+            <th style="padding:10px 8px;text-align:right;">ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in dtes %}
+          <tr style="border-bottom:1px solid #f8fafc;">
+            <td style="padding:14px 8px;">
+              <div style="font-family:monospace;font-weight:700;color:#0f172a;font-size:12px;">{{ d.codigo }}</div>
+              <div style="font-size:11px;color:#94a3b8;">Sello: {{ d.sello }}</div>
+            </td>
+            <td style="padding:14px 8px;">
+              <div style="font-weight:700;color:#0f172a;">{{ d.concepto }}</div>
+              <div style="font-size:12px;color:#64748b;">{{ d.ubicacion }}</div>
+            </td>
+            <td style="padding:14px 8px;">
+              <div style="font-weight:600;color:#0f172a;">{{ d.tecnico }}</div>
+              <div style="font-size:11px;color:#94a3b8;">DUI: {{ d.dui }}</div>
+            </td>
+            <td style="padding:14px 8px;font-family:monospace;font-weight:800;color:#059669;">
+              ${{ d.monto|floatformat:2 }} USD
+            </td>
+            <td style="padding:14px 8px;">
+              <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 8px;border-radius:4px;">
+                ✓ {{ d.estado }}
+              </span>
+            </td>
+            <td style="padding:14px 8px;text-align:right;white-space:nowrap;">
+              <button onclick="window.print()" class="btn btn-sm btn-outline" style="border:1px solid #cbd5e1;padding:4px 8px;font-size:11px;border-radius:4px;cursor:pointer;background:#fff;margin-right:4px;">PDF</button>
+              <button onclick="alert('Descargando archivo JSON del DTE con firma electrónica MH...')" class="btn btn-sm btn-outline" style="border:1px solid #cbd5e1;padding:4px 8px;font-size:11px;border-radius:4px;cursor:pointer;background:#fff;">JSON</button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" style="padding:32px;text-align:center;color:#94a3b8;">
+              No se encontraron comprobantes DTE registrados.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
   </div>
-</div>
 
-<!-- Listado de DTEs y Comprobantes -->
-<div class="card p-24">
-  <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
-    <h3 class="t-h3">📜 Historial de Documentos Tributarios Electrónicos</h3>
-    <button class="btn btn-sm btn-secondary" onclick="alert('Exportando reporte mensual para declaración de IVA F-07...')">📥 Descargar Reporte F-07</button>
-  </div>
-
-  <div style="overflow-x: auto;">
-    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-      <thead>
-        <tr style="text-align: left; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 11px; text-transform: uppercase;">
-          <th style="padding: 10px 12px;">Código DTE / Sello MH</th>
-          <th style="padding: 10px 12px;">Concepto de Obra</th>
-          <th style="padding: 10px 12px;">Técnico / Especialista</th>
-          <th style="padding: 10px 12px;">Monto Total</th>
-          <th style="padding: 10px 12px;">Estado Hacienda</th>
-          <th style="padding: 10px 12px; text-align: right;">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="font-mono fw-700" style="color: #0f172a; font-size: 12px;">DTE-01-M001P001-000000000000142</div>
-            <div class="t-xxs t-muted">Sello: 2026B3920F928A</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Cambio de tablero 220V</div>
-            <div class="t-xs t-muted">Santa Tecla · Residencial Los Sueños</div>
-          </td>
-          <td style="padding: 12px;">
-            <div>Carlos Ernesto Mejía</div>
-            <div class="t-xs t-muted">DUI 05124982-1</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-800 t-green">$380.00 USD</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
-              ✓ RECIBIDO MH
-            </span>
-          </td>
-          <td style="padding: 12px; text-align: right;">
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="window.print()">PDF</button>
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="alert('JSON DTE validado según estándar del Ministerio de Hacienda')">JSON</button>
-          </td>
-        </tr>
-
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="font-mono fw-700" style="color: #0f172a; font-size: 12px;">DTE-01-M001P001-000000000000139</div>
-            <div class="t-xxs t-muted">Sello: 2026A1849D903E</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Mantenimiento de Chiller y A/C</div>
-            <div class="t-xs t-muted">San Salvador · Colonia Médica</div>
-          </td>
-          <td style="padding: 12px;">
-            <div>Marvin Alexander Orellana</div>
-            <div class="t-xs t-muted">DUI 02341951-4</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-800 t-green">$450.00 USD</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
-              ✓ RECIBIDO MH
-            </span>
-          </td>
-          <td style="padding: 12px; text-align: right;">
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="window.print()">PDF</button>
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="alert('JSON DTE validado')">JSON</button>
-          </td>
-        </tr>
-
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="font-mono fw-700" style="color: #0f172a; font-size: 12px;">DTE-01-M001P001-000000000000131</div>
-            <div class="t-xxs t-muted">Sello: 2026F9048C812A</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Pintura e impermeabilización</div>
-            <div class="t-xs t-muted">Antiguo Cuscatlán · Edificio Corporativo</div>
-          </td>
-          <td style="padding: 12px;">
-            <div>José David Cortez</div>
-            <div class="t-xs t-muted">DUI 04910283-0</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-800 t-green">$590.00 USD</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
-              ✓ RECIBIDO MH
-            </span>
-          </td>
-          <td style="padding: 12px; text-align: right;">
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="window.print()">PDF</button>
-            <button class="btn btn-sm btn-outline" style="border-color:#cbd5e1; font-size:11px;" onclick="alert('JSON DTE validado')">JSON</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
 </div>
 
 {% include 'core/_sidebar_close.html' %}

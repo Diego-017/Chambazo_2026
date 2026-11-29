@@ -1,127 +1,75 @@
 {% extends 'core/base.html' %}
-{% block title %}Asistencia en Obra — Chambazo Pro{% endblock %}
+{% block title %}Asistencia de Obra — Chambazo Pro{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_contratista.html' %}
 
 <div class="page-hd">
   <div>
-    <div class="flex-c gap-8 mb-4">
-      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
-      <span class="t-xs t-muted">Control Biométrico y QR en Tiempo Real</span>
+    <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Asistencia en Obra</h1>
+    <p style="color:#64748b;font-size:14px;margin:0;">{{ request.user.profile.empresa|default:"Empresa Salpora SV" }} · Gestión operativa de contrataciones en El Salvador</p>
+  </div>
+  <a href="{% url 'publicar_trabajo' %}" class="btn" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;border-radius:8px;padding:10px 20px;font-size:14px;display:flex;align-items:center;gap:6px;">
+    <span>+</span> Publicar trabajo
+  </a>
+</div>
+
+<div style="max-width:1200px;margin:0 auto 32px;">
+
+  <!-- Card Principal de Asistencia y Bitácora -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+    
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #f1f5f9;">
+      <div>
+        <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 4px;">
+          Asistencia y bitácora de obra en tiempo real
+        </h3>
+        <p style="color:#64748b;font-size:13px;margin:0;">
+          Registro automático de llegadas mediante escaneo de Pase QR en portón
+        </p>
+      </div>
+
+      <!-- Filtro por sedes -->
+      <div>
+        <select onchange="window.location='?sede=' + this.value" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;color:#334155;background:#fff;cursor:pointer;">
+          <option value="todas" {% if sede_filtro == 'todas' %}selected{% endif %}>Todas las sedes</option>
+          {% for s in sedes %}
+            <option value="{{ s.nombre_sede }}" {% if sede_filtro == s.nombre_sede %}selected{% endif %}>{{ s.nombre_sede }}</option>
+          {% endfor %}
+        </select>
+      </div>
     </div>
-    <h1>Asistencia y Marcaciones en Obra</h1>
-    <p>Registro auditado de check-in en casetas, validación de EPP y conteo de horas efectivas en El Salvador</p>
-  </div>
-</div>
 
-<!-- Métricas de Asistencia del Día -->
-<div class="stats-grid mb-24" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-  <div class="card p-20" style="border-left: 4px solid #10b981;">
-    <div class="t-xs fw-700 t-muted uppercase">TRABAJADORES ACTIVOS HOY</div>
-    <div class="t-2xl fw-800 t-green mb-2">14 en Obra</div>
-    <div class="t-xs t-muted">3 obras en ejecución simultánea</div>
-  </div>
-  <div class="card p-20" style="border-left: 4px solid #3b82f6;">
-    <div class="t-xs fw-700 t-muted uppercase">PUNTUALIDAD PROMEDIO</div>
-    <div class="t-2xl fw-800 mb-2" style="color: #2563eb;">98.4%</div>
-    <div class="t-xs t-muted">Tolerancia máxima 10 min en garita</div>
-  </div>
-  <div class="card p-20" style="border-left: 4px solid #ca8a04;">
-    <div class="t-xs fw-700 t-muted uppercase">CUMPLIMIENTO EPP</div>
-    <div class="t-2xl fw-800 mb-2" style="color: #ca8a04;">100% Auditado</div>
-    <div class="t-xs t-muted">Casco, chaleco y botas certificados</div>
-  </div>
-  <div class="card p-20" style="border-left: 4px solid #059669;">
-    <div class="t-xs fw-700 t-muted uppercase">INCIDENCIAS REPORTADAS</div>
-    <div class="t-2xl fw-800 t-green mb-2">0 Alertas</div>
-    <div class="t-xs t-muted">Jornada sin contratiempos</div>
-  </div>
-</div>
+    <!-- Lista de registros de asistencia -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      {% for reg in registros %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;">
+        <div>
+          <div style="font-weight:800;font-size:14px;color:#0f172a;margin-bottom:4px;">
+            {{ reg.nombre }}
+          </div>
+          <div style="font-size:13px;color:#64748b;">
+            {{ reg.obra }} · <span style="color:#0f172a;font-weight:600;">Check-in: {{ reg.checkin }}</span>
+          </div>
+        </div>
 
-<!-- Tabla de Registro de Asistencia -->
-<div class="card p-24">
-  <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
-    <h3 class="t-h3">📋 Marcaciones Registradas Hoy</h3>
-    <button class="btn btn-sm btn-secondary" onclick="window.location.reload()">🔄 Actualizar datos</button>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span style="font-size:13px;color:#64748b;">
+            {{ reg.avance }}
+          </span>
+          <span style="background:{{ reg.badge_bg }};color:{{ reg.badge_color }};font-weight:700;font-size:12px;padding:5px 12px;border-radius:6px;">
+            {{ reg.estado_label }}
+          </span>
+        </div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:32px;color:#94a3b8;">
+        No hay registros de marcación para la sede seleccionada hoy.
+      </div>
+      {% endfor %}
+    </div>
+
   </div>
 
-  <div style="overflow-x: auto;">
-    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-      <thead>
-        <tr style="text-align: left; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 11px; text-transform: uppercase;">
-          <th style="padding: 10px 12px;">Trabajador</th>
-          <th style="padding: 10px 12px;">Obra / Proyecto</th>
-          <th style="padding: 10px 12px;">Check-in Caseta</th>
-          <th style="padding: 10px 12px;">Verificación EPP</th>
-          <th style="padding: 10px 12px;">Estado en Obra</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="fw-700" style="color: #0f172a;">Carlos Ernesto Mejía</div>
-            <div class="t-xs t-muted">Electricista y Redes · DUI 05124982-1</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Residencial Los Sueños</div>
-            <div class="t-xs t-muted">Santa Tecla · Tablero 220V</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-700 t-green">08:04 a.m.</span>
-            <div class="t-xs t-muted">Garita Principal</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-size: 11px;">✓ Casco + Botas</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #10b981; color: white; font-weight: 700; font-size: 11px;">● En Obra</span>
-          </td>
-        </tr>
-
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="fw-700" style="color: #0f172a;">Marvin Alexander Orellana</div>
-            <div class="t-xs t-muted">Mecánica y Climatización · DUI 02341951-4</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Bodega Central Escalón</div>
-            <div class="t-xs t-muted">Portón 2 · Climatización</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-700 t-green">08:12 a.m.</span>
-            <div class="t-xs t-muted">Portón 2</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-size: 11px;">✓ Completo</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #10b981; color: white; font-weight: 700; font-size: 11px;">● En Obra</span>
-          </td>
-        </tr>
-
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 12px;">
-            <div class="fw-700" style="color: #0f172a;">José David Cortez</div>
-            <div class="t-xs t-muted">Pintura y Tablaroca · DUI 04910283-0</div>
-          </td>
-          <td style="padding: 12px;">
-            <div class="fw-600">Condominio San Benito</div>
-            <div class="t-xs t-muted">Edificio B · Acabados</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="fw-700" style="color: #3b82f6;">07:55 a.m.</span>
-            <div class="t-xs t-muted">Lobby Entrada</div>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-size: 11px;">✓ Completo</span>
-          </td>
-          <td style="padding: 12px;">
-            <span class="est-badge" style="background: #10b981; color: white; font-weight: 700; font-size: 11px;">● En Obra</span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
 </div>
 
 {% include 'core/_sidebar_close.html' %}
