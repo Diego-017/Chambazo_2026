@@ -59,7 +59,7 @@
       </div>
       <h3 class="t-h3 mb-2" style="color: #0f172a; font-size: 1.25rem;">{{ user.get_full_name|default:user.username }}</h3>
       <div class="t-xs fw-700 font-mono mb-2" style="color: #475569;">
-        DUI Verificado: <strong style="color: #0f172a;">{{ profile.dui|default:"05124982-1" }}</strong>
+        DUI Verificado: <strong style="color: #0f172a;">{% if profile.dui %}{{ profile.dui }}{% else %}Sin registrar{% endif %}</strong>
       </div>
       <div class="t-xs" style="color: #059669; font-weight: 700; font-size: 0.85rem;">
         {{ oficio|default:"Técnico Especialista Certificado" }}
@@ -122,7 +122,7 @@
       </div>
       <div class="flex-between">
         <span class="t-muted">Último Check-in:</span>
-        <span class="fw-700 t-green">✓ {{ pase.checkin_hora|default:"08:04 a.m." }}</span>
+        <span class="fw-700 t-green">{% if pase.checkin_hora %}✓ {{ pase.checkin_hora }}{% else %}— Sin registro hoy{% endif %}</span>
       </div>
     </div>
 
@@ -210,7 +210,7 @@
       <div class="p-12" style="background: #0f172a; color: #a7f3d0; border-radius: 8px; font-family: monospace; font-size: 12px;">
         &gt; SCAN: {{ pase.codigo }}<br>
         &gt; ESTADO: AUTORIZADO [CONTRATO ACTIVO]<br>
-        &gt; TÉCNICO: {{ user.get_full_name|default:user.username|upper }} (DUI: {{ profile.dui|default:"05124982-1" }})<br>
+        &gt; TÉCNICO: {{ user.get_full_name|default:user.username|upper }} (DUI: {% if profile.dui %}{{ profile.dui }}{% else %}NO REGISTRADO{% endif %})<br>
         &gt; DESTINO: {{ pase.destino|upper }}<br>
         &gt; EPP REQUERIDO: CASCO + BOTAS + CHALECO
       </div>

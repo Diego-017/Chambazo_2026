@@ -132,9 +132,9 @@
           </div>
 
           <div>
-            {% if plaza.postulado %}
+            {% if plaza.es_mi_plaza or plaza.postulado %}
               <span class="est-badge" style="background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; padding: 7px 14px; border-radius: 8px; border: 1px solid #86efac; display: inline-flex; align-items: center; gap: 6px;">
-                ✓ Postulación Enviada (Pase listo)
+                ✓ Tu Plaza Asignada (Pase listo)
               </span>
             {% elif plaza.cubierta %}
               <span class="est-badge" style="background: #e2e8f0; color: #64748b; font-weight: 600; font-size: 12px; padding: 7px 14px; border-radius: 8px;">

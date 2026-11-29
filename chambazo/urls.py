@@ -66,6 +66,9 @@ urlpatterns = [
     path('constancia-digital/', views.constancia_digital, name='constancia_digital'),
     path('constancia-digital/compartir/', views.compartir_constancia, name='compartir_constancia'),
     path('herramientas-obra/', views.herramientas_obra, name='herramientas_obra'),
+    path('herramientas-obra/agregar/', views.herramientas_agregar_material, name='herramientas_agregar_material'),
+    path('herramientas-obra/toggle/<int:pk>/', views.herramientas_toggle_material, name='herramientas_toggle_material'),
+    path('herramientas-obra/generar-acta/', views.herramientas_generar_acta, name='herramientas_generar_acta'),
     path('logros/', views.logros, name='logros'),
     # Mensajes (compartido)
     path('mensajes/', views.mensajes, name='mensajes'),

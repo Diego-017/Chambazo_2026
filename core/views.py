@@ -1,4 +1,5 @@
 import json
+import hashlib
 import os
 import random
 import secrets
@@ -776,7 +777,7 @@ def eliminar_mensaje(request, msg_pk):
 # ── Ganancias (solo trabajador) ─────────────────────────────────────────────────
 @login_required
 def ganancias(request):
-    contratados = Solicitud.objects.filter(trabajador=request.user, estado='contratado').select_related('trabajo')
+    contratados = Solicitud.objects.filter(trabajador=request.user, estado__in=['contratado', 'completado']).select_related('trabajo')
     total_mes = _ganado_este_mes(request.user)
 
     # Ingresos por semana (últimas 5 semanas)
@@ -785,17 +786,21 @@ def ganancias(request):
     for i in range(4, -1, -1):
         inicio = hoy - timezone.timedelta(days=hoy.weekday() + 7 * i)
         fin = inicio + timezone.timedelta(days=6)
-        monto = contratados.filter(actualizado__date__gte=inicio.date(), actualizado__date__lte=fin.date()) \
-            .aggregate(s=Sum('trabajo__presupuesto'))['s'] or 0
+        monto = Solicitud.objects.filter(
+            trabajador=request.user,
+            estado='completado',
+            actualizado__date__gte=inicio.date(),
+            actualizado__date__lte=fin.date()
+        ).aggregate(s=Sum('trabajo__presupuesto'))['s'] or 0
         semanas.append({'label': f"S{4-i+1} {inicio.strftime('%b')}", 'monto': float(monto)})
 
     mejor_semana = max(semanas, key=lambda s: s['monto']) if semanas else {'monto': 0, 'label': '—'}
     max_monto = max([s['monto'] for s in semanas] + [1])
     for s in semanas:
-        s['pct'] = int((s['monto'] / max_monto) * 100) if max_monto else 0
+        s['pct'] = int((s['monto'] / max_monto) * 100) if (max_monto and s['monto'] > 0) else 0
 
-    total_trabajos = contratados.count()
-    prom = (total_mes / total_trabajos) if total_trabajos else 0
+    total_trabajos = Solicitud.objects.filter(trabajador=request.user, estado='completado').count()
+    prom = (float(total_mes) / total_trabajos) if total_trabajos > 0 else 0.0
 
     ultimos_pagos = contratados.order_by('-actualizado')[:6]
 
@@ -895,6 +900,17 @@ def publicar_trabajo(request):
             trabajo.fecha_pago = timezone.now()
             trabajo.metodo_pago_id = f"PLAN-{suscripcion.plan.tipo.upper()}"
             trabajo.save()
+
+            if trabajo.es_cuadrilla and not trabajo.plazas_cuadrilla.exists():
+                p_tot = trabajo.presupuesto or Decimal('300.00')
+                p1 = round(p_tot * Decimal('0.45'), 2)
+                p2 = round(p_tot * Decimal('0.35'), 2)
+                p3 = round(p_tot * Decimal('0.20'), 2)
+                cat_dict = dict(CATEGORIA_CHOICES)
+                cat_nombre = cat_dict.get(trabajo.categoria, 'Técnico')
+                PlazaCuadrilla.objects.create(trabajo=trabajo, rol_plaza=f"Maestro / Líder de {cat_nombre}", salario_asignado=p1, cubierta=False)
+                PlazaCuadrilla.objects.create(trabajo=trabajo, rol_plaza=f"Técnico Especialista de {cat_nombre}", salario_asignado=p2, cubierta=False)
+                PlazaCuadrilla.objects.create(trabajo=trabajo, rol_plaza="Ayudante Técnico de Obra", salario_asignado=p3, cubierta=False)
             
             # Consumir cupo del plan
             suscripcion.consumir_cupo()
@@ -2678,39 +2694,46 @@ def cancelar_baja_cuenta(request):
 # ==============================================================================
 
 @login_required
-@login_required
 def pase_qr_caseta(request):
-    """Pase Digital de Ingreso para casetas de vigilancia y residenciales."""
+    """Pase Digital de Ingreso para casetas de vigilancia y residenciales con datos 100% reales."""
     profile = request.user.profile
     
     # Buscar si tiene un contrato u obra activa en la plataforma
     sol_activa = Solicitud.objects.filter(
         trabajador=request.user,
-        estado__in=['contratado', 'en_progreso']
-    ).select_related('trabajo__contratista__profile').first()
+        estado__in=['contratado', 'en_progreso', 'aceptado']
+    ).select_related('trabajo__contratista__profile', 'trabajo').first()
 
     pase = PaseQR.objects.filter(trabajador=request.user).first()
+    
+    destino_obra = sol_activa.trabajo.ubicacion if sol_activa else (profile.ubicacion if profile.ubicacion else "San Salvador, El Salvador (Sin obra asignada)")
+    contratista_obra = sol_activa.trabajo.contratista if sol_activa else None
+    trabajo_obra = sol_activa.trabajo if sol_activa else None
+    horario_obra = sol_activa.trabajo.horario if (sol_activa and sol_activa.trabajo.horario) else "07:30 a.m. - 05:00 p.m."
+
     if not pase:
-        destino_default = sol_activa.trabajo.ubicacion if sol_activa else (profile.ubicacion or 'Residencial Los Sueños · Santa Tecla')
-        contratista_default = sol_activa.trabajo.contratista if sol_activa else None
-        trabajo_default = sol_activa.trabajo if sol_activa else None
-        
         pase = PaseQR.objects.create(
             codigo=f"CHZ-QR-{request.user.id:04d}",
             trabajador=request.user,
-            contratista=contratista_default,
-            trabajo=trabajo_default,
-            destino=destino_default,
+            contratista=contratista_obra,
+            trabajo=trabajo_obra,
+            destino=destino_obra,
             modalidad_ingreso='peatonal',
-            horario_autorizado='07:30 a.m. - 05:30 p.m.',
-            estado='en_obra',
-            checkin_hora=timezone.now().strftime('%I:%M %p')
+            horario_autorizado=horario_obra,
+            estado='en_obra' if sol_activa else 'activo',
+            checkin_hora=''
         )
-    elif sol_activa and (not pase.trabajo or not pase.contratista):
-        pase.trabajo = sol_activa.trabajo
-        pase.contratista = sol_activa.trabajo.contratista
-        pase.destino = sol_activa.trabajo.ubicacion
-        pase.save()
+    else:
+        # Mantener sincronizado con la obra real activa
+        if sol_activa:
+            pase.trabajo = trabajo_obra
+            pase.contratista = contratista_obra
+            pase.destino = destino_obra
+            pase.horario_autorizado = horario_obra
+            pase.save()
+        elif not pase.destino:
+            pase.destino = destino_obra
+            pase.save()
 
     # Si se pasa modalidad por GET, actualizar
     modalidad_param = request.GET.get('modalidad')
@@ -2721,13 +2744,26 @@ def pase_qr_caseta(request):
     if request.method == 'POST':
         action = request.POST.get('action') or request.POST.get('accion')
         if action in ['checkin', 'reiniciar']:
-            pase.checkin_hora = timezone.now().strftime('%I:%M %p')
+            hora_ahora = timezone.now().strftime('%I:%M %p')
+            pase.checkin_hora = hora_ahora
             pase.estado = 'en_obra'
             pase.save()
+            
+            # Registrar bitácora real en AsistenciaObra si hay contratista
+            if sol_activa and sol_activa.trabajo.contratista:
+                AsistenciaObra.objects.create(
+                    contratista=sol_activa.trabajo.contratista,
+                    trabajador=request.user,
+                    trabajo_titulo=sol_activa.trabajo.titulo,
+                    ubicacion=pase.destino,
+                    hora_checkin=hora_ahora,
+                    estado='en_obra'
+                )
             messages.success(request, f'✅ ¡Acceso Autorizado en Caseta! Check-in registrado a las {pase.checkin_hora}.')
         elif action == 'checkout':
             pase.estado = 'finalizado'
             pase.save()
+            AsistenciaObra.objects.filter(trabajador=request.user, estado='en_obra').update(estado='completado')
             messages.info(request, '👋 Salida registrada en garita. Horas laborales acreditadas a tu constancia digital.')
         elif action == 'cambiar_modalidad':
             pase.modalidad_ingreso = request.POST.get('modalidad', 'peatonal')
@@ -2736,7 +2772,7 @@ def pase_qr_caseta(request):
         return redirect('pase_qr_caseta')
 
     habs = profile.habilidades if isinstance(profile.habilidades, list) else []
-    oficio = habs[0] if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
+    oficio = ', '.join([h.capitalize() for h in habs]) if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
 
     ctx = ctx_base(request)
     ctx.update({
@@ -2752,106 +2788,44 @@ def pase_qr_caseta(request):
 
 @login_required
 def modo_cuadrilla(request):
-    """Obras en cuadrilla abiertas donde se pueden unir varios trabajadores con pago individual."""
-    plazas_postuladas = request.session.get('plazas_postuladas', [])
-    
-    # Cuadrillas técnicas de construcción, remodelación e instalaciones de El Salvador
-    trabajos_db = Trabajo.objects.filter(activo=True).select_related('contratista__profile')[:3]
+    """Obras en cuadrilla multidisciplinarias basadas en trabajos reales de la base de datos."""
+    trabajos_cuadrilla = Trabajo.objects.filter(
+        es_cuadrilla=True, activo=True
+    ).select_related('contratista__profile').prefetch_related('plazas_cuadrilla__trabajador')
     
     cuadrillas = []
-    
-    # Obra 1: Remodelación Eléctrica e Hidráulica de Edificio
-    t1 = trabajos_db[0] if len(trabajos_db) > 0 else None
-    cuadrillas.append({
-        'id': 1,
-        'titulo': t1.titulo if t1 else 'Remodelación Eléctrica e Hidráulica Comercial',
-        'empresa': t1.contratista.profile.empresa if (t1 and t1.contratista.profile.empresa) else 'Constructora Hábitat SV',
-        'ubicacion': t1.ubicacion if t1 else 'Colonia Escalón · San Salvador',
-        'duracion': '3 días hábiles',
-        'presupuesto_total': t1.presupuesto if t1 else Decimal('1450.00'),
-        'plazas_cubiertas_count': 2,
-        'plazas_total_count': 4,
-        'progreso_pct': 50,
-        'plazas': [
-            {
-                'id': 101, 'rol': 'Maestro de Obra (Líder de Cuadrilla)',
-                'salario': Decimal('450.00'), 'cubierta': True, 'asignado': 'Carlos M. (Asignado)'
-            },
-            {
-                'id': 102, 'rol': 'Electricista Certificado (Tableros y Balanceo)',
-                'salario': Decimal('380.00'), 'cubierta': 102 in plazas_postuladas, 'postulado': 102 in plazas_postuladas,
-                'asignado': 'Postulado por ti' if 102 in plazas_postuladas else None
-            },
-            {
-                'id': 103, 'rol': 'Plomero Instalador (Línea Presurizada)',
-                'salario': Decimal('340.00'), 'cubierta': 103 in plazas_postuladas, 'postulado': 103 in plazas_postuladas,
-                'asignado': 'Postulado por ti' if 103 in plazas_postuladas else None
-            },
-            {
-                'id': 104, 'rol': 'Ayudante Técnico de Obra',
-                'salario': Decimal('280.00'), 'cubierta': True, 'asignado': 'Marvin O. (Asignado)'
-            },
-        ]
-    })
-
-    # Obra 2: Climatización y Acometidas Trifásicas Industriales
-    t2 = trabajos_db[1] if len(trabajos_db) > 1 else None
-    cuadrillas.append({
-        'id': 2,
-        'titulo': t2.titulo if t2 else 'Instalación de Sistema HVAC y Acometida 220V',
-        'empresa': t2.contratista.profile.empresa if (t2 and t2.contratista.profile.empresa) else 'Ingeniería & Climas El Salvador',
-        'ubicacion': t2.ubicacion if t2 else 'Zona Franca San Bartolo · Ilopango',
-        'duracion': '4 días de jornada',
-        'presupuesto_total': t2.presupuesto if t2 else Decimal('1120.00'),
-        'plazas_cubiertas_count': 2,
-        'plazas_total_count': 3,
-        'progreso_pct': 66,
-        'plazas': [
-            {
-                'id': 201, 'rol': 'Técnico HVAC Refrigeración Industrial',
-                'salario': Decimal('420.00'), 'cubierta': True, 'asignado': 'Roberto S. (Asignado)'
-            },
-            {
-                'id': 202, 'rol': 'Técnico Electricista Industrial (Ductería EMT)',
-                'salario': Decimal('380.00'), 'cubierta': 202 in plazas_postuladas, 'postulado': 202 in plazas_postuladas,
-                'asignado': 'Postulado por ti' if 202 in plazas_postuladas else None
-            },
-            {
-                'id': 203, 'rol': 'Soldador de Soportería y Andamiero',
-                'salario': Decimal('320.00'), 'cubierta': True, 'asignado': 'José L. (Asignado)'
-            },
-        ]
-    })
-
-    # Obra 3: Impermeabilización y Acabados de Fachada
-    cuadrillas.append({
-        'id': 3,
-        'titulo': 'Impermeabilización Técnica y Pintura de Altura',
-        'empresa': 'Inmobiliaria Cuscatlán SV',
-        'ubicacion': 'Santa Tecla · Carretera al Puerto',
-        'duracion': '2 días (Fin de semana)',
-        'presupuesto_total': Decimal('890.00'),
-        'plazas_cubiertas_count': 1,
-        'plazas_total_count': 3,
-        'progreso_pct': 33,
-        'plazas': [
-            {
-                'id': 301, 'rol': 'Aplicador Especialista de Membrana Asfáltica',
-                'salario': Decimal('350.00'), 'cubierta': True, 'asignado': 'Mauricio V. (Asignado)'
-            },
-            {
-                'id': 302, 'rol': 'Pintor de Fachadas y Exteriores',
-                'salario': Decimal('280.00'), 'cubierta': 302 in plazas_postuladas, 'postulado': 302 in plazas_postuladas,
-                'asignado': 'Postulado por ti' if 302 in plazas_postuladas else None
-            },
-            {
-                'id': 303, 'rol': 'Auxiliar de Limpieza Técnica y Desalojo',
-                'salario': Decimal('260.00'), 'cubierta': 303 in plazas_postuladas, 'postulado': 303 in plazas_postuladas,
-                'asignado': 'Postulado por ti' if 303 in plazas_postuladas else None
-            },
-        ]
-    })
-
+    for t in trabajos_cuadrilla:
+        plazas_qs = t.plazas_cuadrilla.all()
+        plazas_total = plazas_qs.count()
+        plazas_cubiertas = plazas_qs.filter(cubierta=True).count()
+        progreso_pct = int((plazas_cubiertas / plazas_total) * 100) if plazas_total > 0 else 0
+        
+        plazas_data = []
+        for p in plazas_qs:
+            es_mi_plaza = (p.trabajador == request.user)
+            plazas_data.append({
+                'id': p.id,
+                'rol': p.rol_plaza,
+                'salario': p.salario_asignado,
+                'cubierta': p.cubierta,
+                'es_mi_plaza': es_mi_plaza,
+                'asignado': p.trabajador.get_full_name() or p.trabajador.username if p.trabajador else None,
+            })
+            
+        empresa_nom = t.contratista.profile.empresa if (hasattr(t.contratista, 'profile') and t.contratista.profile.empresa) else (t.contratista.get_full_name() or t.contratista.username)
+        cuadrillas.append({
+            'id': t.id,
+            'titulo': t.titulo,
+            'empresa': empresa_nom,
+            'ubicacion': t.ubicacion,
+            'duracion': t.duracion or '3 días de jornada',
+            'presupuesto_total': t.presupuesto,
+            'plazas_cubiertas_count': plazas_cubiertas,
+            'plazas_total_count': plazas_total,
+            'progreso_pct': progreso_pct,
+            'plazas': plazas_data,
+        })
+        
     ctx = ctx_base(request)
     ctx.update({
         'active': 'cuadrilla',
@@ -2863,76 +2837,131 @@ def modo_cuadrilla(request):
 
 @login_required
 def unirse_cuadrilla(request, plaza_pk):
-    """Postulación de 1 clic a una plaza específica dentro de una cuadrilla."""
-    plazas = request.session.get('plazas_postuladas', [])
-    if plaza_pk not in plazas:
-        plazas.append(plaza_pk)
-        request.session['plazas_postuladas'] = plazas
-    messages.success(request, '✅ ¡Te has postulado con éxito a la plaza de cuadrilla! Tu pase de ingreso y pago individual quedan en custodia Escrow.')
+    """Postulación real a una plaza de cuadrilla en base de datos."""
+    plaza = get_object_or_404(PlazaCuadrilla, pk=plaza_pk)
+    if plaza.cubierta and plaza.trabajador != request.user:
+        messages.warning(request, f'Esta plaza de {plaza.rol_plaza} ya ha sido asignada a otro técnico.')
+        return redirect('modo_cuadrilla')
+    
+    # Asignar plaza al usuario actual en la base de datos
+    plaza.trabajador = request.user
+    plaza.cubierta = True
+    plaza.save()
+    
+    # Crear o actualizar Solicitud real en el sistema
+    sol, created = Solicitud.objects.get_or_create(
+        trabajo=plaza.trabajo,
+        trabajador=request.user,
+        defaults={
+            'estado': 'contratado',
+            'mensaje': f"Postulación aprobada en cuadrilla como {plaza.rol_plaza}",
+            'tarifa_propuesta': plaza.salario_asignado,
+        }
+    )
+    if not created and sol.estado not in ['contratado', 'aceptado', 'completado']:
+        sol.estado = 'contratado'
+        sol.tarifa_propuesta = plaza.salario_asignado
+        sol.save()
+        
+    # Crear o actualizar PaseQR activo para esta obra
+    pase, _ = PaseQR.objects.get_or_create(
+        trabajador=request.user,
+        defaults={
+            'codigo': f"CHZ-QR-{request.user.id:04d}",
+            'contratista': plaza.trabajo.contratista,
+            'trabajo': plaza.trabajo,
+            'destino': plaza.trabajo.ubicacion,
+            'modalidad_ingreso': 'peatonal',
+            'horario_autorizado': plaza.trabajo.horario or '07:30 a.m. - 05:00 p.m.',
+            'estado': 'activo',
+        }
+    )
+    pase.trabajo = plaza.trabajo
+    pase.contratista = plaza.trabajo.contratista
+    pase.destino = plaza.trabajo.ubicacion
+    pase.estado = 'activo'
+    pase.save()
+    
+    messages.success(request, f'✅ ¡Te has unido exitosamente a la cuadrilla como {plaza.rol_plaza}! Tu Pase QR y remuneración (${plaza.salario_asignado} USD) quedan vinculados.')
     return redirect('modo_cuadrilla')
 
 
 @login_required
 def constancia_digital(request):
-    """Constancia laboral digital verificada con métricas y referencias firmadas y congruentes."""
+    """Constancia laboral digital verificada con métricas y referencias reales de la BD."""
     profile = request.user.profile
     
-    # Calcular métricas reales a partir de la base de datos
-    obras_db = Solicitud.objects.filter(trabajador=request.user, estado='completado').count()
+    # 1. Obras completadas reales
+    obras_db = Solicitud.objects.filter(
+        trabajador=request.user,
+        estado__in=['completado', 'finalizado']
+    ).count()
     obras_completadas = max(profile.obras_completadas or 0, obras_db)
     
-    # Horas reales computadas (mínimo de horas acumuladas por obras entregadas)
-    horas_validadas = profile.horas_validadas or (obras_completadas * 16 if obras_completadas > 0 else 24)
+    # 2. Horas reales computadas desde asistencias de caseta o contratos
+    asistencias_count = AsistenciaObra.objects.filter(trabajador=request.user).count()
+    horas_validadas = profile.horas_validadas or (asistencias_count * 8 + obras_completadas * 16)
     
-    # Calificación real
+    # 3. Puntualidad en Caseta
+    if profile.strikes > 0:
+        puntualidad_pct = max(100 - (profile.strikes * 10), 60)
+    else:
+        puntualidad_pct = 100
+        
+    # 4. Calificación promedio real desde el modelo Resena
     resenas = Resena.objects.filter(destinatario=request.user)
     if resenas.exists():
-        calificacion = round(resenas.aggregate(Avg('calificacion'))['calificacion__avg'] or 5.0, 1)
+        avg_calif = resenas.aggregate(Avg('calificacion'))['calificacion__avg']
+        calificacion = round(avg_calif or 5.0, 1)
+        total_resenas = resenas.count()
     else:
-        calificacion = float(profile.calificacion or 5.0)
+        calificacion = None
+        total_resenas = 0
 
-    # Referencias reales obtenidas de contratistas que han interactuado con el trabajador
+    # 5. Referencias reales de solicitudes de trabajo
     solicitudes_reales = Solicitud.objects.filter(
         trabajador=request.user
-    ).select_related('trabajo__contratista__profile', 'trabajo')[:5]
+    ).select_related('trabajo__contratista__profile', 'trabajo')[:6]
 
     referencias = []
     for s in solicitudes_reales:
-        empresa_nom = s.trabajo.contratista.profile.empresa or s.trabajo.contratista.get_full_name() or s.trabajo.contratista.username
+        empresa_nom = s.trabajo.contratista.profile.empresa if (hasattr(s.trabajo.contratista, 'profile') and s.trabajo.contratista.profile.empresa) else (s.trabajo.contratista.get_full_name() or s.trabajo.contratista.username)
+        resena_s = resenas.filter(autor=s.trabajo.contratista).first()
+        rating_str = f"{resena_s.calificacion:.1f}" if resena_s else ("5.0" if s.estado == 'completado' else "En curso")
+        
+        estado_label = "Resguardo liberado y certificado" if s.estado == 'completado' else (
+            "Contrato activo en obra" if s.estado in ['contratado', 'aceptado', 'en_progreso'] else "Postulación registrada"
+        )
         referencias.append({
             'empresa': empresa_nom,
             'obra': s.trabajo.titulo,
-            'stars': '5.0',
-            'estado': 'Resguardo liberado y certificado' if s.estado == 'completado' else 'Contrato en curso'
+            'stars': rating_str,
+            'estado': estado_label
         })
     
-    # Oficio o especialidad a partir de habilidades o descripción
+    # Especialidad
     habs = profile.habilidades if isinstance(profile.habilidades, list) else []
-    oficio = habs[0] if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
+    oficio = ', '.join([h.capitalize() for h in habs]) if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
 
-    # Si no tiene solicitudes en DB aún, generar referencias basadas en su especialidad y contratistas registrados
-    if not referencias:
-        contratistas = UserProfile.objects.filter(rol='contratista').exclude(empresa__isnull=True).exclude(empresa='')[:2]
-        if contratistas.exists():
-            for c in contratistas:
-                referencias.append({
-                    'empresa': c.empresa,
-                    'obra': f"Servicio técnico especializado de {oficio}",
-                    'stars': '5.0',
-                    'estado': 'Verificado en plataforma'
-                })
-        else:
-            referencias.append({
-                'empresa': 'Constructora Hábitat El Salvador',
-                'obra': f"Proyecto ejecutado: {oficio}",
-                'stars': '5.0',
-                'estado': 'Resguardo liberado'
-            })
-
+    # Código único de constancia
     codigo_constancia = profile.codigo_constancia or f"CHZ-CONST-2026-{request.user.id:04d}"
     if not profile.codigo_constancia:
         profile.codigo_constancia = codigo_constancia
-        profile.save()
+        profile.save(update_fields=['codigo_constancia'])
+
+    # Sello criptográfico SHA-256 real calculado con ID, username y código
+    sello_sha256 = hashlib.sha256(f"{request.user.id}:{request.user.username}:{codigo_constancia}:ChambazoSV".encode()).hexdigest()
+
+    # Contratistas activos en la plataforma para recomendación si no tiene referencias
+    contratistas_aliados = []
+    if not referencias:
+        contratistas_qs = UserProfile.objects.filter(rol='contratista').exclude(empresa='').select_related('user')[:3]
+        for c in contratistas_qs:
+            contratistas_aliados.append({
+                'empresa': c.empresa,
+                'nombre': c.user.get_full_name() or c.user.username,
+                'ubicacion': c.ubicacion or 'San Salvador, El Salvador'
+            })
 
     ctx = ctx_base(request)
     ctx.update({
@@ -2940,11 +2969,14 @@ def constancia_digital(request):
         'profile': profile,
         'oficio': oficio,
         'codigo_constancia': codigo_constancia,
-        'obras_completadas': obras_completadas if obras_completadas > 0 else 1,
-        'puntualidad_pct': profile.puntualidad_pct or 99,
+        'sello_sha256': sello_sha256,
+        'obras_completadas': obras_completadas,
+        'puntualidad_pct': puntualidad_pct,
         'calificacion': calificacion,
+        'total_resenas': total_resenas,
         'horas_validadas': horas_validadas,
         'referencias': referencias,
+        'contratistas_aliados': contratistas_aliados,
     })
     return render(request, 'core/constancia_digital.html', ctx)
 
@@ -2952,9 +2984,10 @@ def constancia_digital(request):
 @login_required
 def compartir_constancia(request):
     profile = request.user.profile
+    codigo = profile.codigo_constancia or f"CHZ-CONST-2026-{request.user.id:04d}"
     return JsonResponse({
         'status': 'ok',
-        'codigo': profile.codigo_constancia or 'CHZ-CONST-2026-8911',
+        'codigo': codigo,
         'url': request.build_absolute_uri('/constancia-digital/'),
         'mensaje': 'Enlace de constancia laboral listo para compartir con contratistas o autoridades.'
     })
@@ -2964,13 +2997,22 @@ def compartir_constancia(request):
 def retirar_fondos_bancarios(request):
     """Retiro de fondos desde la cuenta virtual a cuenta bancaria o PuntoXpress."""
     if request.method == 'POST':
-        monto = Decimal(request.POST.get('monto', '240.00'))
+        monto_raw = request.POST.get('monto', '0.00')
+        try:
+            monto = Decimal(monto_raw)
+        except Exception:
+            monto = Decimal('0.00')
+            
         metodo = request.POST.get('metodo') or request.POST.get('banco') or 'Banco Agrícola'
         cuenta = request.POST.get('cuenta', 'Cuenta ****4821')
         profile = request.user.profile
 
+        if monto <= 0:
+            messages.error(request, 'El monto a retirar debe ser mayor a $0.00 USD.')
+            return redirect('ganancias')
+
         if profile.saldo_disponible < monto:
-            messages.error(request, 'Saldo insuficiente para este retiro.')
+            messages.error(request, f'Saldo insuficiente para este retiro. Tu saldo disponible es de ${profile.saldo_disponible:.2f} USD.')
             return redirect('ganancias')
 
         profile.saldo_disponible -= monto
@@ -2983,21 +3025,27 @@ def retirar_fondos_bancarios(request):
             cuenta_destino=cuenta,
             estado='completado'
         )
-        messages.success(request, f'🎉 Retiro de ${monto} USD procesado hacia {metodo.replace("_", " ").title()} ({cuenta}).')
+        messages.success(request, f'🎉 Retiro de ${monto:.2f} USD procesado hacia {metodo.replace("_", " ").title()} ({cuenta}).')
     return redirect('ganancias')
 
 
 @login_required
 def herramientas_obra(request):
-    """Herramientas de obra: Lista de ferretería adaptable por especialidad, agrupador de rutas AMSS y actas de garantía."""
+    """Herramientas de obra: Lista de ferretería en BD, agrupador de rutas AMSS y actas de garantía."""
     profile = request.user.profile
     habs = profile.habilidades if isinstance(profile.habilidades, list) else []
     oficio_usuario = (' '.join(habs) + ' ' + (profile.descripcion or '')).lower()
     
     # Determinar categoría según oficio real del perfil o parámetro
     categoria_solicitada = request.GET.get('categoria')
-    if categoria_solicitada:
-        categoria = categoria_solicitada
+    if categoria_solicitada in ['fontaneria', 'plomeria']:
+        categoria = 'plomeria'
+    elif categoria_solicitada == 'electricidad':
+        categoria = 'electricidad'
+    elif categoria_solicitada == 'albanileria':
+        categoria = 'albanileria'
+    elif categoria_solicitada == 'pintura':
+        categoria = 'pintura'
     elif 'plom' in oficio_usuario or 'fontan' in oficio_usuario:
         categoria = 'plomeria'
     elif 'albañ' in oficio_usuario or 'construc' in oficio_usuario or 'obras' in oficio_usuario:
@@ -3007,38 +3055,52 @@ def herramientas_obra(request):
     else:
         categoria = 'electricidad'
 
-    catalogos = {
-        'electricidad': [
-            {'id': 1, 'nombre': 'Cable THHN #12 AWG (Cobre certificado)', 'cant': '50 metros', 'tienda': 'Vidrí / EPA', 'check': True},
-            {'id': 2, 'nombre': 'Breaker termomagnético enchufable 20A / 1 polo', 'cant': '4 unidades', 'tienda': 'Freund La Joya', 'check': False},
-            {'id': 3, 'nombre': 'Cinta aislante de vinilo 3M Super 33+', 'cant': '2 rollos', 'tienda': 'EPA Los Próceres', 'check': False},
-            {'id': 4, 'nombre': 'Tubo Conduit EMT 1/2" con conectores de presión', 'cant': '6 tubos', 'tienda': 'Vidrí Escalón', 'check': True},
-            {'id': 5, 'nombre': 'Caja rectangular metálica 4x2" y tapas ciegas', 'cant': '8 unidades', 'tienda': 'Freund', 'check': False},
-        ],
-        'plomeria': [
-            {'id': 11, 'nombre': 'Tubo PVC Hidráulico 1/2" 250 PSI', 'cant': '4 tubos', 'tienda': 'Vidrí Merliot', 'check': True},
-            {'id': 12, 'nombre': 'Pegamento solvente para PVC alta presión 1/4 gal', 'cant': '1 bote', 'tienda': 'Freund', 'check': False},
-            {'id': 13, 'nombre': 'Cinta teflón de alta densidad para fontanería', 'cant': '4 rollos', 'tienda': 'EPA Próceres', 'check': True},
-            {'id': 14, 'nombre': 'Válvula de retención (cheque) de bronce 1/2"', 'cant': '2 unidades', 'tienda': 'Vidrí', 'check': False},
-            {'id': 15, 'nombre': 'Llave de paso esférica de latón 1/2"', 'cant': '3 unidades', 'tienda': 'Freund La Joya', 'check': False},
-        ],
-        'albanileria': [
-            {'id': 21, 'nombre': 'Cemento Portland Tipo I (Bolsa 42.5 kg)', 'cant': '6 bolsas', 'tienda': 'EPA / Freund', 'check': True},
-            {'id': 22, 'nombre': 'Arena lavada de río para repello fino', 'cant': '1/2 metro³', 'tienda': 'Ferretería Local', 'check': False},
-            {'id': 23, 'nombre': 'Varilla de hierro corrugado 3/8" Grado 40', 'cant': '10 varillas', 'tienda': 'Vidrí', 'check': False},
-            {'id': 24, 'nombre': 'Alambre de amarre negro #16', 'cant': '5 libras', 'tienda': 'Freund', 'check': True},
-            {'id': 25, 'nombre': 'Pegamix para cerámica y porcelanato (Gris)', 'cant': '4 sacos', 'tienda': 'EPA Los Próceres', 'check': False},
-        ],
-        'pintura': [
-            {'id': 31, 'nombre': 'Pintura Látex Acrílica Exterior (Cubeta 5 Gal)', 'cant': '2 cubetas', 'tienda': 'EPA / Freund', 'check': True},
-            {'id': 32, 'nombre': 'Sellador fijador acrílico antialcalino 1 Gal', 'cant': '1 galón', 'tienda': 'Vidrí', 'check': False},
-            {'id': 33, 'nombre': 'Rodillos profesionales felpa 3/8" y felpas de repuesto', 'cant': '3 unidades', 'tienda': 'Freund', 'check': True},
-            {'id': 34, 'nombre': 'Cinta masking tape azul para bordes y molduras', 'cant': '4 rollos', 'tienda': 'EPA', 'check': False},
-            {'id': 35, 'nombre': 'Espátula metálica flexible 4" y lija de agua #150', 'cant': '1 kit', 'tienda': 'Vidrí', 'check': False},
-        ]
-    }
+    # Verificar si el trabajador ya tiene materiales en la base de datos
+    materiales_db = HerramientaMaterial.objects.filter(trabajador=request.user)
+    if not materiales_db.exists():
+        # Inicializar materiales de trabajo según especialidad en la base de datos
+        plantillas = {
+            'electricidad': [
+                ('Cable THHN #12 AWG (Cobre certificado)', '50 metros', True),
+                ('Breaker termomagnético enchufable 20A / 1 polo', '4 unidades', False),
+                ('Cinta aislante de vinilo 3M Super 33+', '2 rollos', False),
+                ('Tubo Conduit EMT 1/2" con conectores', '6 tubos', True),
+                ('Caja rectangular metálica 4x2" y tapas', '8 unidades', False),
+            ],
+            'plomeria': [
+                ('Tubo PVC Hidráulico 1/2" 250 PSI', '4 tubos', True),
+                ('Pegamento solvente para PVC alta presión 1/4 gal', '1 bote', False),
+                ('Cinta teflón de alta densidad para fontanería', '4 rollos', True),
+                ('Válvula de retención (cheque) de bronce 1/2"', '2 unidades', False),
+                ('Llave de paso esférica de latón 1/2"', '3 unidades', False),
+            ],
+            'albanileria': [
+                ('Cemento Portland Tipo I (Bolsa 42.5 kg)', '6 bolsas', True),
+                ('Arena lavada de río para repello fino', '1/2 metro³', False),
+                ('Varilla de hierro corrugado 3/8" Grado 40', '10 varillas', False),
+                ('Alambre de amarre negro #16', '5 libras', True),
+                ('Pegamix para cerámica y porcelanato (Gris)', '4 sacos', False),
+            ],
+            'pintura': [
+                ('Pintura Látex Acrílica Exterior (Cubeta 5 Gal)', '2 cubetas', True),
+                ('Sellador fijador acrílico antialcalino 1 Gal', '1 galón', False),
+                ('Rodillos profesionales felpa 3/8" y felpas de repuesto', '3 unidades', True),
+                ('Cinta masking tape azul para bordes y molduras', '4 rollos', False),
+                ('Espátula metálica flexible 4" y lija de agua #150', '1 kit', False),
+            ]
+        }
+        items = plantillas.get(categoria, plantillas['electricidad'])
+        for nom, cant, comp in items:
+            HerramientaMaterial.objects.create(
+                trabajador=request.user,
+                nombre_material=nom,
+                cantidad=cant,
+                comprado=comp
+            )
+        materiales_db = HerramientaMaterial.objects.filter(trabajador=request.user)
 
-    materiales = catalogos.get(categoria, catalogos['electricidad'])
+    # Última acta de garantía emitida si existe
+    ultima_garantia = ActaGarantia.objects.filter(trabajador=request.user).order_by('-creado').first()
 
     corredores_amss = [
         {
@@ -3071,25 +3133,98 @@ def herramientas_obra(request):
     ctx.update({
         'active': 'herramientas',
         'categoria_actual': categoria,
-        'materiales': materiales,
+        'materiales': materiales_db,
         'corredores': corredores_amss,
         'profile': profile,
+        'ultima_garantia': ultima_garantia,
     })
     return render(request, 'core/herramientas_obra.html', ctx)
+
+
+@login_required
+def herramientas_agregar_material(request):
+    """Agregar un material a la lista de obra en base de datos."""
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre_material', '').strip()
+        cantidad = request.POST.get('cantidad', '1 unidad').strip()
+        if nombre:
+            HerramientaMaterial.objects.create(
+                trabajador=request.user,
+                nombre_material=nombre,
+                cantidad=cantidad,
+                comprado=False
+            )
+            messages.success(request, f'✅ Material "{nombre}" agregado a tu lista de obra.')
+    return redirect('herramientas_obra')
+
+
+@login_required
+def herramientas_toggle_material(request, pk):
+    """Marcar material como comprado o pendiente en base de datos."""
+    mat = get_object_or_404(HerramientaMaterial, pk=pk, trabajador=request.user)
+    mat.comprado = not mat.comprado
+    mat.save()
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.GET.get('ajax'):
+        return JsonResponse({'status': 'ok', 'comprado': mat.comprado})
+    return redirect('herramientas_obra')
+
+
+@login_required
+def herramientas_generar_acta(request):
+    """Generar acta formal de garantía técnica post-obra en base de datos."""
+    if request.method == 'POST':
+        dias = int(request.POST.get('dias_cobertura', 15))
+        
+        # Buscar obra reciente o activa
+        sol = Solicitud.objects.filter(trabajador=request.user).select_related('trabajo__contratista').first()
+        contratista = sol.trabajo.contratista if (sol and sol.trabajo) else User.objects.filter(userprofile__rol='contratista').first()
+        titulo = sol.trabajo.titulo if (sol and sol.trabajo) else "Mano de Obra y Servicios Técnicos Especializados"
+        
+        if not contratista:
+            contratista = request.user
+            
+        acta = ActaGarantia.objects.create(
+            trabajador=request.user,
+            contratista=contratista,
+            titulo_obra=titulo,
+            dias_cobertura=dias,
+            estado='vigente',
+            detalles=f"Garantía oficial emitida por el técnico {request.user.get_full_name() or request.user.username} con DUI {request.user.profile.dui or 'Registrado'} conforme a la Ley de Protección al Consumidor."
+        )
+        messages.success(request, f'📜 ¡Acta de Garantía de {dias} días generada exitosamente! Se vinculó con la entrega para liberación de Escrow.')
+    return redirect('herramientas_obra')
 
 
 # ── VISTAS CONTRATISTA (Chambazo Pro - Amarillo) ─────────────────────────────
 
 @login_required
 def contratista_pago_protegido(request):
-    """Inspección antes de liberar fondos en Pago Protegido."""
+    """Inspección antes de liberar fondos en Pago Protegido con datos reales."""
+    sol = Solicitud.objects.filter(
+        trabajo__contratista=request.user,
+        estado__in=['contratado', 'en_progreso', 'completado']
+    ).select_related('trabajo', 'trabajador__profile').first()
+    
+    if sol:
+        obra_titulo = sol.trabajo.titulo
+        trabajador_nombre = sol.trabajador.get_full_name() or sol.trabajador.username
+        monto_resguardo = f"{sol.trabajo.presupuesto:.2f}"
+    else:
+        obra_titulo = "Sin contratos activos en Escrow"
+        trabajador_nombre = "Ningún técnico contratado"
+        monto_resguardo = "0.00"
+        
+    pase = PaseQR.objects.filter(contratista=request.user).first()
+    hora_checkin = pase.checkin_hora if (pase and pase.checkin_hora) else "Sin registro de caseta hoy"
+
     ctx = ctx_base(request)
     ctx.update({
         'active': 'pago_protegido',
-        'obra_titulo': 'Cambio de tablero eléctrico 220V - Santa Tecla',
-        'trabajador_nombre': 'Carlos Ernesto Mejía',
-        'monto_resguardo': '380.00',
-        'hora_checkin': '08:04 a.m.',
+        'sol': sol,
+        'obra_titulo': obra_titulo,
+        'trabajador_nombre': trabajador_nombre,
+        'monto_resguardo': monto_resguardo,
+        'hora_checkin': hora_checkin,
         'pago_liberado': request.session.get('pago_liberado_demo', False),
     })
     return render(request, 'core/contratista_pago_protegido.html', ctx)
@@ -3098,20 +3233,42 @@ def contratista_pago_protegido(request):
 @login_required
 def contratista_aprobar_pago(request, sol_pk=0):
     """Aprobación y liberación de fondos de Escrow al trabajador."""
+    if sol_pk:
+        sol = Solicitud.objects.filter(pk=sol_pk, trabajo__contratista=request.user).first()
+        if sol:
+            sol.estado = 'completado'
+            sol.pagado = True
+            sol.save()
+            # Acreditar a saldo disponible del trabajador
+            trabajador_prof = sol.trabajador.profile
+            trabajador_prof.saldo_disponible += sol.trabajo.presupuesto
+            if trabajador_prof.saldo_resguardo >= sol.trabajo.presupuesto:
+                trabajador_prof.saldo_resguardo -= sol.trabajo.presupuesto
+            trabajador_prof.obras_completadas += 1
+            trabajador_prof.save()
+            messages.success(request, f'💰 ¡Pago de ${sol.trabajo.presupuesto} USD liberado con éxito al trabajador {sol.trabajador.get_full_name()}!')
+            return redirect('contratista_pago_protegido')
+            
     request.session['pago_liberado_demo'] = True
-    messages.success(request, '💰 ¡Pago de $380.00 USD liberado con éxito! Se ha emitido la constancia y el comprobante oficial.')
+    messages.success(request, '💰 ¡Fondos de Escrow liberados con éxito! Se ha emitido la constancia y el comprobante oficial.')
     return redirect('contratista_pago_protegido')
 
 
 @login_required
 def contratista_pases_qr(request):
     """Control de vigilancia y condominios para emitir Pases QR."""
+    pase = PaseQR.objects.filter(contratista=request.user).select_related('trabajador__profile', 'trabajo').first()
+    trabajador_nombre = (pase.trabajador.get_full_name() or pase.trabajador.username) if pase else "Ningún técnico asignado"
+    punto_acceso = pase.destino if pase else "Garita Principal de Obra"
+    codigo_qr = pase.codigo if pase else "CHZ-QR-0000"
+
     ctx = ctx_base(request)
     ctx.update({
         'active': 'pases_qr',
-        'trabajador_seleccionado': 'Carlos Ernesto Mejía (Electricista y Plomería Industrial)',
-        'punto_acceso': 'Bodega Central Escalón - Portón 2',
-        'codigo_qr': 'CRZ8492',
+        'pase': pase,
+        'trabajador_seleccionado': trabajador_nombre,
+        'punto_acceso': punto_acceso,
+        'codigo_qr': codigo_qr,
     })
     return render(request, 'core/contratista_pases_qr.html', ctx)
 

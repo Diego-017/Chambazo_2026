@@ -116,14 +116,14 @@ class UserProfile(models.Model):
     
     # Nuevos campos para Trabajador
     dui         = models.CharField(max_length=20, blank=True, help_text='Documento Único de Identidad')
-    saldo_disponible = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('240.00'), help_text='Saldo disponible para retiro')
-    saldo_resguardo  = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('380.00'), help_text='Fondos en resguardo Escrow')
+    saldo_disponible = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), help_text='Saldo disponible para retiro')
+    saldo_resguardo  = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), help_text='Fondos en resguardo Escrow')
     strikes     = models.PositiveIntegerField(default=0, help_text='Historial de strikes por inasistencia o falta')
     cuenta_suspendida = models.BooleanField(default=False, help_text='Indica si la cuenta está suspendida por moderación')
-    codigo_constancia = models.CharField(max_length=50, blank=True, default='CHZ-CONST-2026-8911')
-    obras_completadas = models.PositiveIntegerField(default=18)
-    puntualidad_pct = models.PositiveIntegerField(default=99)
-    horas_validadas = models.PositiveIntegerField(default=342)
+    codigo_constancia = models.CharField(max_length=50, blank=True, default='')
+    obras_completadas = models.PositiveIntegerField(default=0)
+    puntualidad_pct = models.PositiveIntegerField(default=100)
+    horas_validadas = models.PositiveIntegerField(default=0)
     vehiculo    = models.CharField(max_length=30, choices=[
         ('ninguno', 'Ninguno / Transporte público'),
         ('moto', 'Motocicleta'),
