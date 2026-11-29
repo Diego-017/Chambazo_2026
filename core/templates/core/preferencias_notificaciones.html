@@ -24,6 +24,18 @@
         <form method="post">
           {% csrf_token %}
           
+          <!-- Modo Oscuro / Apariencia -->
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
+            <div style="max-width:80%;">
+              <div class="fw-700 t-body"><i class="bi bi-moon-stars-fill" style="color:#6366f1; font-size:1.1rem; margin-right:6px;"></i> Modo Oscuro (Alto Contraste)</div>
+              <div class="t-xs t-muted mt-4">Invierte la paleta de colores para reducir la fatiga visual en entornos de poca luz en todos tus paneles.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="theme_dark_checkbox" onchange="toggleDarkMode()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
           <!-- Notificaciones por Correo -->
           <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
             <div style="max-width:80%;">

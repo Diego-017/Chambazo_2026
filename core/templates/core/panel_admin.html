@@ -641,6 +641,56 @@ function validarConstancia(){
       </div>
     </div>
   </div>
+
+  <!-- Envío de Notificaciones Push a Correos -->
+  <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:24px;margin-top:16px;">
+    <div style="font-weight:800;font-size:16px;color:#0f172a;margin-bottom:4px;">📧 Difusión de Notificaciones Push por Correo</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:20px;">Envía mensajes motivacionales, avisos de nuevos proyectos y alertas de vacantes directo al correo de cada usuario.</div>
+
+    <form method="POST" action="{% url 'admin_enviar_push_email' %}">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+        <div>
+          <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo de Notificación</label>
+          <select name="tipo" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+            <option value="motivacional">💪 Mensaje Motivacional</option>
+            <option value="trabajo_nuevo">🔨 Nuevas Oportunidades y Chamba</option>
+            <option value="proyecto_nuevo">🏢 Proyectos Nuevos en Cuadrilla</option>
+            <option value="sistema">📢 Comunicado de Plataforma</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Audiencia Destino</label>
+          <select name="rol" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+            <option value="todos">Todos los Usuarios Activos</option>
+            <option value="trabajador">Solo Técnicos / Trabajadores</option>
+            <option value="contratista">Solo Empresas y Contratistas</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Título del Correo</label>
+        <input type="text" name="titulo" value="¡Tu esfuerzo construye El Salvador! Nuevas oportunidades disponibles" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Mensaje Push Detallado</label>
+        <textarea name="mensaje" rows="3" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">Hoy es un gran día para dar lo mejor de tus habilidades técnicas. Contamos con nuevas vacantes formalizadas con pago protegido en custodia Escrow en todo El Salvador.</textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;">
+        <div>
+          <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Texto del Botón (CTA)</label>
+          <input type="text" name="cta_texto" value="Ver Chamba en Plataforma" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Enlace de Destino</label>
+          <input type="text" name="cta_url" value="/trabajos/urgentes/" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px;">
+        </div>
+      </div>
+      <button type="submit" style="background:#064e3b;color:#fff;border:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">
+        📤 Despachar Notificación Push a Correos
+      </button>
+    </form>
+  </div>
 </div>
 {% endif %}
 

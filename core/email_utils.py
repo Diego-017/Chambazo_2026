@@ -263,7 +263,7 @@ def enviar_notif_estado_solicitud(trabajador, solicitud):
 
 
 def enviar_notif_trabajo_publicado(trabajo):
-    """Notifica al contratista que su trabajo se publicó con éxito."""
+    """Notifica al contratista que su trabajo se publicó con éxito y despacha alertas push por correo a trabajadores."""
     user = trabajo.contratista
     asunto = f'✅ Oferta Publicada: {trabajo.titulo}'
     html = f"""
@@ -284,7 +284,28 @@ def enviar_notif_trabajo_publicado(trabajo):
       </div>
     </div>
     """
-    return _enviar_html(asunto, html, [user.email])
+    _enviar_html(asunto, html, [user.email])
+
+    # Notificar por correo (Push Email) a los técnicos y trabajadores activos
+    try:
+        from django.contrib.auth.models import User
+        workers = User.objects.filter(profile__rol='trabajador', is_active=True).exclude(email='').exclude(id=user.id)[:20]
+        cat_tag = "🏢 Proyecto en Modo Cuadrilla" if getattr(trabajo, 'es_cuadrilla', False) else "🔨 Nueva Chamba Disponible"
+        ico = "🏢" if getattr(trabajo, 'es_cuadrilla', False) else "🔨"
+        presupuesto_str = f"${trabajo.presupuesto:.2f} USD" if trabajo.presupuesto else "A convenir"
+        for w in workers:
+            enviar_notificacion_push_email(
+                user=w,
+                titulo=f"¡Nueva vacante publicada: {trabajo.titulo}!",
+                mensaje=f"Se ha publicado una nueva oportunidad técnica en <strong>{trabajo.ubicacion or 'El Salvador'}</strong> con presupuesto de <strong>{presupuesto_str}</strong> (100% garantizado con custodia Escrow). ¡Postúlate hoy antes de que se cubran las vacantes!",
+                cta_texto="Ver Chamba y Postularme",
+                cta_url=f"/trabajos/{trabajo.id}/",
+                icono=ico,
+                categoria=cat_tag
+            )
+    except Exception:
+        pass
+    return True
 
 def enviar_notif_trabajo_completado_exito(solicitud, transaccion):
     """Notifica que el trabajo se finalizó y el pago se liberó, enviando recibo."""
@@ -356,3 +377,114 @@ def _enviar_html(asunto, html_content, destinatarios, async_send=True):
         t.start()
         return True
     return _deliver()
+
+
+
+# ── SISTEMA DE NOTIFICACIONES PUSH A CORREO ELECTRÓNICO ──────────────────────
+def enviar_notificacion_push_email(user, titulo, mensaje, cta_texto="Ver en Chambazo", cta_url="/", icono="🔔", categoria="Notificación Oficial"):
+    """Envía una notificación push con diseño enriquecido directamente al correo del usuario."""
+    if not user.email:
+        return False
+    
+    # Respetar si el usuario desactivó notificaciones por correo en su perfil
+    if hasattr(user, 'profile') and user.profile.notif_email is False:
+        return False
+
+    site_url = getattr(settings, 'SITE_URL', 'http://127.0.0.1:8000')
+    if not cta_url.startswith('http'):
+        cta_url = f"{site_url.rstrip('/')}/{cta_url.lstrip('/')}"
+
+    nombre = user.get_full_name() or user.username
+    asunto = f"{icono} {titulo} — Chambazo SV"
+
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+    <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <div style="max-width:580px;margin:24px auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
+        <!-- Header verde Chambazo -->
+        <div style="background:#064e3b;padding:24px 28px;text-align:left;">
+          <div style="display:inline-block;background:rgba(255,255,255,0.15);color:#a7f3d0;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:20px;margin-bottom:8px;">
+            {categoria}
+          </div>
+          <h1 style="color:#ffffff;font-size:20px;font-weight:800;margin:0;line-height:1.3;">
+            {icono} {titulo}
+          </h1>
+          <div style="color:#6ee7b7;font-size:12px;margin-top:4px;">
+            Chambazo El Salvador · Plataforma de Trabajo Formal & Técnico
+          </div>
+        </div>
+
+        <!-- Cuerpo del mensaje -->
+        <div style="padding:28px;color:#334155;line-height:1.6;">
+          <p style="font-size:15px;margin-top:0;color:#0f172a;font-weight:600;">
+            ¡Hola, {nombre}! 👋
+          </p>
+          <div style="background:#f8fafc;border-left:4px solid #10b981;border-radius:0 10px 10px 0;padding:16px 18px;margin:18px 0;font-size:14px;color:#1e293b;line-height:1.55;">
+            {mensaje}
+          </div>
+
+          <!-- Botón de acción principal -->
+          <div style="text-align:center;margin:30px 0 20px;">
+            <a href="{cta_url}" style="display:inline-block;background:#064e3b;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;box-shadow:0 3px 8px rgba(6,78,59,0.25);">
+              {cta_texto} →
+            </a>
+          </div>
+          
+          <p style="font-size:12px;color:#64748b;text-align:center;margin-top:20px;">
+            Mantente conectado a tu cuenta para no perderte oportunidades laborales y resguardos Escrow.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="background:#f8fafc;padding:16px 28px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">
+          © 2026 Chambazo El Salvador · Soporte en línea 24/7 en San Salvador, Santa Tecla y AMSS.<br>
+          Recibes este correo porque tienes activas las notificaciones automáticas en tu perfil.
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+    return _enviar_html(asunto, html, [user.email])
+
+
+def enviar_push_masivo(tipo, titulo, mensaje, cta_texto="Ver en Chambazo", cta_url="/", rol_filtro="todos"):
+    """Envía notificaciones push por correo a una lista de usuarios según su rol."""
+    from django.contrib.auth.models import User
+    qs = User.objects.filter(is_active=True).exclude(email='').select_related('profile')
+    if rol_filtro in ['trabajador', 'contratista']:
+        qs = qs.filter(profile__rol=rol_filtro)
+
+    iconos = {
+        'motivacional': '⚡',
+        'trabajo_nuevo': '🔨',
+        'proyecto_nuevo': '🏢',
+        'sistema': '📢',
+    }
+    categorias = {
+        'motivacional': '💪 Mensaje Motivacional del Día',
+        'trabajo_nuevo': '🔨 Nueva Oportunidad Laboral',
+        'proyecto_nuevo': '🏢 Nuevo Proyecto de Cuadrilla',
+        'sistema': '📢 Aviso Oficial de la Comunidad',
+    }
+
+    icono = iconos.get(tipo, '🔔')
+    categoria = categorias.get(tipo, 'Notificación Push Chambazo')
+
+    enviados = 0
+    for u in qs:
+        try:
+            enviar_notificacion_push_email(
+                user=u,
+                titulo=titulo,
+                mensaje=mensaje,
+                cta_texto=cta_texto,
+                cta_url=cta_url,
+                icono=icono,
+                categoria=categoria
+            )
+            enviados += 1
+        except Exception:
+            pass
+    return enviados

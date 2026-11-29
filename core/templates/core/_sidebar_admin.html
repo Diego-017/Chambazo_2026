@@ -74,15 +74,10 @@
   </nav>
   <div class="sidebar-divider"></div>
   <div class="sidebar-bottom">
-    <a href="{% url 'panel_contratista' %}" class="sidebar-link" target="_blank" style="color:#f59e0b;font-weight:700;">
-      <i class="bi bi-building"></i><span class="link-text">Ver Panel Contratista Pro</span>
-    </a>
-    <a href="{% url 'home_trabajador' %}" class="sidebar-link" target="_blank" style="color:#10b981;font-weight:700;">
-      <i class="bi bi-tools"></i><span class="link-text">Ver Panel Trabajador</span>
-    </a>
-    <a href="/" class="sidebar-link" target="_blank" style="color:#94a3b8;">
-      <i class="bi bi-house"></i><span class="link-text">Ver Landing Page</span>
-    </a>
+    <button onclick="toggleDarkMode()" class="sidebar-link" style="background:transparent;border:none;width:100%;text-align:left;cursor:pointer;color:#94a3b8;font-size:13px;display:flex;align-items:center;gap:10px;">
+      <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+      <span class="link-text" id="themeText">Modo Oscuro</span>
+    </button>
     <a href="{% url 'logout' %}" class="sidebar-link"><i class="bi bi-box-arrow-right"></i><span class="link-text">Salir</span></a>
   </div>
 </aside>

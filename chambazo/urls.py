@@ -121,6 +121,7 @@ urlpatterns = [
     path('admin-chambazo/cupo/<int:user_pk>/extra/', views.admin_otorgar_cupo_extra, name='admin_otorgar_cupo_extra'),
     path('admin-chambazo/strike/<int:user_pk>/aplicar/', views.admin_aplicar_strike, name='admin_aplicar_strike'),
     path('admin-chambazo/constancia/validar/', views.admin_validar_constancia_api, name='admin_validar_constancia_api'),
+    path('admin-chambazo/push-email/', views.admin_enviar_push_email, name='admin_enviar_push_email'),
     # Legal
     path('terminos/', views.terminos_condiciones, name='terminos_condiciones'),
     path('privacidad/', views.politica_privacidad, name='politica_privacidad'),

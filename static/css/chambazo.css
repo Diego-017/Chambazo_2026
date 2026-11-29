@@ -1533,3 +1533,183 @@ table tbody tr:hover {
     grid-template-columns: 1fr !important;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   CHAMBAZO — MODO OSCURO GLOBAL (ALTO CONTRASTE & LEGIBILIDAD)
+   Aplica a Panel Administrador, Contratista, Trabajador y Landing
+═══════════════════════════════════════════════════════════════════ */
+body.dark-mode {
+  --bg: #0b1320;
+  --dark: #f8fafc;
+  --mid: #cbd5e1;
+  --muted: #94a3b8;
+  --border: #334155;
+  --white: #1e293b;
+  --navy: #060b13;
+  --navy-2: #0b1320;
+  --navy-3: #131d2e;
+  background-color: #0b1320 !important;
+  color: #f8fafc !important;
+}
+
+body.dark-mode .app-shell,
+body.dark-mode .app-content {
+  background-color: #0b1320 !important;
+  color: #f8fafc !important;
+}
+
+body.dark-mode .app-sidebar {
+  background-color: #060b13 !important;
+  border-right: 1px solid #1e293b !important;
+}
+
+body.dark-mode .card,
+body.dark-mode .stat-card,
+body.dark-mode .dash-card,
+body.dark-mode .job-card,
+body.dark-mode .profile-card,
+body.dark-mode .modal-box,
+body.dark-mode .dropdown-menu {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .page-hd h1,
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode .t-dark {
+  color: #f8fafc !important;
+}
+
+body.dark-mode p,
+body.dark-mode .t-muted,
+body.dark-mode .sub,
+body.dark-mode .lbl {
+  color: #94a3b8 !important;
+}
+
+/* Adaptación inteligente de contenedores con estilos inline */
+body.dark-mode [style*="background:#fff"],
+body.dark-mode [style*="background: #fff"],
+body.dark-mode [style*="background:#ffffff"],
+body.dark-mode [style*="background: #ffffff"],
+body.dark-mode [style*="background:white"],
+body.dark-mode [style*="background: white"] {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.dark-mode [style*="background:#f8fafc"],
+body.dark-mode [style*="background: #f8fafc"],
+body.dark-mode [style*="background:#f1f5f9"],
+body.dark-mode [style*="background: #f1f5f9"] {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.dark-mode [style*="color:#0f172a"],
+body.dark-mode [style*="color: #0f172a"],
+body.dark-mode [style*="color:#334155"],
+body.dark-mode [style*="color: #334155"] {
+  color: #f8fafc !important;
+}
+
+body.dark-mode [style*="color:#64748b"],
+body.dark-mode [style*="color: #64748b"],
+body.dark-mode [style*="color:#475569"],
+body.dark-mode [style*="color: #475569"] {
+  color: #94a3b8 !important;
+}
+
+body.dark-mode [style*="border:1px solid #e2e8f0"],
+body.dark-mode [style*="border: 1px solid #e2e8f0"],
+body.dark-mode [style*="border-bottom:1px solid #e2e8f0"],
+body.dark-mode [style*="border-top:1px solid #e2e8f0"],
+body.dark-mode [style*="border-right:1px solid #e2e8f0"],
+body.dark-mode [style*="border-left:1px solid #e2e8f0"] {
+  border-color: #334155 !important;
+}
+
+/* Inputs, selects, textareas en modo oscuro */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Tablas en modo oscuro */
+body.dark-mode table,
+body.dark-mode th,
+body.dark-mode td {
+  border-color: #334155 !important;
+}
+
+body.dark-mode thead tr,
+body.dark-mode th {
+  background-color: #0f172a !important;
+  color: #cbd5e1 !important;
+}
+
+body.dark-mode tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Botones secundarios y de contorno */
+body.dark-mode .btn-secondary,
+body.dark-mode .btn-outline {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.dark-mode .btn-secondary:hover,
+body.dark-mode .btn-outline:hover {
+  background-color: #334155 !important;
+  color: #fff !important;
+}
+
+/* Badges con fondo claro que necesitan contraste */
+body.dark-mode .est-badge[style*="background:#ecfdf5"],
+body.dark-mode span[style*="background:#ecfdf5"] {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #34d399 !important;
+}
+
+body.dark-mode .est-badge[style*="background:#fee2e2"],
+body.dark-mode span[style*="background:#fee2e2"] {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #f87171 !important;
+}
+
+body.dark-mode .est-badge[style*="background:#fef3c7"],
+body.dark-mode span[style*="background:#fef3c7"] {
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fbbf24 !important;
+}
+
+body.dark-mode .est-badge[style*="background:#dbeafe"],
+body.dark-mode span[style*="background:#dbeafe"] {
+  background: rgba(59, 130, 246, 0.2) !important;
+  color: #60a5fa !important;
+}
+
+/* Asegurar que las tarjetas de QR mantengan el código escaneable */
+body.dark-mode svg rect[fill="#fff"],
+body.dark-mode svg rect[fill="white"] {
+  fill: #fff !important;
+}

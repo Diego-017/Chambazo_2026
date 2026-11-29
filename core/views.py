@@ -3904,3 +3904,28 @@ def admin_validar_constancia_api(request):
     })
 
 
+
+
+@login_required
+@staff_required
+def admin_enviar_push_email(request):
+    """Permite al administrador despachar notificaciones push a los correos de los usuarios."""
+    if request.method == 'POST':
+        tipo = request.POST.get('tipo', 'motivacional')
+        titulo = request.POST.get('titulo', '¡Sigue adelante con tu esfuerzo en Chambazo!')
+        mensaje = request.POST.get('mensaje', 'Tu trabajo y disciplina técnica construyen el futuro formal de El Salvador.')
+        rol = request.POST.get('rol', 'todos')
+        cta_url = request.POST.get('cta_url', '/')
+        cta_texto = request.POST.get('cta_texto', 'Ver en Chambazo')
+
+        from .email_utils import enviar_push_masivo
+        total = enviar_push_masivo(
+            tipo=tipo,
+            titulo=titulo,
+            mensaje=mensaje,
+            cta_texto=cta_texto,
+            cta_url=cta_url,
+            rol_filtro=rol
+        )
+        messages.success(request, f'✓ Se han despachado {total} notificaciones push por correo electrónico a los usuarios ({rol}).')
+    return redirect('/admin-chambazo/?tab=radar')
