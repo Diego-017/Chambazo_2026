@@ -1494,3 +1494,42 @@ table tbody tr:hover {
 .sidebar-nav a:hover i, .sb-nav-item:hover i, .nav-item:hover i {
   transform: scale(1.2) rotate(-5deg);
 }
+
+
+/* ── 9. Grillas y Utilidades de Visibilidad para Paneles ───────── */
+.hidden {
+  display: none !important;
+}
+
+.grid-col2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 20px;
+}
+
+.grid-col3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 16px;
+}
+
+.grid-col4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 16px;
+}
+
+@media (max-width: 992px) {
+  .grid-col4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .grid-col3, .grid-col2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .grid-col4 {
+    grid-template-columns: 1fr !important;
+  }
+}

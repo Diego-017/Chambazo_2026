@@ -63,7 +63,7 @@
   <div class="p-28">
 
     <!-- Cuadrícula de 4 Métricas Auditadas de Desempeño Real -->
-    <div class="grid-col4 gap-12 mb-28 text-center">
+    <div class="grid-col4 gap-12 mb-28 text-center" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
       <div class="p-16" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
         <div class="font-mono t-green" style="font-weight: 800; font-size: 1.8rem;">
           {{ obras_completadas }}
@@ -105,7 +105,7 @@
       </div>
       
       {% if referencias %}
-      <div class="grid-col2 gap-12">
+      <div class="grid-col2 gap-12" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
         {% for ref in referencias %}
         <div class="p-14" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
           <div class="flex-between mb-4">
