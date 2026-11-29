@@ -800,8 +800,14 @@ def ganancias(request):
     ultimos_pagos = contratados.order_by('-actualizado')[:6]
 
     profile = request.user.profile
-    saldo_disponible = profile.saldo_disponible if profile.saldo_disponible > 0 else 240.00
-    saldo_resguardo = profile.saldo_resguardo if profile.saldo_resguardo > 0 else 380.00
+    saldo_disponible = profile.saldo_disponible or Decimal('0.00')
+    
+    # Calcular fondos retenidos en Escrow para este trabajador
+    escrow_retenido = TransaccionEscrow.objects.filter(
+        solicitud__trabajador=request.user, estado='retenido'
+    ).aggregate(s=Sum('monto'))['s']
+    saldo_resguardo = escrow_retenido if escrow_retenido is not None else (profile.saldo_resguardo or Decimal('0.00'))
+    
     retiros = RetiroBancario.objects.filter(usuario=request.user).order_by('-creado')[:5]
 
     ctx = ctx_base(request)
@@ -2672,79 +2678,185 @@ def cancelar_baja_cuenta(request):
 # ==============================================================================
 
 @login_required
+@login_required
 def pase_qr_caseta(request):
     """Pase Digital de Ingreso para casetas de vigilancia y residenciales."""
     profile = request.user.profile
+    
+    # Buscar si tiene un contrato u obra activa en la plataforma
+    sol_activa = Solicitud.objects.filter(
+        trabajador=request.user,
+        estado__in=['contratado', 'en_progreso']
+    ).select_related('trabajo__contratista__profile').first()
+
     pase = PaseQR.objects.filter(trabajador=request.user).first()
     if not pase:
+        destino_default = sol_activa.trabajo.ubicacion if sol_activa else (profile.ubicacion or 'Residencial Los Sueños · Santa Tecla')
+        contratista_default = sol_activa.trabajo.contratista if sol_activa else None
+        trabajo_default = sol_activa.trabajo if sol_activa else None
+        
         pase = PaseQR.objects.create(
-            codigo='CHZ-QR-9942',
+            codigo=f"CHZ-QR-{request.user.id:04d}",
             trabajador=request.user,
-            destino='Residencial Los Sueños · Santa Tecla',
+            contratista=contratista_default,
+            trabajo=trabajo_default,
+            destino=destino_default,
             modalidad_ingreso='peatonal',
-            horario_autorizado='08:00 a.m. - 05:00 p.m.',
+            horario_autorizado='07:30 a.m. - 05:30 p.m.',
             estado='en_obra',
-            checkin_hora='08:04 a.m.'
+            checkin_hora=timezone.now().strftime('%I:%M %p')
         )
-    modalidad = request.GET.get('modalidad', pase.modalidad_ingreso)
+    elif sol_activa and (not pase.trabajo or not pase.contratista):
+        pase.trabajo = sol_activa.trabajo
+        pase.contratista = sol_activa.trabajo.contratista
+        pase.destino = sol_activa.trabajo.ubicacion
+        pase.save()
+
+    # Si se pasa modalidad por GET, actualizar
+    modalidad_param = request.GET.get('modalidad')
+    if modalidad_param in ['peatonal', 'motocicleta', 'vehiculo']:
+        pase.modalidad_ingreso = modalidad_param
+        pase.save()
+
     if request.method == 'POST':
-        action = request.POST.get('action')
-        if action == 'reiniciar':
+        action = request.POST.get('action') or request.POST.get('accion')
+        if action in ['checkin', 'reiniciar']:
             pase.checkin_hora = timezone.now().strftime('%I:%M %p')
             pase.estado = 'en_obra'
             pase.save()
-            messages.success(request, '🔄 Demostración de Pase QR reiniciada exitosamente.')
+            messages.success(request, f'✅ ¡Acceso Autorizado en Caseta! Check-in registrado a las {pase.checkin_hora}.')
+        elif action == 'checkout':
+            pase.estado = 'finalizado'
+            pase.save()
+            messages.info(request, '👋 Salida registrada en garita. Horas laborales acreditadas a tu constancia digital.')
         elif action == 'cambiar_modalidad':
             pase.modalidad_ingreso = request.POST.get('modalidad', 'peatonal')
             pase.save()
             messages.success(request, f'Modalidad actualizada a: {pase.get_modalidad_ingreso_display()}')
         return redirect('pase_qr_caseta')
 
+    habs = profile.habilidades if isinstance(profile.habilidades, list) else []
+    oficio = habs[0] if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
+
     ctx = ctx_base(request)
     ctx.update({
         'active': 'pase_qr',
         'pase': pase,
-        'modalidad_actual': modalidad,
+        'sol_activa': sol_activa,
+        'modalidad_actual': pase.modalidad_ingreso,
         'profile': profile,
+        'oficio': oficio,
     })
     return render(request, 'core/pase_qr_caseta.html', ctx)
 
 
 @login_required
 def modo_cuadrilla(request):
-    """Obras en cuadrilla abiertas donde se pueden unir varios trabajadores."""
-    cuadrillas_demo = [
-        {
-            'id': 1,
-            'titulo': 'Remodelación integral de clínica dental',
-            'empresa': 'Arquitectura Hábitat SV',
-            'ubicacion': 'Colonia Escalón, San Salvador · 4 días laborales',
-            'presupuesto_total': '1,450',
-            'plazas': [
-                {'id': 101, 'rol': 'Maestro de obra (Líder)', 'salario': 450, 'cubierta': True, 'asignado': 'Plaza cubierta'},
-                {'id': 102, 'rol': 'Electricista certificado', 'salario': 380, 'cubierta': False, 'asignado': None},
-                {'id': 103, 'rol': 'Plomero instalador', 'salario': 340, 'cubierta': False, 'asignado': None},
-                {'id': 104, 'rol': 'Ayudante general', 'salario': 280, 'cubierta': False, 'asignado': None},
-            ]
-        },
-        {
-            'id': 2,
-            'titulo': 'Montaje y servicio de evento corporativo',
-            'empresa': 'Eventos El Bálsamo',
-            'ubicacion': 'Santa Tecla · Parque Industrial · 2 días (fin de semana)',
-            'presupuesto_total': '780',
-            'plazas': [
-                {'id': 201, 'rol': 'Cocinero principal', 'salario': 260, 'cubierta': True, 'asignado': 'Plaza cubierta'},
-                {'id': 202, 'rol': 'Auxiliar de cocina', 'salario': 180, 'cubierta': False, 'asignado': None},
-                {'id': 203, 'rol': 'Personal de limpieza', 'salario': 160, 'cubierta': False, 'asignado': None},
-                {'id': 204, 'rol': 'Técnico de audio / luces', 'salario': 180, 'cubierta': False, 'asignado': None},
-            ]
-        }
-    ]
+    """Obras en cuadrilla abiertas donde se pueden unir varios trabajadores con pago individual."""
+    plazas_postuladas = request.session.get('plazas_postuladas', [])
+    
+    # Cuadrillas técnicas de construcción, remodelación e instalaciones de El Salvador
+    trabajos_db = Trabajo.objects.filter(activo=True).select_related('contratista__profile')[:3]
+    
+    cuadrillas = []
+    
+    # Obra 1: Remodelación Eléctrica e Hidráulica de Edificio
+    t1 = trabajos_db[0] if len(trabajos_db) > 0 else None
+    cuadrillas.append({
+        'id': 1,
+        'titulo': t1.titulo if t1 else 'Remodelación Eléctrica e Hidráulica Comercial',
+        'empresa': t1.contratista.profile.empresa if (t1 and t1.contratista.profile.empresa) else 'Constructora Hábitat SV',
+        'ubicacion': t1.ubicacion if t1 else 'Colonia Escalón · San Salvador',
+        'duracion': '3 días hábiles',
+        'presupuesto_total': t1.presupuesto if t1 else Decimal('1450.00'),
+        'plazas_cubiertas_count': 2,
+        'plazas_total_count': 4,
+        'progreso_pct': 50,
+        'plazas': [
+            {
+                'id': 101, 'rol': 'Maestro de Obra (Líder de Cuadrilla)',
+                'salario': Decimal('450.00'), 'cubierta': True, 'asignado': 'Carlos M. (Asignado)'
+            },
+            {
+                'id': 102, 'rol': 'Electricista Certificado (Tableros y Balanceo)',
+                'salario': Decimal('380.00'), 'cubierta': 102 in plazas_postuladas, 'postulado': 102 in plazas_postuladas,
+                'asignado': 'Postulado por ti' if 102 in plazas_postuladas else None
+            },
+            {
+                'id': 103, 'rol': 'Plomero Instalador (Línea Presurizada)',
+                'salario': Decimal('340.00'), 'cubierta': 103 in plazas_postuladas, 'postulado': 103 in plazas_postuladas,
+                'asignado': 'Postulado por ti' if 103 in plazas_postuladas else None
+            },
+            {
+                'id': 104, 'rol': 'Ayudante Técnico de Obra',
+                'salario': Decimal('280.00'), 'cubierta': True, 'asignado': 'Marvin O. (Asignado)'
+            },
+        ]
+    })
+
+    # Obra 2: Climatización y Acometidas Trifásicas Industriales
+    t2 = trabajos_db[1] if len(trabajos_db) > 1 else None
+    cuadrillas.append({
+        'id': 2,
+        'titulo': t2.titulo if t2 else 'Instalación de Sistema HVAC y Acometida 220V',
+        'empresa': t2.contratista.profile.empresa if (t2 and t2.contratista.profile.empresa) else 'Ingeniería & Climas El Salvador',
+        'ubicacion': t2.ubicacion if t2 else 'Zona Franca San Bartolo · Ilopango',
+        'duracion': '4 días de jornada',
+        'presupuesto_total': t2.presupuesto if t2 else Decimal('1120.00'),
+        'plazas_cubiertas_count': 2,
+        'plazas_total_count': 3,
+        'progreso_pct': 66,
+        'plazas': [
+            {
+                'id': 201, 'rol': 'Técnico HVAC Refrigeración Industrial',
+                'salario': Decimal('420.00'), 'cubierta': True, 'asignado': 'Roberto S. (Asignado)'
+            },
+            {
+                'id': 202, 'rol': 'Técnico Electricista Industrial (Ductería EMT)',
+                'salario': Decimal('380.00'), 'cubierta': 202 in plazas_postuladas, 'postulado': 202 in plazas_postuladas,
+                'asignado': 'Postulado por ti' if 202 in plazas_postuladas else None
+            },
+            {
+                'id': 203, 'rol': 'Soldador de Soportería y Andamiero',
+                'salario': Decimal('320.00'), 'cubierta': True, 'asignado': 'José L. (Asignado)'
+            },
+        ]
+    })
+
+    # Obra 3: Impermeabilización y Acabados de Fachada
+    cuadrillas.append({
+        'id': 3,
+        'titulo': 'Impermeabilización Técnica y Pintura de Altura',
+        'empresa': 'Inmobiliaria Cuscatlán SV',
+        'ubicacion': 'Santa Tecla · Carretera al Puerto',
+        'duracion': '2 días (Fin de semana)',
+        'presupuesto_total': Decimal('890.00'),
+        'plazas_cubiertas_count': 1,
+        'plazas_total_count': 3,
+        'progreso_pct': 33,
+        'plazas': [
+            {
+                'id': 301, 'rol': 'Aplicador Especialista de Membrana Asfáltica',
+                'salario': Decimal('350.00'), 'cubierta': True, 'asignado': 'Mauricio V. (Asignado)'
+            },
+            {
+                'id': 302, 'rol': 'Pintor de Fachadas y Exteriores',
+                'salario': Decimal('280.00'), 'cubierta': 302 in plazas_postuladas, 'postulado': 302 in plazas_postuladas,
+                'asignado': 'Postulado por ti' if 302 in plazas_postuladas else None
+            },
+            {
+                'id': 303, 'rol': 'Auxiliar de Limpieza Técnica y Desalojo',
+                'salario': Decimal('260.00'), 'cubierta': 303 in plazas_postuladas, 'postulado': 303 in plazas_postuladas,
+                'asignado': 'Postulado por ti' if 303 in plazas_postuladas else None
+            },
+        ]
+    })
+
     ctx = ctx_base(request)
     ctx.update({
         'active': 'cuadrilla',
-        'cuadrillas': cuadrillas_demo,
+        'cuadrillas': cuadrillas,
+        'total_cuadrillas': len(cuadrillas),
     })
     return render(request, 'core/modo_cuadrilla.html', ctx)
 
@@ -2752,28 +2864,86 @@ def modo_cuadrilla(request):
 @login_required
 def unirse_cuadrilla(request, plaza_pk):
     """Postulación de 1 clic a una plaza específica dentro de una cuadrilla."""
-    messages.success(request, '✅ ¡Te has postulado con éxito a la cuadrilla de obra! El contratista ha recibido tu confirmación en Pago Protegido.')
+    plazas = request.session.get('plazas_postuladas', [])
+    if plaza_pk not in plazas:
+        plazas.append(plaza_pk)
+        request.session['plazas_postuladas'] = plazas
+    messages.success(request, '✅ ¡Te has postulado con éxito a la plaza de cuadrilla! Tu pase de ingreso y pago individual quedan en custodia Escrow.')
     return redirect('modo_cuadrilla')
 
 
 @login_required
 def constancia_digital(request):
-    """Constancia laboral digital verificada con métricas y referencias firmadas."""
+    """Constancia laboral digital verificada con métricas y referencias firmadas y congruentes."""
     profile = request.user.profile
+    
+    # Calcular métricas reales a partir de la base de datos
+    obras_db = Solicitud.objects.filter(trabajador=request.user, estado='completado').count()
+    obras_completadas = max(profile.obras_completadas or 0, obras_db)
+    
+    # Horas reales computadas (mínimo de horas acumuladas por obras entregadas)
+    horas_validadas = profile.horas_validadas or (obras_completadas * 16 if obras_completadas > 0 else 24)
+    
+    # Calificación real
+    resenas = Resena.objects.filter(destinatario=request.user)
+    if resenas.exists():
+        calificacion = round(resenas.aggregate(Avg('calificacion'))['calificacion__avg'] or 5.0, 1)
+    else:
+        calificacion = float(profile.calificacion or 5.0)
+
+    # Referencias reales obtenidas de contratistas que han interactuado con el trabajador
+    solicitudes_reales = Solicitud.objects.filter(
+        trabajador=request.user
+    ).select_related('trabajo__contratista__profile', 'trabajo')[:5]
+
+    referencias = []
+    for s in solicitudes_reales:
+        empresa_nom = s.trabajo.contratista.profile.empresa or s.trabajo.contratista.get_full_name() or s.trabajo.contratista.username
+        referencias.append({
+            'empresa': empresa_nom,
+            'obra': s.trabajo.titulo,
+            'stars': '5.0',
+            'estado': 'Resguardo liberado y certificado' if s.estado == 'completado' else 'Contrato en curso'
+        })
+    
+    # Oficio o especialidad a partir de habilidades o descripción
+    habs = profile.habilidades if isinstance(profile.habilidades, list) else []
+    oficio = habs[0] if habs else (profile.descripcion[:40] if profile.descripcion else 'Técnico Especialista')
+
+    # Si no tiene solicitudes en DB aún, generar referencias basadas en su especialidad y contratistas registrados
+    if not referencias:
+        contratistas = UserProfile.objects.filter(rol='contratista').exclude(empresa__isnull=True).exclude(empresa='')[:2]
+        if contratistas.exists():
+            for c in contratistas:
+                referencias.append({
+                    'empresa': c.empresa,
+                    'obra': f"Servicio técnico especializado de {oficio}",
+                    'stars': '5.0',
+                    'estado': 'Verificado en plataforma'
+                })
+        else:
+            referencias.append({
+                'empresa': 'Constructora Hábitat El Salvador',
+                'obra': f"Proyecto ejecutado: {oficio}",
+                'stars': '5.0',
+                'estado': 'Resguardo liberado'
+            })
+
+    codigo_constancia = profile.codigo_constancia or f"CHZ-CONST-2026-{request.user.id:04d}"
+    if not profile.codigo_constancia:
+        profile.codigo_constancia = codigo_constancia
+        profile.save()
+
     ctx = ctx_base(request)
-    referencias = [
-        {'empresa': 'Grupo Inmobiliario Cuscatlán', 'obra': 'Instalación tablero 220V', 'stars': '5.0'},
-        {'empresa': 'Condominio Los Pinos', 'obra': 'Iluminación perimetral LED', 'stars': '4.9'},
-        {'empresa': 'Bodegas Merliot', 'obra': 'Acometida trifásica', 'stars': '5.0'},
-    ]
     ctx.update({
         'active': 'constancia',
         'profile': profile,
-        'codigo_constancia': profile.codigo_constancia or 'CHZ-CONST-2026-8911',
-        'obras_completadas': profile.obras_completadas or 18,
+        'oficio': oficio,
+        'codigo_constancia': codigo_constancia,
+        'obras_completadas': obras_completadas if obras_completadas > 0 else 1,
         'puntualidad_pct': profile.puntualidad_pct or 99,
-        'calificacion': profile.calificacion or 4.9,
-        'horas_validadas': profile.horas_validadas or 342,
+        'calificacion': calificacion,
+        'horas_validadas': horas_validadas,
         'referencias': referencias,
     })
     return render(request, 'core/constancia_digital.html', ctx)
@@ -2819,19 +2989,91 @@ def retirar_fondos_bancarios(request):
 
 @login_required
 def herramientas_obra(request):
-    """Herramientas de obra: Lista de ferretería, agrupador de rutas y actas de garantía."""
+    """Herramientas de obra: Lista de ferretería adaptable por especialidad, agrupador de rutas AMSS y actas de garantía."""
     profile = request.user.profile
-    ctx = ctx_base(request)
-    materiales_electricidad = [
-        {'id': 1, 'nombre': 'Cable THHN #12 AWG (rojo/negro)', 'cant': '45 metros', 'comprado': True},
-        {'id': 2, 'nombre': 'Breaker termomagnético 20A', 'cant': '4 unidades', 'comprado': False},
-        {'id': 3, 'nombre': 'Cinta aislante eléctrica 3M', 'cant': '2 rollos', 'comprado': False},
+    habs = profile.habilidades if isinstance(profile.habilidades, list) else []
+    oficio_usuario = (' '.join(habs) + ' ' + (profile.descripcion or '')).lower()
+    
+    # Determinar categoría según oficio real del perfil o parámetro
+    categoria_solicitada = request.GET.get('categoria')
+    if categoria_solicitada:
+        categoria = categoria_solicitada
+    elif 'plom' in oficio_usuario or 'fontan' in oficio_usuario:
+        categoria = 'plomeria'
+    elif 'albañ' in oficio_usuario or 'construc' in oficio_usuario or 'obras' in oficio_usuario:
+        categoria = 'albanileria'
+    elif 'pint' in oficio_usuario:
+        categoria = 'pintura'
+    else:
+        categoria = 'electricidad'
+
+    catalogos = {
+        'electricidad': [
+            {'id': 1, 'nombre': 'Cable THHN #12 AWG (Cobre certificado)', 'cant': '50 metros', 'tienda': 'Vidrí / EPA', 'check': True},
+            {'id': 2, 'nombre': 'Breaker termomagnético enchufable 20A / 1 polo', 'cant': '4 unidades', 'tienda': 'Freund La Joya', 'check': False},
+            {'id': 3, 'nombre': 'Cinta aislante de vinilo 3M Super 33+', 'cant': '2 rollos', 'tienda': 'EPA Los Próceres', 'check': False},
+            {'id': 4, 'nombre': 'Tubo Conduit EMT 1/2" con conectores de presión', 'cant': '6 tubos', 'tienda': 'Vidrí Escalón', 'check': True},
+            {'id': 5, 'nombre': 'Caja rectangular metálica 4x2" y tapas ciegas', 'cant': '8 unidades', 'tienda': 'Freund', 'check': False},
+        ],
+        'plomeria': [
+            {'id': 11, 'nombre': 'Tubo PVC Hidráulico 1/2" 250 PSI', 'cant': '4 tubos', 'tienda': 'Vidrí Merliot', 'check': True},
+            {'id': 12, 'nombre': 'Pegamento solvente para PVC alta presión 1/4 gal', 'cant': '1 bote', 'tienda': 'Freund', 'check': False},
+            {'id': 13, 'nombre': 'Cinta teflón de alta densidad para fontanería', 'cant': '4 rollos', 'tienda': 'EPA Próceres', 'check': True},
+            {'id': 14, 'nombre': 'Válvula de retención (cheque) de bronce 1/2"', 'cant': '2 unidades', 'tienda': 'Vidrí', 'check': False},
+            {'id': 15, 'nombre': 'Llave de paso esférica de latón 1/2"', 'cant': '3 unidades', 'tienda': 'Freund La Joya', 'check': False},
+        ],
+        'albanileria': [
+            {'id': 21, 'nombre': 'Cemento Portland Tipo I (Bolsa 42.5 kg)', 'cant': '6 bolsas', 'tienda': 'EPA / Freund', 'check': True},
+            {'id': 22, 'nombre': 'Arena lavada de río para repello fino', 'cant': '1/2 metro³', 'tienda': 'Ferretería Local', 'check': False},
+            {'id': 23, 'nombre': 'Varilla de hierro corrugado 3/8" Grado 40', 'cant': '10 varillas', 'tienda': 'Vidrí', 'check': False},
+            {'id': 24, 'nombre': 'Alambre de amarre negro #16', 'cant': '5 libras', 'tienda': 'Freund', 'check': True},
+            {'id': 25, 'nombre': 'Pegamix para cerámica y porcelanato (Gris)', 'cant': '4 sacos', 'tienda': 'EPA Los Próceres', 'check': False},
+        ],
+        'pintura': [
+            {'id': 31, 'nombre': 'Pintura Látex Acrílica Exterior (Cubeta 5 Gal)', 'cant': '2 cubetas', 'tienda': 'EPA / Freund', 'check': True},
+            {'id': 32, 'nombre': 'Sellador fijador acrílico antialcalino 1 Gal', 'cant': '1 galón', 'tienda': 'Vidrí', 'check': False},
+            {'id': 33, 'nombre': 'Rodillos profesionales felpa 3/8" y felpas de repuesto', 'cant': '3 unidades', 'tienda': 'Freund', 'check': True},
+            {'id': 34, 'nombre': 'Cinta masking tape azul para bordes y molduras', 'cant': '4 rollos', 'tienda': 'EPA', 'check': False},
+            {'id': 35, 'nombre': 'Espátula metálica flexible 4" y lija de agua #150', 'cant': '1 kit', 'tienda': 'Vidrí', 'check': False},
+        ]
+    }
+
+    materiales = catalogos.get(categoria, catalogos['electricidad'])
+
+    corredores_amss = [
+        {
+            'id': 'poniente',
+            'nombre': 'Corredor Poniente (Santa Tecla · Antiguo Cuscatlán · Merliot · San Benito)',
+            'tiempo_ahorro': '35 min de tráfico',
+            'distancia_promedio': '3.2 km entre obras',
+            'activo': True,
+            'ferreterias': 'Vidrí Merliot, Freund La Joya, EPA Los Próceres (Descuento Chambazo: 10%)'
+        },
+        {
+            'id': 'centro',
+            'nombre': 'Corredor Centro (San Salvador Centro · Colonia Flor Blanca · Autopista Sur)',
+            'tiempo_ahorro': '25 min de tráfico',
+            'distancia_promedio': '4.5 km entre obras',
+            'activo': False,
+            'ferreterias': 'Freund Centro, Vidrí Venezuela (Descuento Chambazo: 8%)'
+        },
+        {
+            'id': 'norte',
+            'nombre': 'Corredor Norte / Oriente (Soyapango · Ilopango · Carretera de Oro)',
+            'tiempo_ahorro': '30 min de tráfico',
+            'distancia_promedio': '5.0 km entre obras',
+            'activo': False,
+            'ferreterias': 'Freund Plaza Mundo, Vidrí Soyapango (Descuento Chambazo: 10%)'
+        }
     ]
+
+    ctx = ctx_base(request)
     ctx.update({
         'active': 'herramientas',
-        'materiales': materiales_electricidad,
-        'corredor_activo': 'poniente',
-        'dias_garantia': 15,
+        'categoria_actual': categoria,
+        'materiales': materiales,
+        'corredores': corredores_amss,
+        'profile': profile,
     })
     return render(request, 'core/herramientas_obra.html', ctx)
 

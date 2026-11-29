@@ -1,114 +1,259 @@
 {% extends 'core/base.html' %}
-{% block title %}Ganancias y Resguardo — Chambazo{% endblock %}
+{% block title %}Ganancias y Resguardo Escrow — Chambazo{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_trabajador.html' %}
 
 <div class="page-hd">
   <div>
-    <h1>Ganancias y Resguardo</h1>
-    <p>Billetera de fondos protegidos, resguardo por obra y retiros a cuentas locales en El Salvador</p>
+    <h1>Ganancias y Fondos en Resguardo</h1>
+    <p>Billetera protegida con custodia Escrow, historial de liquidaciones y transferencias a bancos de El Salvador</p>
   </div>
-  <button class="btn btn-primary" onclick="document.getElementById('modal-retiro').classList.toggle('hidden');">
-    💸 Solicitar retiro de fondos
-  </button>
-</div>
-
-<!-- Tarjetas de Saldo y Resguardo Sprint 4 -->
-<div class="stats-grid mb-24" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
-  <div class="card p-20" style="border-left: 4px solid var(--accent-green, #10b981); background: linear-gradient(135deg, rgba(16,185,129,0.06), transparent);">
-    <div class="t-xs fw-700 t-muted mb-4 uppercase tracking-wider">SALDO DISPONIBLE PARA RETIRO</div>
-    <div class="t-2xl fw-800 t-green mb-4">${{ saldo_disponible|floatformat:2 }} USD</div>
-    <div class="t-xs t-muted">Transferencia inmediata Banco Agrícola, BAC, Cuscatlán o PuntoXpress</div>
-  </div>
-
-  <div class="card p-20" style="border-left: 4px solid #f59e0b; background: linear-gradient(135deg, rgba(245,158,11,0.06), transparent);">
-    <div class="t-xs fw-700 t-muted mb-4 uppercase tracking-wider">EN RESGUARDO ACTIVO (ESCROW)</div>
-    <div class="t-2xl fw-800 mb-4" style="color: #f59e0b;">${{ saldo_resguardo|floatformat:2 }} USD</div>
-    <div class="t-xs t-muted">Fondos depositados por el contratista en custodia segura hasta entrega final</div>
-  </div>
-
-  <div class="card p-20" style="border-left: 4px solid var(--primary, #059669);">
-    <div class="t-xs fw-700 t-muted mb-4 uppercase tracking-wider">TOTAL ESTE MES</div>
-    <div class="t-2xl fw-800 t-green mb-4">${{ total_mes|floatformat:2 }} USD</div>
-    <div class="t-xs t-muted">Ingresos acumulados en el ciclo actual</div>
-  </div>
-
-  <div class="card p-20" style="border-left: 4px solid var(--blue, #3b82f6);">
-    <div class="t-xs fw-700 t-muted mb-4 uppercase tracking-wider">PROMEDIO POR OBRA</div>
-    <div class="t-2xl fw-800 mb-4" style="color:var(--blue, #3b82f6);">${{ prom_trabajo }} USD</div>
-    <div class="t-xs t-muted">{{ total_trabajos }} trabajos completados con éxito</div>
+  <div class="flex-c gap-10">
+    <button class="btn btn-primary" onclick="toggleModalRetiro()" style="background:#064e3b; border-color:#064e3b; font-weight:700;">
+      💸 Solicitar Retiro Bancario
+    </button>
   </div>
 </div>
 
-<!-- Modal / Formulario de Retiro -->
-<div id="modal-retiro" class="card mb-24 hidden" style="border: 2px solid var(--primary, #10b981); background: #f0fdf4;">
-  <div class="card-body p-20">
-    <div class="flex-between mb-16">
-      <h3 class="t-h3" style="color: #065f46;">🏦 Retiro Bancario Local (El Salvador)</h3>
-      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-retiro').classList.add('hidden')">✕ Cerrar</button>
+<div style="max-width: 1140px; margin: 0 auto;">
+
+  <!-- Métricas Principales de Billetera (Congruentes con la Cuenta Real) -->
+  <div class="grid-col4 gap-16 mb-24">
+    
+    <!-- Tarjeta Saldo Disponible -->
+    <div class="card p-20" style="border-top: 4px solid #10b981; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+      <div class="flex-between mb-8">
+        <span class="t-xxs fw-800 uppercase tracking-wider" style="color: #065f46;">DISPONIBLE PARA RETIRO</span>
+        <span style="font-size: 18px;">💵</span>
+      </div>
+      <div class="font-mono t-green" style="font-size: 1.8rem; font-weight: 800; line-height: 1;">
+        ${{ saldo_disponible|floatformat:2 }} <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">USD</span>
+      </div>
+      <div class="t-xs t-muted mt-8" style="line-height: 1.3;">
+        Transferencia inmediata a Banco Agrícola, BAC, Cuscatlán o PuntoXpress
+      </div>
     </div>
+
+    <!-- Tarjeta Resguardo Escrow Activo -->
+    <div class="card p-20" style="border-top: 4px solid #f59e0b; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+      <div class="flex-between mb-8">
+        <span class="t-xxs fw-800 uppercase tracking-wider" style="color: #92400e;">EN RESGUARDO (ESCROW)</span>
+        <span style="font-size: 18px;">🔒</span>
+      </div>
+      <div class="font-mono" style="font-size: 1.8rem; font-weight: 800; color: #d97706; line-height: 1;">
+        ${{ saldo_resguardo|floatformat:2 }} <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">USD</span>
+      </div>
+      <div class="t-xs t-muted mt-8" style="line-height: 1.3;">
+        Fondos depositados por contratistas en custodia segura hasta la entrega final
+      </div>
+    </div>
+
+    <!-- Tarjeta Ganado Este Mes -->
+    <div class="card p-20" style="border-top: 4px solid #3b82f6; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+      <div class="flex-between mb-8">
+        <span class="t-xxs fw-800 uppercase tracking-wider" style="color: #1e40af;">TOTAL ESTE MES</span>
+        <span style="font-size: 18px;">📈</span>
+      </div>
+      <div class="font-mono" style="font-size: 1.8rem; font-weight: 800; color: #2563eb; line-height: 1;">
+        ${{ total_mes|floatformat:2 }} <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">USD</span>
+      </div>
+      <div class="t-xs t-muted mt-8" style="line-height: 1.3;">
+        Ingresos netos acumulados en el ciclo de facturación actual
+      </div>
+    </div>
+
+    <!-- Tarjeta Promedio por Obra -->
+    <div class="card p-20" style="border-top: 4px solid #8b5cf6; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+      <div class="flex-between mb-8">
+        <span class="t-xxs fw-800 uppercase tracking-wider" style="color: #5b21b6;">PROMEDIO POR OBRA</span>
+        <span style="font-size: 18px;">⚡</span>
+      </div>
+      <div class="font-mono" style="font-size: 1.8rem; font-weight: 800; color: #7c3aed; line-height: 1;">
+        ${{ prom_trabajo|floatformat:2 }} <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">USD</span>
+      </div>
+      <div class="t-xs t-muted mt-8" style="line-height: 1.3;">
+        {{ total_trabajos }} contratos completados exitosamente en la plataforma
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Formulario / Modal de Retiro Bancario Local (Diseño Pulido) -->
+  <div id="modal-retiro" class="card p-24 mb-24 hidden" style="border: 2px solid #10b981; background: #f0fdf4; border-radius: 16px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.1);">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #bbf7d0;">
+      <div>
+        <h3 class="t-h3" style="color: #064e3b; margin: 0; font-weight: 800;">
+          🏦 Solicitud de Retiro Bancario Local (Transfer365 / UNI El Salvador)
+        </h3>
+        <p class="t-xs t-muted mt-2">
+          Desembolso directo a tu cuenta bancaria o cobro en efectivo en red PuntoXpress / Chivo
+        </p>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="toggleModalRetiro()">✕ Cerrar</button>
+    </div>
+
     <form method="POST" action="{% url 'retirar_fondos_bancarios' %}" class="grid-col2 gap-16">
       {% csrf_token %}
+      
       <div>
-        <label class="lbl">Monto a retirar ($ USD)</label>
-        <input type="number" step="0.01" min="10" max="{{ saldo_disponible }}" name="monto" value="{{ saldo_disponible }}" class="input" required>
-        <small class="t-muted">Monto mínimo: $10.00 USD. Saldo disponible: ${{ saldo_disponible|floatformat:2 }}</small>
+        <label class="lbl" style="font-weight: 700; color: #064e3b;">Monto a retirar ($ USD)</label>
+        <div style="position: relative;">
+          <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-weight: 700; color: #64748b;">$</span>
+          <input type="number" step="0.01" min="10" max="{{ saldo_disponible }}" name="monto" value="{{ saldo_disponible|default:'10.00' }}" class="input" style="padding-left: 28px; font-size: 1rem; font-weight: 700;" required>
+        </div>
+        <small class="t-muted" style="font-size: 11px;">Mínimo de retiro: $10.00 USD. Saldo disponible actual: ${{ saldo_disponible|floatformat:2 }} USD</small>
       </div>
+
       <div>
-        <label class="lbl">Institución Bancaria / Billetera</label>
-        <select name="metodo" class="input" required>
-          <option value="Banco Agrícola">Banco Agrícola (Transferencia 365)</option>
+        <label class="lbl" style="font-weight: 700; color: #064e3b;">Institución Bancaria / Billetera</label>
+        <select name="metodo" class="input" style="font-weight: 600;" required>
+          <option value="Banco Agrícola">Banco Agrícola (Transferencia 365 Inmediata)</option>
           <option value="BAC Credomatic">BAC Credomatic El Salvador</option>
-          <option value="Banco Cuscatlán">Banco Cuscatlán</option>
+          <option value="Banco Cuscatlán">Banco Cuscatlán SV</option>
           <option value="Banco Davivienda">Davivienda El Salvador</option>
-          <option value="PuntoXpress / Chivo">PuntoXpress en efectivo o Chivo</option>
+          <option value="PuntoXpress / Chivo">PuntoXpress en efectivo / Chivo Wallet</option>
         </select>
       </div>
+
       <div>
-        <label class="lbl">Número de Cuenta / Teléfono Asociado</label>
+        <label class="lbl" style="font-weight: 700; color: #064e3b;">Número de Cuenta / Teléfono Asociado</label>
         <input type="text" name="cuenta" placeholder="Ej: 001-52039-4920 o 7890-1234" class="input" required>
       </div>
+
       <div>
-        <label class="lbl">Nombre del Titular (debe coincidir con DUI)</label>
-        <input type="text" name="titular" value="{{ user.get_full_name|default:user.username }}" class="input" required>
+        <label class="lbl" style="font-weight: 700; color: #064e3b;">Nombre del Titular (Verificado)</label>
+        <input type="text" name="titular" value="{{ user.get_full_name|default:user.username }}" class="input" readonly style="background: #e2e8f0; color: #334155;">
+        <small class="t-muted" style="font-size: 11px;">El nombre debe coincidir con el DUI registrado en la plataforma.</small>
       </div>
-      <div style="grid-column: 1 / -1;" class="text-right mt-12">
-        <button type="submit" class="btn btn-primary">✅ Confirmar Solicitud de Retiro Inmediato</button>
+
+      <div style="grid-column: 1 / -1;" class="text-right mt-8">
+        {% if saldo_disponible > 0 %}
+          <button type="submit" class="btn btn-primary" style="background: #064e3b; border-color: #064e3b; font-weight: 700; padding: 10px 20px;">
+            ✅ Confirmar Solicitud de Retiro Inmediato
+          </button>
+        {% else %}
+          <button type="button" disabled class="btn btn-secondary" style="font-weight: 700; padding: 10px 20px;">
+            ⚠️ Saldo insuficiente para retiro (Fondos disponibles: $0.00)
+          </button>
+        {% endif %}
       </div>
     </form>
   </div>
+
+  <!-- Gráfico de Semanas y Payouts -->
+  <div class="grid-col2 gap-20 mb-24" style="align-items: start;">
+    
+    <!-- Historial Semanal -->
+    <div class="card p-24" style="border-radius: 14px; background: white; border: 1px solid #e2e8f0;">
+      <div class="flex-between mb-16">
+        <div>
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Historial de Ingresos Semanales</h3>
+          <p class="t-xs t-muted mt-2">Seguimiento de ingresos transferidos en las últimas 5 semanas</p>
+        </div>
+        <span class="est-badge" style="background: #eff6ff; color: #1e40af; font-weight: 700; font-size: 11px;">
+          Ciclo Activo
+        </span>
+      </div>
+
+      <div class="bar-chart mb-16" style="display: flex; align-items: flex-end; justify-content: space-between; height: 140px; padding-top: 20px; border-bottom: 2px solid #e2e8f0;">
+        {% for s in semanas %}
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <span class="font-mono t-xxs fw-700" style="color: #64748b;">${{ s.monto|floatformat:0 }}</span>
+          <div style="width: 28px; height: {% if s.pct > 10 %}{{ s.pct }}%{% else %}8px{% endif %}; background: {% if s.monto > 0 %}#10b981{% else %}#e2e8f0{% endif %}; border-radius: 4px 4px 0 0; transition: height 0.3s;"></div>
+          <span class="t-xxs t-muted font-bold mt-2">{{ s.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Garantía Escrow de Chambazo -->
+    <div class="card p-24" style="border-radius: 14px; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0;">
+      <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 8px;">
+        🛡️ ¿Cómo funciona la Protección Escrow?
+      </h3>
+      <p class="t-xs t-muted mb-16" style="line-height: 1.5;">
+        En Chambazo tu esfuerzo está 100% protegido. El contratista deposita los fondos antes de que inicies labores en caseta.
+      </p>
+
+      <div class="space-y-12">
+        <div class="flex-c gap-10">
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: #064e3b; color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0;">1</div>
+          <div class="t-xs" style="color: #334155;"><strong>Fondeo en Custodia:</strong> El monto acordado queda resguardado en la cuenta fideicomiso.</div>
+        </div>
+        <div class="flex-c gap-10">
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: #064e3b; color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0;">2</div>
+          <div class="t-xs" style="color: #334155;"><strong>Registro en Caseta:</strong> Muestras tu pase QR al ingresar a la obra para validar tu horario.</div>
+        </div>
+        <div class="flex-c gap-10">
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: #064e3b; color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0;">3</div>
+          <div class="t-xs" style="color: #334155;"><strong>Liberación Inmediata:</strong> Al aprobarse la foto de entrega en chat, los fondos pasan a tu disponible.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Historial de Pagos y Retiros Recientes -->
+  <div class="card p-24" style="border-radius: 14px; background: white; border: 1px solid #e2e8f0;">
+    <h3 class="t-h3 mb-16" style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">
+      📋 Historial de Pagos y Retiros Procesados
+    </h3>
+
+    {% if retiros %}
+      <div class="space-y-10">
+        {% for r in retiros %}
+        <div class="flex-between p-14" style="background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div class="flex-c gap-10">
+            <span style="font-size: 20px;">🏦</span>
+            <div>
+              <div class="fw-700 t-sm" style="color: #0f172a;">Retiro a {{ r.get_metodo_display }}</div>
+              <div class="t-xs t-muted font-mono">Destino: {{ r.cuenta_destino }} · {{ r.creado|date:"d/m/Y H:i" }}</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono fw-800 t-sm t-green">${{ r.monto|floatformat:2 }} USD</div>
+            <span class="est-badge" style="background: #ecfdf5; color: #065f46; font-size: 10px; font-weight: 700;">
+              ✓ {{ r.get_estado_display }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% elif ultimos_pagos %}
+      <div class="space-y-10">
+        {% for p in ultimos_pagos %}
+        <div class="flex-between p-14" style="background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div>
+            <div class="fw-700 t-sm" style="color: #0f172a;">{{ p.trabajo.titulo }}</div>
+            <div class="t-xs t-muted">Contratista: {{ p.trabajo.contratista.get_full_name|default:p.trabajo.contratista.username }} · {{ p.actualizado|date:"d/m/Y" }}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono fw-800 t-sm t-green">${{ p.trabajo.presupuesto|floatformat:2 }} USD</div>
+            <span class="badge badge-sm badge-success">✓ Escrow Liberado</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-24 text-center">
+        <div style="font-size: 32px; margin-bottom: 6px;">💼</div>
+        <div class="fw-700 t-sm" style="color: #334155;">Sin transacciones recientes registradas</div>
+        <div class="t-xs t-muted mt-2">Al completar tu primer trabajo en Chambazo, tus comprobantes de pago aparecerán aquí.</div>
+      </div>
+    {% endif %}
+  </div>
+
 </div>
 
-<div class="card mb-16"><div class="card-body">
-  <h3 class="t-h3 mb-16">Historial de Ingresos por Semana</h3>
-  <div class="bar-chart">
-    {% for s in semanas %}
-    <div class="bar-chart-col">
-      <span class="t-xs fw-700 t-green">${{ s.monto|floatformat:0 }}</span>
-      <div class="bar-chart-bar" style="height:{{ s.pct }}%;min-height:4px;"></div>
-      <span class="bar-chart-label">{{ s.label }}</span>
-    </div>
-    {% endfor %}
-  </div>
-</div></div>
-
-<div class="card mb-16"><div class="card-body">
-  <h3 class="t-h3 mb-12">Últimos Pagos y Liberaciones de Resguardo</h3>
-  {% for sol in ultimos_pagos %}
-  <div class="pago-row" style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border,#e2e8f0);">
-    <div>
-      <div class="fw-700 t-sm">{{ sol.trabajo.titulo }}</div>
-      <div class="t-xs t-muted">{{ sol.trabajo.contratista.profile.nombre_display }} · {{ sol.actualizado|date:"d/m/Y" }} · Resguardo Liberado al 100%</div>
-    </div>
-    <div class="flex-c gap-10">
-      <span class="fw-800 t-green">${{ sol.trabajo.presupuesto }} USD</span>
-      <span class="est-badge est-pagado" style="background:#dcfce7; color:#15803d; padding:4px 8px; border-radius:6px; font-weight:600; font-size:12px;">Completado</span>
-    </div>
-  </div>
-  {% empty %}
-  <div class="empty-state"><div class="empty-icon">💵</div><div class="empty-title">Sin pagos aún</div><div class="empty-sub">Tus fondos en resguardo se liberarán automáticamente al finalizar la obra</div></div>
-  {% endfor %}
-</div></div>
-
 {% include 'core/_sidebar_close.html' %}
+
+<script>
+  function toggleModalRetiro() {
+    const el = document.getElementById('modal-retiro');
+    el.classList.toggle('hidden');
+    if (!el.classList.contains('hidden')) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+</script>
 {% endblock %}

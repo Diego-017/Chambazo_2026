@@ -1,91 +1,169 @@
 {% extends 'core/base.html' %}
-{% block title %}Modo Cuadrilla — Chambazo{% endblock %}
+{% block title %}Modo Cuadrilla — Obras en Equipo Chambazo{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_trabajador.html' %}
 
 <div class="page-hd">
   <div>
     <h1>Obras en Modo Cuadrilla</h1>
-    <p>Trabajos en equipo multidisciplinario con pago individual garantizado bajo depósito en resguardo (Escrow)</p>
+    <p>Postúlate a proyectos técnicos multidisciplinarios en El Salvador con pago individual 100% garantizado en Escrow</p>
+  </div>
+  <div class="flex-c gap-10">
+    <a href="{% url 'trabajos_urgentes' %}" class="btn btn-secondary btn-sm">
+      ⚡ Ver Obras Urgentes
+    </a>
+    <a href="{% url 'pase_qr_caseta' %}" class="btn btn-primary btn-sm" style="background:#064e3b; border-color:#064e3b;">
+      🎟️ Mi Pase QR Caseta
+    </a>
   </div>
 </div>
 
-<div class="grid-col2 gap-16 mb-24" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-  <div class="card p-16" style="border-left: 4px solid #10b981;">
-    <div class="t-xs fw-700 t-muted uppercase">PAGO INDIVIDUAL GARANTIZADO</div>
-    <div class="t-sm fw-600 mt-4">Cada miembro de la cuadrilla recibe su pago directo en su billetera sin intermediarios.</div>
-  </div>
-  <div class="card p-16" style="border-left: 4px solid #3b82f6;">
-    <div class="t-xs fw-700 t-muted uppercase">COORDINACIÓN CON MAESTRO DE OBRA</div>
-    <div class="t-sm fw-600 mt-4">Gestión ágil en campo guiada por el líder técnico asignado al proyecto.</div>
-  </div>
-  <div class="card p-16" style="border-left: 4px solid #f59e0b;">
-    <div class="t-xs fw-700 t-muted uppercase">CONSTANCIA MULTI-ESPECIALIDAD</div>
-    <div class="t-sm fw-600 mt-4">Suma horas reales de trabajo respaldadas con bitácora digital de asistencia QR.</div>
-  </div>
-</div>
+<!-- Contenedor Centrado con Máximo Ancho para Evitar Estiramiento -->
+<div style="max-width: 1100px; margin: 0 auto;">
 
-<div class="space-y-24 mb-32">
-  {% for cuadrilla in cuadrillas %}
-  <div class="card p-24" style="border: 1px solid var(--border, #e2e8f0); border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #f1f5f9;">
-      <div>
-        <div class="flex-c gap-8 mb-4">
-          <span class="est-badge" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px;">🔨 MODO CUADRILLA</span>
-          <span class="t-xs t-muted">Ubicación: {{ cuadrilla.ubicacion }}</span>
-          <span class="t-xs t-muted">· Duración estimada: {{ cuadrilla.duracion }}</span>
+  <!-- Tarjetas Informativas con Diseño Fintech / Obra -->
+  <div class="grid-col3 gap-16 mb-24">
+    <div class="card p-20" style="border-left: 4px solid #10b981; background: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+      <div class="flex-c gap-10 mb-6">
+        <span style="font-size: 24px;">💰</span>
+        <div>
+          <div class="t-xs fw-800 uppercase" style="color: #065f46; letter-spacing: 0.5px;">Pago Individual Escrow</div>
+          <div class="t-xs t-muted">Tu remuneración no depende de otros; se libera directo a tu cuenta al finalizar tu entrega.</div>
         </div>
-        <h3 class="t-h3" style="color: #0f172a;">{{ cuadrilla.titulo }}</h3>
-        <p class="t-xs t-muted">Publicado por contratista verificado · Resguardo total en custodia: <strong>${{ cuadrilla.presupuesto_total|floatformat:2 }} USD</strong></p>
-      </div>
-      <div class="text-right">
-        <span class="t-xs fw-700" style="color: #059669; background: #ecfdf5; padding: 6px 12px; border-radius: 20px;">
-          Escrow 100% Fondeficado
-        </span>
       </div>
     </div>
 
-    <h4 class="t-sm fw-700 mb-12 uppercase tracking-wider" style="color: #475569;">Plazas Requeridas para esta Obra:</h4>
-    <div class="space-y-10">
-      {% for plaza in cuadrilla.plazas %}
-      <div class="flex-between p-12" style="background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-        <div class="flex-c gap-12">
-          <span style="font-size: 20px;">
-            {% if plaza.cubierta %}✅{% else %}⚡{% endif %}
-          </span>
-          <div>
-            <div class="fw-700 t-sm" style="color: #1e293b;">{{ plaza.rol }}</div>
-            <div class="t-xs t-muted">
-              Remuneración asignada: <strong class="t-green">${{ plaza.salario|floatformat:2 }} USD</strong> netos al finalizar entrega
-            </div>
+    <div class="card p-20" style="border-left: 4px solid #3b82f6; background: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+      <div class="flex-c gap-10 mb-6">
+        <span style="font-size: 24px;">👷‍♂️</span>
+        <div>
+          <div class="t-xs fw-800 uppercase" style="color: #1e40af; letter-spacing: 0.5px;">Liderazgo Técnico en Campo</div>
+          <div class="t-xs t-muted">Coordinación guiada por el Maestro de Obra o Ingeniero residente asignado al proyecto.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-20" style="border-left: 4px solid #f59e0b; background: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+      <div class="flex-c gap-10 mb-6">
+        <span style="font-size: 24px;">📜</span>
+        <div>
+          <div class="t-xs fw-800 uppercase" style="color: #92400e; letter-spacing: 0.5px;">Horas Validadas en Constancia</div>
+          <div class="t-xs t-muted">Cada jornada suma horas auditadas con check-in QR para tu historial laboral oficial.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Cuadrillas Técnicas de Obra -->
+  <div class="space-y-24 mb-32">
+    {% for cuadrilla in cuadrillas %}
+    <div class="card p-24" style="border: 1px solid #e2e8f0; border-radius: 16px; background: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s;">
+      
+      <!-- Encabezado de la Obra en Cuadrilla -->
+      <div class="flex-between mb-16 pb-16" style="border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px;">
+        <div style="flex: 1; min-width: 280px;">
+          <div class="flex-c gap-8 mb-6 flex-wrap">
+            <span class="est-badge" style="background: #064e3b; color: #ffffff; font-weight: 700; font-size: 11px; padding: 3px 10px; border-radius: 20px;">
+              🔨 CUADRILLA ACTIVA #{{ cuadrilla.id }}
+            </span>
+            <span class="t-xs" style="color: #475569; font-weight: 600;">
+              📍 {{ cuadrilla.ubicacion }}
+            </span>
+            <span class="t-xs t-muted">
+              · ⏱️ {{ cuadrilla.duracion }}
+            </span>
+          </div>
+
+          <h3 class="t-h3" style="color: #0f172a; font-size: 1.25rem; font-weight: 800; margin-bottom: 4px;">
+            {{ cuadrilla.titulo }}
+          </h3>
+          
+          <div class="t-xs" style="color: #64748b;">
+            Empresa Contratista: <strong style="color: #0f172a;">{{ cuadrilla.empresa }}</strong> · 
+            Resguardo Total Fondeficado: <strong class="t-green font-mono">${{ cuadrilla.presupuesto_total|floatformat:2 }} USD</strong>
           </div>
         </div>
 
-        <div>
-          {% if plaza.cubierta %}
-            <span class="est-badge" style="background: #e2e8f0; color: #64748b; font-weight: 600; font-size: 12px; padding: 6px 12px;">
-              ✓ Plaza Cubierta ({{ plaza.asignado }})
+        <div class="text-right" style="min-width: 180px;">
+          <div class="mb-4">
+            <span class="est-badge" style="background: #ecfdf5; color: #065f46; font-weight: 800; font-size: 12px; border: 1px solid #a7f3d0; padding: 6px 12px; border-radius: 20px;">
+              ✓ Escrow 100% Protegido
             </span>
-          {% else %}
-            <form method="POST" action="{% url 'unirse_cuadrilla' plaza.id %}" style="display:inline;">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-primary btn-sm">
-                🤝 Postularme a esta Plaza
-              </button>
-            </form>
-          {% endif %}
+          </div>
+          <div class="t-xxs t-muted">Fondos en resguardo bajo supervisión Chambazo</div>
         </div>
       </div>
-      {% endfor %}
+
+      <!-- Barra de Progreso de Integración de la Cuadrilla -->
+      <div class="mb-20 p-12" style="background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+        <div class="flex-between mb-6">
+          <span class="t-xs fw-700" style="color: #334155;">
+            Estado de Integración del Equipo: 
+            <span style="color: #065f46;">{{ cuadrilla.plazas_cubiertas_count }} de {{ cuadrilla.plazas_total_count }} técnicos confirmados</span>
+          </span>
+          <span class="t-xs fw-800" style="color: #065f46;">{{ cuadrilla.progreso_pct }}%</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 6px; overflow: hidden;">
+          <div style="width: {{ cuadrilla.progreso_pct }}%; height: 100%; background: linear-gradient(90deg, #10b981, #064e3b); border-radius: 6px;"></div>
+        </div>
+      </div>
+
+      <!-- Plazas y Roles Específicos para Postulación -->
+      <h4 class="t-sm fw-800 mb-12 uppercase tracking-wider" style="color: #334155; font-size: 0.78rem;">
+        Plazas Técnicas Disponibles en esta Obra:
+      </h4>
+
+      <div class="space-y-10">
+        {% for plaza in cuadrilla.plazas %}
+        <div class="flex-between p-14" style="background: {% if plaza.postulado %}#f0fdf4{% elif plaza.cubierta %}#f8fafc{% else %}#ffffff{% endif %}; border-radius: 10px; border: 1px solid {% if plaza.postulado %}#86efac{% elif plaza.cubierta %}#e2e8f0{% else %}#cbd5e1{% endif %}; transition: all 0.15s; flex-wrap: wrap; gap: 10px;">
+          
+          <div class="flex-c gap-12" style="flex: 1; min-width: 260px;">
+            <div style="width: 38px; height: 38px; border-radius: 50%; background: {% if plaza.cubierta %}#e2e8f0{% else %}#ecfdf5{% endif %}; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
+              {% if plaza.cubierta %}✓{% else %}⚡{% endif %}
+            </div>
+            <div>
+              <div class="fw-700 t-sm" style="color: #0f172a; font-size: 0.95rem;">
+                {{ plaza.rol }}
+              </div>
+              <div class="t-xs" style="color: #64748b; margin-top: 2px;">
+                Remuneración individual: <strong class="t-green font-mono" style="font-size: 0.9rem;">${{ plaza.salario|floatformat:2 }} USD</strong> netos al completar entrega
+              </div>
+            </div>
+          </div>
+
+          <div>
+            {% if plaza.postulado %}
+              <span class="est-badge" style="background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; padding: 7px 14px; border-radius: 8px; border: 1px solid #86efac; display: inline-flex; align-items: center; gap: 6px;">
+                ✓ Postulación Enviada (Pase listo)
+              </span>
+            {% elif plaza.cubierta %}
+              <span class="est-badge" style="background: #e2e8f0; color: #64748b; font-weight: 600; font-size: 12px; padding: 7px 14px; border-radius: 8px;">
+                ✓ {{ plaza.asignado|default:"Plaza Cubierta" }}
+              </span>
+            {% else %}
+              <form method="POST" action="{% url 'unirse_cuadrilla' plaza.id %}" style="display:inline; margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm" style="background: #064e3b; border-color: #064e3b; font-weight: 700; padding: 8px 16px; border-radius: 8px;">
+                  🤝 Postularme a esta Plaza
+                </button>
+              </form>
+            {% endif %}
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+
     </div>
+    {% empty %}
+    <div class="card p-32 text-center" style="border-radius: 16px;">
+      <div style="font-size: 40px; margin-bottom: 12px;">👷‍♂️</div>
+      <div class="t-h3 mb-4">No hay cuadrillas abiertas en este momento</div>
+      <div class="t-sm t-muted">Las cuadrillas publicadas por contratistas en El Salvador aparecerán aquí en tiempo real.</div>
+    </div>
+    {% endfor %}
   </div>
-  {% empty %}
-  <div class="card p-32 text-center">
-    <div style="font-size: 36px; margin-bottom: 12px;">👷‍♂️</div>
-    <div class="t-h3 mb-4">No hay cuadrillas abiertas en este momento</div>
-    <div class="t-sm t-muted">Las cuadrillas publicadas por contratistas aparecerán aquí en tiempo real.</div>
-  </div>
-  {% endfor %}
+
 </div>
 
 {% include 'core/_sidebar_close.html' %}

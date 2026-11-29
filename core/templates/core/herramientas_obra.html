@@ -5,106 +5,214 @@
 
 <div class="page-hd">
   <div>
-    <h1>Herramientas de Obra y Logística de Materiales</h1>
-    <p>Checklist de ferretería en El Salvador, optimizador de traslados por corredores AMSS y actas de garantía técnica</p>
+    <h1>Herramientas y Logística de Obra</h1>
+    <p>Checklist de materiales adaptable por especialidad, agrupador inteligente de rutas AMSS y actas de garantía técnica</p>
+  </div>
+  <div class="flex-c gap-10">
+    <button onclick="window.print()" class="btn btn-secondary btn-sm">
+      🖨️ Imprimir Lista de Insumos
+    </button>
   </div>
 </div>
 
-<div class="grid-col2 gap-24 mb-24" style="grid-template-columns: 1fr 1fr;">
-  <!-- Checklist de Ferretería & Materiales (EPA, Vidrí, Freund) -->
-  <div class="card p-24">
-    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
+<div style="max-width: 1140px; margin: 0 auto;">
+
+  <!-- ====== MÓDULO 1: CHECKLIST DE MATERIALES DE OBRA ====== -->
+  <div class="card p-24 mb-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.04);">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 10px;">
       <div>
-        <h3 class="t-h3 mb-2">🔨 Lista de Materiales para Obra</h3>
-        <p class="t-xs t-muted">Control de insumos cotizados con aliados ferreteros locales</p>
+        <div class="flex-c gap-8">
+          <span style="font-size: 20px;">🔨</span>
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Lista de Materiales e Insumos para Obra</h3>
+        </div>
+        <p class="t-xs t-muted mt-2">Cotización rápida con descuentos preferenciales en ferreterías aliadas (8% al 12% con Carnet Chambazo)</p>
       </div>
-      <span class="est-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 11px;">
-        EPA · VIDRÍ · FREUND
-      </span>
+
+      <!-- Selector de Especialidad / Trade -->
+      <div class="flex-c gap-6 flex-wrap">
+        <a href="?categoria=electricidad" class="btn btn-sm {% if categoria_actual == 'electricidad' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+          ⚡ Electricidad
+        </a>
+        <a href="?categoria=plomeria" class="btn btn-sm {% if categoria_actual == 'plomeria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+          🚰 Fontanería
+        </a>
+        <a href="?categoria=albanileria" class="btn btn-sm {% if categoria_actual == 'albanileria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+          🧱 Albañilería
+        </a>
+        <a href="?categoria=pintura" class="btn btn-sm {% if categoria_actual == 'pintura' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+          🎨 Pintura
+        </a>
+      </div>
     </div>
 
-    <div class="space-y-12 mb-20">
+    <!-- Lista Interactiva de Materiales -->
+    <div class="space-y-10 mb-16" id="listaMaterialesContainer">
       {% for m in materiales %}
-      <div class="p-12 flex-between" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <div class="flex-c gap-10">
-          <input type="checkbox" id="mat_{{ m.id }}" {% if m.comprado %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #059669;" onchange="this.parentElement.nextElementSibling.classList.toggle('line-through')">
+      <div class="flex-between p-14 material-row" style="background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; transition: background 0.15s;">
+        <label class="flex-c gap-12" style="cursor: pointer; margin: 0; flex: 1;">
+          <input type="checkbox" onchange="toggleItemCheck(this)" {% if m.check %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #064e3b; cursor: pointer;">
           <div>
-            <label for="mat_{{ m.id }}" class="fw-700 t-sm {% if m.comprado %}line-through t-muted{% endif %}">
+            <div class="fw-700 t-sm item-titulo" style="color: #0f172a; {% if m.check %}text-decoration: line-through; color: #64748b;{% endif %}">
               {{ m.nombre }}
-            </label>
-            <div class="t-xs t-muted">Cantidad sugerida: {{ m.cant }}</div>
+            </div>
+            <div class="t-xs t-muted">
+              Cantidad sugerida: <strong style="color: #334155;">{{ m.cant }}</strong> · Proveedor: <span class="fw-600" style="color: #065f46;">{{ m.tienda }}</span>
+            </div>
           </div>
+        </label>
+        
+        <div>
+          <span class="est-badge badge-estado" style="background: {% if m.check %}#ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% else %}#fef3c7; color: #92400e; border: 1px solid #fde68a;{% endif %} font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 12px;">
+            {% if m.check %}✓ Listo en obra{% else %}Pendiente compra{% endif %}
+          </span>
         </div>
-        <span class="t-xs fw-600 {% if m.comprado %}t-green{% else %}t-orange{% endif %}">
-          {% if m.comprado %}✓ Listo en obra{% else %}Pendiente compra{% endif %}
-        </span>
       </div>
       {% endfor %}
     </div>
 
-    <div class="p-12" style="background: #ecfdf5; border-radius: 8px; border: 1px dashed #a7f3d0;">
-      <div class="flex-c gap-8">
-        <span style="font-size: 20px;">💡</span>
-        <span class="t-xs" style="color: #065f46;">
-          Presenta tu código de trabajador verificado en cajas de ferreterías aliadas para aplicar a descuentos preferenciales del 8% al 12%.
-        </span>
-      </div>
+    <div class="p-12" style="background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; font-size: 12px; color: #166534;">
+      💡 <strong>Descuento Comercial:</strong> Presenta tu <a href="{% url 'pase_qr_caseta' %}" style="color: #064e3b; font-weight: 700; text-decoration: underline;">Carnet QR de Técnico Verificado</a> en cajas de Freund, Vidrí o EPA para aplicar al descuento de gremio técnico.
     </div>
   </div>
 
-  <!-- Agrupador de Rutas y Corredores AMSS -->
-  <div class="card p-24">
-    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
+  <!-- ====== MÓDULO 2: AGRUPADOR DE RUTAS AMSS ====== -->
+  <div class="card p-24 mb-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.04);">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 8px;">
       <div>
-        <h3 class="t-h3 mb-2">🗺️ Agrupador de Rutas AMSS</h3>
-        <p class="t-xs t-muted">Reduce costos de combustible agrupando obras en el mismo sector geográfico</p>
+        <div class="flex-c gap-8">
+          <span style="font-size: 20px;">🗺️</span>
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Agrupador Inteligente de Rutas AMSS</h3>
+        </div>
+        <p class="t-xs t-muted mt-2">Reduce costos de combustible y tiempos de traslado agrupando trabajos en el mismo sector geográfico</p>
       </div>
-      <span class="est-badge" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px;">
-        AHORRO LOGÍSTICO
+      <span class="est-badge" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; padding: 5px 12px; border-radius: 20px;">
+        ⚡ AHORRO LOGÍSTICO ESTIMADO
       </span>
     </div>
 
-    <div class="space-y-12 mb-20">
-      <div class="p-14" style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 8px;">
-        <div class="flex-between mb-4">
-          <span class="fw-700 t-sm t-green">📍 Corredor Poniente (Tu sector prioritario)</span>
-          <span class="est-badge" style="background:#10b981; color:white; font-size:10px;">Activo hoy</span>
+    <div class="space-y-12">
+      {% for corr in corredores %}
+      <div class="p-16" style="border-radius: 12px; border: 2px solid {% if corr.activo %}#10b981; background: #f0fdf4;{% else %}#e2e8f0; background: #ffffff;{% endif %} transition: all 0.2s;">
+        <div class="flex-between mb-6 flex-wrap gap-8">
+          <div class="flex-c gap-8">
+            <span style="font-size: 18px;">📍</span>
+            <span class="fw-800 t-sm" style="color: #0f172a;">{{ corr.nombre }}</span>
+          </div>
+          <div>
+            {% if corr.activo %}
+              <span class="est-badge" style="background: #10b981; color: white; font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 20px;">
+                ● Tu sector prioritario hoy
+              </span>
+            {% else %}
+              <span class="est-badge" style="background: #f1f5f9; color: #64748b; font-weight: 600; font-size: 11px; padding: 4px 10px; border-radius: 20px;">
+                Ruta secundaria
+              </span>
+            {% endif %}
+          </div>
         </div>
-        <div class="t-xs t-muted mb-6">Santa Tecla · Antiguo Cuscatlán · San Benito · Merliot</div>
-        <div class="t-xs fw-600" style="color: #047857;">Distancia promedio entre obras: 3.2 km (Ahorro estimado: 35 min de tráfico)</div>
-      </div>
 
-      <div class="p-14" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <div class="flex-between mb-4">
-          <span class="fw-700 t-sm" style="color: #334155;">📍 Corredor Centro</span>
-          <span class="t-xs t-muted">2 obras sugeridas</span>
+        <div class="t-xs" style="color: #475569; margin-bottom: 6px;">
+          Distancia promedio entre proyectos: <strong>{{ corr.distancia_promedio }}</strong> · 
+          Ahorro estimado en tráfico: <strong class="t-green">{{ corr.tiempo_ahorro }}</strong>
         </div>
-        <div class="t-xs t-muted">San Salvador Centro · Colonia Flor Blanca · Autopista Sur</div>
-      </div>
 
-      <div class="p-14" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <div class="flex-between mb-4">
-          <span class="fw-700 t-sm" style="color: #334155;">📍 Corredor Norte / Oriente</span>
-          <span class="t-xs t-muted">1 obra sugerida</span>
+        <div class="t-xxs t-muted">
+          Puntos de suministro recomendados: {{ corr.ferreterias }}
         </div>
-        <div class="t-xs t-muted">Soyapango · Ilopango · Carretera de Oro</div>
       </div>
-    </div>
-
-    <!-- Acta de Garantía Técnica -->
-    <div class="p-16" style="border: 1px solid #e2e8f0; border-radius: 8px; background: white;">
-      <h4 class="t-sm fw-700 mb-8 uppercase" style="color: #0f172a;">📜 Certificado de Garantía Técnica Post-Obra</h4>
-      <p class="t-xs t-muted mb-12">
-        Emitir garantía respalda tu profesionalismo y acelera la liberación del 100% del pago en resguardo.
-      </p>
-      <div class="flex-c gap-8">
-        <button class="btn btn-sm btn-outline" style="border-color: #cbd5e1;">7 Días</button>
-        <button class="btn btn-sm btn-primary">15 Días (Recomendada)</button>
-        <button class="btn btn-sm btn-outline" style="border-color: #cbd5e1;">30 Días</button>
-      </div>
+      {% endfor %}
     </div>
   </div>
+
+  <!-- ====== MÓDULO 3: CERTIFICADO DE GARANTÍA TÉCNICA POST-OBRA ====== -->
+  <div class="card p-24 mb-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.04);">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 8px;">
+      <div>
+        <div class="flex-c gap-8">
+          <span style="font-size: 20px;">📜</span>
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Acta y Certificado de Garantía Técnica Post-Obra</h3>
+        </div>
+        <p class="t-xs t-muted mt-2">Emitir garantía formal acelera la liberación del 100% de fondos en resguardo Escrow</p>
+      </div>
+    </div>
+
+    <!-- Selector de Días de Garantía -->
+    <div class="mb-20">
+      <label class="lbl mb-8" style="font-weight: 700; color: #334155;">Selecciona el plazo de cobertura a otorgar al contratista:</label>
+      <div class="flex-c gap-10 flex-wrap">
+        <button type="button" class="btn btn-sm btn-garantia btn-secondary" onclick="seleccionarGarantia(7, this)">
+          7 Días (Ajustes rápidos)
+        </button>
+        <button type="button" class="btn btn-sm btn-garantia btn-primary" style="background:#064e3b; border-color:#064e3b;" onclick="seleccionarGarantia(15, this)">
+          15 Días (Recomendada Chambazo)
+        </button>
+        <button type="button" class="btn btn-sm btn-garantia btn-secondary" onclick="seleccionarGarantia(30, this)">
+          30 Días (Instalaciones Mayores)
+        </button>
+      </div>
+    </div>
+
+    <!-- Vista Previa del Acta Digital -->
+    <div class="p-20" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;">
+      <div class="flex-between mb-12 pb-8" style="border-bottom: 1px dashed #cbd5e1;">
+        <div>
+          <span class="fw-800 t-sm uppercase" style="color: #065f46;">Acta Digital de Garantía de Instalación</span>
+          <div class="t-xxs t-muted">Conforme a Ley de Protección al Consumidor de El Salvador</div>
+        </div>
+        <span class="est-badge" style="background: #ecfdf5; color: #065f46; font-size: 11px; font-weight: 700; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 12px;">
+          ✓ Válida con Firma Electrónica
+        </span>
+      </div>
+
+      <div class="t-xs" style="color: #334155; line-height: 1.6;">
+        El técnico <strong>{{ user.get_full_name|default:user.username }}</strong> (DUI: {{ profile.dui|default:"05124982-1" }}) certifica que la entrega de obra se efectuó bajo estándares de calidad y otorga una cobertura de <strong id="lblDiasGarantia" style="color: #065f46;">15 días calendario</strong> contra fallas de mano de obra en el proyecto asignado.
+      </div>
+
+      <div class="text-right mt-16">
+        <button type="button" onclick="alert('✅ Acta de garantía generada y lista para adjuntar en tu chat de obra.')" class="btn btn-primary btn-sm" style="background: #064e3b; border-color: #064e3b; font-weight: 700;">
+          📋 Generar Acta Digital Firmada
+        </button>
+      </div>
+    </div>
+
+  </div>
+
 </div>
 
 {% include 'core/_sidebar_close.html' %}
+
+<script>
+  function toggleItemCheck(cb) {
+    const row = cb.closest('.material-row');
+    const title = row.querySelector('.item-titulo');
+    const badge = row.querySelector('.badge-estado');
+    if (cb.checked) {
+      title.style.textDecoration = 'line-through';
+      title.style.color = '#64748b';
+      badge.style.background = '#ecfdf5';
+      badge.style.color = '#065f46';
+      badge.style.border = '1px solid #a7f3d0';
+      badge.innerText = '✓ Listo en obra';
+    } else {
+      title.style.textDecoration = 'none';
+      title.style.color = '#0f172a';
+      badge.style.background = '#fef3c7';
+      badge.style.color = '#92400e';
+      badge.style.border = '1px solid #fde68a';
+      badge.innerText = 'Pendiente compra';
+    }
+  }
+
+  function seleccionarGarantia(dias, btn) {
+    document.querySelectorAll('.btn-garantia').forEach(b => {
+      b.className = 'btn btn-sm btn-garantia btn-secondary';
+      b.style.background = '';
+      b.style.borderColor = '';
+    });
+    btn.className = 'btn btn-sm btn-garantia btn-primary';
+    btn.style.background = '#064e3b';
+    btn.style.borderColor = '#064e3b';
+    document.getElementById('lblDiasGarantia').innerText = `${dias} días calendario`;
+  }
+</script>
 {% endblock %}

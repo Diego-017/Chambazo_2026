@@ -91,7 +91,7 @@
     pointer-events: none;
   }
 
-  /* Pestañas de Filtro (Todos / No leídos / Fijados) */
+  /* Pestañas de Filtro (Todos / No leídos) */
   .wa-filter-tabs {
     display: flex;
     gap: 8px;
@@ -228,11 +228,6 @@
     padding: 0 4px;
   }
 
-  .wa-pin-icon {
-    font-size: 0.8rem;
-    color: #94a3b8;
-  }
-
   /* PANEL PRINCIPAL DEL CHAT */
   .wa-main-panel {
     flex: 1;
@@ -245,7 +240,6 @@
     min-width: 0;
   }
 
-  /* Header del Chat Activo */
   .wa-chat-header {
     background: #ffffff;
     padding: 10px 18px;
@@ -329,11 +323,10 @@
     background: #ecfdf5;
   }
 
-  /* Barra de Contexto de la Obra */
   .wa-work-bar {
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
-    padding: 7px 18px;
+    padding: 8px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -370,7 +363,7 @@
     color: #ffffff;
   }
 
-  /* ÁREA DE MENSAJES (STREAM) */
+  /* ÁREA DE MENSAJES */
   .wa-msgs-container {
     flex: 1;
     overflow-y: auto;
@@ -420,83 +413,6 @@
     font-weight: 700;
   }
 
-  /* TARJETA DE EVIDENCIA FOTOGRÁFICA DE OBRA */
-  .wa-evidence-card {
-    background: #042f2e;
-    border-radius: 8px;
-    overflow: hidden;
-    margin-bottom: 6px;
-    color: #ffffff;
-  }
-
-  .wa-evidence-header {
-    background: #064e3b;
-    padding: 8px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.78rem;
-    font-weight: 600;
-  }
-
-  .wa-evidence-badge {
-    background: #10b981;
-    color: #022c22;
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 2px 8px;
-    border-radius: 12px;
-    text-transform: uppercase;
-  }
-
-  .wa-evidence-body {
-    padding: 10px 12px;
-    background: #0f3d38;
-    font-size: 0.75rem;
-    font-family: monospace;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  /* BURBUJA DE AUDIO VOICE NOTE */
-  .wa-audio-bubble {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 200px;
-  }
-
-  .wa-play-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: #064e3b;
-    color: #ffffff;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-  }
-
-  .wa-waveform {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 24px;
-  }
-
-  .wa-wave-bar {
-    width: 3px;
-    background: #10b981;
-    border-radius: 2px;
-  }
-
-  /* BARRA DE CHIPS DE RESPUESTA RÁPIDA */
   .wa-quick-chips {
     background: #ffffff;
     border-top: 1px solid #e2e8f0;
@@ -528,7 +444,6 @@
     color: #065f46;
   }
 
-  /* MENÚ POPUP DE ADJUNTOS */
   .wa-attach-menu {
     position: absolute;
     bottom: 64px;
@@ -566,15 +481,16 @@
     color: #064e3b;
   }
 
-  /* BARRA DE ENTRADA DE TEXTO (BOTTOM BAR) */
+  /* BARRA INFERIOR DE MENSAJE */
   .wa-input-bar {
     background: #f0f2f5;
     padding: 8px 14px;
     border-top: 1px solid #e2e8f0;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     z-index: 6;
+    position: relative;
   }
 
   .wa-icon-btn {
@@ -583,7 +499,7 @@
     font-size: 1.25rem;
     color: #64748b;
     cursor: pointer;
-    padding: 4px;
+    padding: 6px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -594,6 +510,16 @@
   .wa-icon-btn:hover {
     color: #0f172a;
     background: #e2e8f0;
+  }
+
+  .wa-icon-btn.recording {
+    color: #ef4444;
+    animation: pulse 1s infinite alternate;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.2); }
   }
 
   .wa-text-input {
@@ -633,24 +559,13 @@
     transform: scale(1.05);
   }
 
-  /* MODAL LIGHTBOX */
-  .wa-lightbox {
+  .audio-record-status {
     display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.85);
-    z-index: 9999;
     align-items: center;
-    justify-content: center;
-  }
-  .wa-lightbox.open {
-    display: flex;
-  }
-  .wa-lightbox-img {
-    max-width: 90vw;
-    max-height: 85vh;
-    border-radius: 8px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    gap: 8px;
+    color: #ef4444;
+    font-size: 0.82rem;
+    font-weight: 700;
   }
 </style>
 {% endblock %}
@@ -658,15 +573,14 @@
 {% block body %}
 {% include 'core/_sidebar_trabajador.html' %}
 
-<!-- CABECERA SUPERIOR DE SECCIÓN -->
 <div class="page-hd">
   <div>
     <h1 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 2px;">Mensajes y Chat</h1>
-    <p style="font-size: 0.84rem; color: #64748b;">{{ user.get_full_name|default:user.username }} · Panel de mensajería cifrada y acuerdos laborales en El Salvador</p>
+    <p style="font-size: 0.84rem; color: #64748b;">{{ user.get_full_name|default:user.username }} · Comunicación cifrada y confirmación de acuerdos de obra</p>
   </div>
   <div class="flex-c gap-10">
     <a href="{% url 'home_trabajador' %}" class="btn btn-secondary btn-sm">
-      🔍 Explorar Obras y Vacantes
+      🔍 Buscar Obras
     </a>
     <a href="{% url 'pase_qr_caseta' %}" class="btn btn-primary btn-sm" style="background:#064e3b; border-color:#064e3b;">
       🎟️ Mi Pase QR Caseta
@@ -674,358 +588,242 @@
   </div>
 </div>
 
-<!-- CONTENEDOR SHELL TIPO WHATSAPP -->
 <div class="wa-shell mb-24">
   
-  <!-- ====== BARRA LATERAL DE CHATS ====== -->
+  <!-- ====== BARRA LATERAL: SOLO CONVERSACIONES REALES ====== -->
   <div class="wa-sidebar" id="sidebarChats">
     <div class="wa-sidebar-header">
       <div class="wa-sidebar-title">
         <span>Chats</span>
-        <span class="t-xs t-muted font-normal">({% if conversaciones %}{{ conversaciones|length }}{% else %}3{% endif %})</span>
+        <span class="t-xs t-muted font-normal">({{ conversaciones|length }})</span>
       </div>
       <div class="wa-cifrado-badge">
         <i class="bi bi-shield-lock-fill"></i> Cifrado Chambazo
       </div>
     </div>
 
-    <!-- Barra de Búsqueda -->
+    <!-- Buscador de Chats -->
     <div class="wa-search-wrap">
       <i class="bi bi-search wa-search-icon"></i>
-      <input type="text" id="filtroContactos" onkeyup="filtrarConversaciones()" class="wa-search-input" placeholder="Buscar contacto, obra o zona...">
+      <input type="text" id="filtroContactos" onkeyup="filtrarConversaciones()" class="wa-search-input" placeholder="Buscar contacto o chamba...">
     </div>
 
     <!-- Pestañas de Filtro -->
     <div class="wa-filter-tabs">
       <button class="wa-tab-btn active" id="tabTodos" onclick="filtrarTab('todos')">Todos</button>
       <button class="wa-tab-btn" id="tabNoLeidos" onclick="filtrarTab('no_leidos')">No leídos</button>
-      <button class="wa-tab-btn" id="tabFijados" onclick="filtrarTab('fijados')">Fijados</button>
     </div>
 
-    <!-- Lista de Chats -->
+    <!-- Lista de Conversaciones Reales -->
     <div class="wa-chat-list" id="listaConversaciones">
-      
-      {% if conversaciones %}
-        {% for c in conversaciones %}
-        <a href="{% url 'mensajes_chat' c.sol.pk %}" class="wa-chat-item {% if sol_activa.pk == c.sol.pk %}active{% endif %}" data-contact="{{ c.otro.get_full_name|default:c.otro.username|lower }} {{ c.sol.trabajo.titulo|lower }}" data-status="{% if c.no_leidos > 0 %}no_leidos{% else %}todos{% endif %}">
-          <div class="wa-avatar" style="background: #0d534d;">
-            {% if c.otro.profile.foto %}
-              <img src="{{ c.otro.profile.foto.url }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
-            {% else %}
-              {{ c.otro.first_name|default:c.otro.username|slice:":2"|upper }}
-            {% endif %}
-          </div>
-          <div class="wa-chat-info">
-            <div class="wa-chat-row1">
-              <span class="wa-chat-name">{{ c.otro.get_full_name|default:c.otro.username }}</span>
-              <span class="wa-chat-time">{{ c.ultimo_fecha|date:"H:i" }}</span>
-            </div>
-            <div class="wa-chat-work">{{ c.sol.trabajo.titulo|truncatechars:38 }}</div>
-            <div class="wa-chat-row2">
-              <span class="wa-chat-snippet">{{ c.ultimo_msg|truncatechars:32 }}</span>
-              {% if c.no_leidos > 0 %}
-                <span class="wa-unread-pill">{{ c.no_leidos }}</span>
-              {% endif %}
-            </div>
-          </div>
-        </a>
-        {% endfor %}
-      {% endif %}
-
-      <!-- Conversaciones de Demostración del Mockup (siempre disponibles y alineadas con la imagen) -->
-      <div class="wa-chat-item active" data-contact="diego morales plomero certificado instalacion tuberias bomba" data-status="fijados todos">
-        <div class="wa-avatar" style="background: #064e3b;">DM</div>
-        <div class="wa-chat-info">
-          <div class="wa-chat-row1">
-            <span class="wa-chat-name">Diego Morales (Plomero Certificado)</span>
-            <span class="wa-chat-time">08:21</span>
-          </div>
-          <div class="wa-chat-work">Instalación de tuberías y bomba hidroneumática</div>
-          <div class="wa-chat-row2">
-            <span class="wa-chat-snippet"><span class="wa-check-blue">✓✓</span> Aprobamos el avance</span>
-            <span class="wa-pin-icon"><i class="bi bi-pin-angle-fill"></i></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="wa-chat-item" data-contact="marvin alexander orellana tablero electrico" data-status="no_leidos todos">
-        <div class="wa-avatar" style="background: #334155;">MO</div>
-        <div class="wa-chat-info">
-          <div class="wa-chat-row1">
-            <span class="wa-chat-name">Marvin Alexander Orellana</span>
-            <span class="wa-chat-time">17:45</span>
-          </div>
-          <div class="wa-chat-work">Cambio de tablero eléctrico 220V (12 circuitos)</div>
-          <div class="wa-chat-row2">
-            <span class="wa-chat-snippet">Ya llevo multímetro calibrado y etiqueta...</span>
-            <span class="wa-unread-pill">2</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="wa-chat-item" data-contact="cuadrilla los reyes tecnicos impermeabilizacion fachada" data-status="todos">
-        <div class="wa-avatar" style="background: #52525b;">CR</div>
-        <div class="wa-chat-info">
-          <div class="wa-chat-row1">
-            <span class="wa-chat-name">Cuadrilla Los Reyes (3 técnicos)</span>
-            <span class="wa-chat-time">Ayer</span>
-          </div>
-          <div class="wa-chat-work">Impermeabilización y pintura de fachada 110m²</div>
-          <div class="wa-chat-row2">
-            <span class="wa-chat-snippet">Acta de garantía de 15 días firmada y pago li...</span>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ====== PANEL PRINCIPAL DE CONVERSACIÓN ====== -->
-  <div class="wa-main-panel">
-    
-    <!-- Header del Chat Activo -->
-    <div class="wa-chat-header">
-      <div class="wa-chat-header-user">
-        <div class="wa-avatar" style="background: #064e3b; width: 40px; height: 40px;">
-          {% if otro_user %}
-            {{ otro_user.first_name|default:otro_user.username|slice:":2"|upper }}
+      {% for c in conversaciones %}
+      <a href="{% url 'mensajes_chat' c.sol.pk %}" class="wa-chat-item {% if sol_activa.pk == c.sol.pk %}active{% endif %}" data-contact="{{ c.otro.get_full_name|default:c.otro.username|lower }} {{ c.sol.trabajo.titulo|lower }}" data-status="{% if c.no_leidos > 0 %}no_leidos{% else %}todos{% endif %}">
+        <div class="wa-avatar" style="background: #064e3b;">
+          {% if c.otro.profile.foto %}
+            <img src="{{ c.otro.profile.foto.url }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
           {% else %}
-            DM
+            {{ c.otro.first_name|default:c.otro.username|slice:":2"|upper }}
           {% endif %}
         </div>
-        <div>
-          <div class="wa-header-name">
-            {% if otro_user %}
-              {{ otro_user.get_full_name|default:otro_user.username }}
-            {% else %}
-              Diego Morales (Plomero Certificado)
-            {% endif %}
-            <span class="wa-badge-verif" title="Perfil y DUI Verificado"><i class="bi bi-patch-check-fill"></i></span>
+        <div class="wa-chat-info">
+          <div class="wa-chat-row1">
+            <span class="wa-chat-name">{{ c.otro.get_full_name|default:c.otro.username }}</span>
+            <span class="wa-chat-time">{{ c.ultimo_fecha|date:"H:i" }}</span>
           </div>
-          <div class="wa-header-status">
-            <span class="wa-dot-online"></span> En línea · DUI Verificado · 4.9 ★
-          </div>
-        </div>
-      </div>
-
-      <div class="wa-header-actions">
-        <button class="wa-icon-btn" onclick="buscarEnChat()" title="Buscar en mensajes">
-          <i class="bi bi-search"></i>
-        </button>
-        <a href="{% url 'home_trabajador' %}" class="wa-btn-pill wa-btn-outline-gray">
-          Vacante
-        </a>
-        <a href="{% url 'ganancias' %}" class="wa-btn-pill wa-btn-outline-green">
-          Contrato y Escrow
-        </a>
-      </div>
-    </div>
-
-    <!-- Barra de Contexto de Obra en Curso -->
-    <div class="wa-work-bar">
-      <div class="wa-work-tag">
-        <i class="bi bi-briefcase-fill" style="color: #10b981;"></i>
-        {% if sol_activa %}
-          <strong>{{ sol_activa.trabajo.titulo }}</strong> · <span class="t-green fw-700">${{ sol_activa.trabajo.presupuesto }} USD</span> · <span class="badge badge-sm badge-success">{{ sol_activa.get_estado_display }}</span>
-        {% else %}
-          <strong>Instalación de tuberías y bomba hidroneumática</strong> · <span class="t-green fw-700">$580.00 USD</span> · En curso
-        {% endif %}
-      </div>
-      <div>
-        <a href="{% url 'pase_qr_caseta' %}" class="wa-btn-qr-action">
-          <i class="bi bi-qr-code"></i> Enviar Pase QR
-        </a>
-      </div>
-    </div>
-
-    <!-- Stream de Mensajes con Estilo WhatsApp Exacto -->
-    <div class="wa-msgs-container" id="chatMsgs">
-      
-      <!-- Mensaje 1 Recibido: Indicaciones de Caseta -->
-      <div class="wa-bubble wa-bubble-received">
-        <div class="fw-700 mb-2" style="color: #064e3b; font-size: 0.76rem;">Caseta Norte - Mostrar Pase QR al vigilante</div>
-        <div>Aquí es el acceso principal para carga y descarga de materiales pesados.</div>
-        <div class="wa-bubble-meta">
-          <span>10:05</span>
-          <span class="wa-check-blue">✓✓</span>
-        </div>
-      </div>
-
-      <!-- Mensaje 2 Recibido: Tarjeta de Evidencia Fotográfica de Obra -->
-      <div class="wa-bubble wa-bubble-received" style="max-width: 82%;">
-        <div class="wa-evidence-card">
-          <div class="wa-evidence-header">
-            <span>📷 Evidencia fotográfica de obra</span>
-            <span class="wa-evidence-badge">✓ Verificada</span>
-          </div>
-          <div class="wa-evidence-body">
-            <i class="bi bi-file-earmark-image" style="font-size: 1.1rem; color: #34d399;"></i>
-            <span>Evidencia_Avance_Cisterna.jpg</span>
-          </div>
-        </div>
-        <div style="font-size: 0.82rem; color: #1e293b;">
-          Avance 1/2: Cheque de pie instalado y línea presurizada sin fugas.
-        </div>
-        <div class="wa-bubble-meta">
-          <span>16:40</span>
-        </div>
-      </div>
-
-      <!-- Mensaje 3 Enviado: Confirmación de Inspección -->
-      <div class="wa-bubble wa-bubble-sent">
-        <div>Excelente trabajo, ya revisamos las fotos. Confírmame cuando quedes listo para el cierre.</div>
-        <div class="wa-bubble-meta">
-          <span>18:22</span>
-          <span class="wa-check-blue">✓✓</span>
-        </div>
-      </div>
-
-      <!-- Mensaje 4 Enviado: Nota de Voz Estilo WhatsApp -->
-      <div class="wa-bubble wa-bubble-sent">
-        <div class="wa-audio-bubble">
-          <button class="wa-play-btn" onclick="toggleDemoAudio(this)">
-            <i class="bi bi-play-fill"></i>
-          </button>
-          <div class="wa-waveform">
-            <span class="wa-wave-bar" style="height: 10px;"></span>
-            <span class="wa-wave-bar" style="height: 18px;"></span>
-            <span class="wa-wave-bar" style="height: 12px;"></span>
-            <span class="wa-wave-bar" style="height: 22px;"></span>
-            <span class="wa-wave-bar" style="height: 15px;"></span>
-            <span class="wa-wave-bar" style="height: 8px;"></span>
-            <span class="wa-wave-bar" style="height: 16px;"></span>
-            <span class="wa-wave-bar" style="height: 20px;"></span>
-            <span class="wa-wave-bar" style="height: 11px;"></span>
-          </div>
-          <span style="font-size: 0.72rem; color: #475569; font-weight: 600;">0:09</span>
-        </div>
-        <div class="wa-bubble-meta">
-          <span>08:21</span>
-          <span class="wa-check-blue">✓✓</span>
-        </div>
-      </div>
-
-      <!-- Mensaje 5 Enviado: Aprobación -->
-      <div class="wa-bubble wa-bubble-sent">
-        <div>Aprobamos el avance</div>
-        <div class="wa-bubble-meta">
-          <span>08:21</span>
-          <span class="wa-check-blue">✓✓</span>
-        </div>
-      </div>
-
-      <!-- Mensajes Dinámicos Guardados en la Base de Datos -->
-      {% for msg in mensajes_list %}
-      <div class="wa-bubble {% if msg.autor == request.user %}wa-bubble-sent{% else %}wa-bubble-received{% endif %}">
-        {% if msg.adjunto %}
-          <div class="mb-4">
-            {% if '.jpg' in msg.adjunto.url or '.png' in msg.adjunto.url or '.jpeg' in msg.adjunto.url %}
-              <img src="{{ msg.adjunto.url }}" alt="Adjunto" style="max-width: 100%; border-radius: 8px; cursor: pointer;" onclick="abrirLightbox('{{ msg.adjunto.url }}')">
-            {% else %}
-              <a href="{{ msg.adjunto.url }}" target="_blank" style="display:flex; align-items:center; gap:6px; color:#065f46; font-weight:600; text-decoration:none;">
-                <i class="bi bi-file-earmark-arrow-down-fill"></i> Descargar archivo
-              </a>
+          <div class="wa-chat-work">{{ c.sol.trabajo.titulo|truncatechars:38 }}</div>
+          <div class="wa-chat-row2">
+            <span class="wa-chat-snippet">{{ c.ultimo_msg|truncatechars:34 }}</span>
+            {% if c.no_leidos > 0 %}
+              <span class="wa-unread-pill">{{ c.no_leidos }}</span>
             {% endif %}
           </div>
-        {% endif %}
-
-        {% if msg.audio %}
-          <div class="wa-audio-bubble mb-4">
-            <audio controls src="{{ msg.audio.url }}" style="height: 32px; max-width: 240px;"></audio>
-          </div>
-        {% endif %}
-
-        {% if msg.texto %}
-          <div>{{ msg.texto }}</div>
-        {% endif %}
-
-        {% if msg.lat and msg.lng %}
-          <div class="mt-4 p-8" style="background: rgba(0,0,0,0.04); border-radius: 6px; font-size: 0.78rem;">
-            📍 <strong>{{ msg.ubicacion_nombre|default:"Ubicación compartida" }}</strong><br>
-            <a href="https://maps.google.com/?q={{ msg.lat }},{{ msg.lng }}" target="_blank" style="color: #0284c7; font-weight: 600;">Abrir en Google Maps</a>
-          </div>
-        {% endif %}
-
-        <div class="wa-bubble-meta">
-          <span>{{ msg.creado|date:"H:i" }}</span>
-          {% if msg.autor == request.user %}
-            <span class="wa-check-blue">{{ msg.check_icon.symbol }}</span>
-          {% endif %}
+        </div>
+      </a>
+      {% empty %}
+      <div class="p-24 text-center">
+        <div style="font-size: 32px; margin-bottom: 8px;">💬</div>
+        <div class="fw-700 t-sm" style="color: #334155;">Sin conversaciones activas</div>
+        <div class="t-xs t-muted mt-4" style="line-height: 1.4;">
+          Cuando te postules a una obra o un contratista te contacte, tu chat directo aparecerá aquí.
+        </div>
+        <div class="mt-16">
+          <a href="{% url 'home_trabajador' %}" class="btn btn-primary btn-sm" style="background:#064e3b; border-color:#064e3b;">
+            Explorar Obras Disponibles
+          </a>
         </div>
       </div>
       {% endfor %}
-
     </div>
-
-    <!-- Barra de Chips de Respuesta Rápida -->
-    <div class="wa-quick-chips">
-      <span class="wa-chip" onclick="insertarChip('Pasé la inspección')">⚡ Pasé la inspección</span>
-      <span class="wa-chip" onclick="insertarChip('Gracias')">⚡ Gracias</span>
-      <span class="wa-chip" onclick="insertarChip('Aprobamos el avance')">⚡ Aprobamos el avance</span>
-      <span class="wa-chip" onclick="insertarChip('Ya voy en camino con herramienta')">⚡ Ya voy en camino con herramienta</span>
-      <span class="wa-chip" onclick="insertarChip('Listo el chequeo en caseta')">⚡ Listo el chequeo en caseta</span>
-    </div>
-
-    <!-- Menú Desplegable de Adjuntos -->
-    <div class="wa-attach-menu" id="attachMenu">
-      <div class="wa-attach-item" onclick="triggerFileInput('foto')">
-        <i class="bi bi-camera-fill" style="color: #10b981;"></i> Foto de avance en obra
-      </div>
-      <div class="wa-attach-item" onclick="triggerFileInput('doc')">
-        <i class="bi bi-file-earmark-pdf-fill" style="color: #0284c7;"></i> Cotización o Acta PDF
-      </div>
-      <div class="wa-attach-item" onclick="compartirUbicacionActual()">
-        <i class="bi bi-geo-alt-fill" style="color: #ef4444;"></i> Ubicación exacta en mapa
-      </div>
-      <a href="{% url 'pase_qr_caseta' %}" class="wa-attach-item">
-        <i class="bi bi-qr-code-scan" style="color: #064e3b;"></i> Pase QR de caseta
-      </a>
-    </div>
-
-    <!-- Formulario / Barra de Entrada de Mensaje -->
-    <form method="POST" enctype="multipart/form-data" id="chatForm" class="wa-input-bar">
-      {% csrf_token %}
-      <input type="file" name="adjunto" id="fileInput" style="display:none;" onchange="handleFileSelected(this)">
-      <input type="file" name="audio" id="audioInput" style="display:none;">
-      <input type="hidden" name="lat" id="latInputChat">
-      <input type="hidden" name="lng" id="lngInputChat">
-      <input type="hidden" name="ubicacion_nombre" id="ubicacionNombreInputChat">
-
-      <!-- Botón de Emojis -->
-      <button type="button" class="wa-icon-btn" onclick="toggleEmojiPicker()" title="Insertar emoji">
-        😊
-      </button>
-
-      <!-- Botón de Adjuntos (Clip) -->
-      <button type="button" class="wa-icon-btn" onclick="toggleAttachMenu()" title="Adjuntar archivo o evidencia">
-        <i class="bi bi-paperclip"></i>
-      </button>
-
-      <!-- Campo de Texto -->
-      <input type="text" name="texto" id="chatTextInput" class="wa-text-input" placeholder="Escribe un mensaje..." autocomplete="off">
-
-      <!-- Botón de Envío / Micrófono -->
-      <button type="submit" class="wa-send-btn" id="btnSendOrMic" title="Enviar mensaje">
-        <i class="bi bi-send-fill" id="sendIcon"></i>
-      </button>
-    </form>
-
   </div>
-</div>
 
-<!-- Modal Lightbox para visualización de fotos -->
-<div id="imageLightbox" class="wa-lightbox" onclick="cerrarLightbox()">
-  <img id="lightboxImg" class="wa-lightbox-img" src="" alt="Vista previa">
+  <!-- ====== PANEL PRINCIPAL: CONVERSACIÓN ACTIVA ====== -->
+  <div class="wa-main-panel">
+    {% if sol_activa and otro_user %}
+      <!-- Header del Chat Activo -->
+      <div class="wa-chat-header">
+        <div class="wa-chat-header-user">
+          <div class="wa-avatar" style="background: #064e3b; width: 40px; height: 40px;">
+            {% if otro_user.profile.foto %}
+              <img src="{{ otro_user.profile.foto.url }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+            {% else %}
+              {{ otro_user.first_name|default:otro_user.username|slice:":2"|upper }}
+            {% endif %}
+          </div>
+          <div>
+            <div class="wa-header-name">
+              {{ otro_user.get_full_name|default:otro_user.username }}
+              <span class="wa-badge-verif" title="Verificado"><i class="bi bi-patch-check-fill"></i></span>
+            </div>
+            <div class="wa-header-status">
+              <span class="wa-dot-online"></span> En línea · DUI Verificado
+            </div>
+          </div>
+        </div>
+
+        <div class="wa-header-actions">
+          <a href="{% url 'trabajo_detalle' sol_activa.trabajo.id %}" class="wa-btn-pill wa-btn-outline-gray">
+            Ver Obra
+          </a>
+          <a href="{% url 'ganancias' %}" class="wa-btn-pill wa-btn-outline-green">
+            Escrow Protegido
+          </a>
+        </div>
+      </div>
+
+      <!-- Barra de Contexto de Obra -->
+      <div class="wa-work-bar">
+        <div class="wa-work-tag">
+          <i class="bi bi-briefcase-fill" style="color: #10b981;"></i>
+          <strong>{{ sol_activa.trabajo.titulo }}</strong> · 
+          <span class="t-green fw-700">${{ sol_activa.trabajo.presupuesto }} USD</span> · 
+          <span class="badge badge-sm badge-success">{{ sol_activa.get_estado_display }}</span>
+        </div>
+        <div>
+          <a href="{% url 'pase_qr_caseta' %}" class="wa-btn-qr-action">
+            <i class="bi bi-qr-code"></i> Mi Pase QR
+          </a>
+        </div>
+      </div>
+
+      <!-- Stream de Mensajes Reales del Chat -->
+      <div class="wa-msgs-container" id="chatMsgs">
+        {% for msg in mensajes_list %}
+        <div class="wa-bubble {% if msg.autor == request.user %}wa-bubble-sent{% else %}wa-bubble-received{% endif %}">
+          {% if msg.adjunto %}
+            <div class="mb-6">
+              {% if '.jpg' in msg.adjunto.url or '.png' in msg.adjunto.url or '.jpeg' in msg.adjunto.url %}
+                <img src="{{ msg.adjunto.url }}" alt="Evidencia" style="max-width: 100%; border-radius: 8px; cursor: pointer;" onclick="window.open('{{ msg.adjunto.url }}', '_blank')">
+              {% else %}
+                <a href="{{ msg.adjunto.url }}" target="_blank" style="display:flex; align-items:center; gap:6px; color:#065f46; font-weight:700; text-decoration:none;">
+                  <i class="bi bi-file-earmark-arrow-down-fill" style="font-size:1.1rem;"></i> Descargar archivo adjunto
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if msg.audio %}
+            <div class="mb-4" style="min-width: 210px;">
+              <audio controls src="{{ msg.audio.url }}" style="height: 36px; width: 100%;"></audio>
+            </div>
+          {% endif %}
+
+          {% if msg.texto %}
+            <div style="font-size: 0.88rem;">{{ msg.texto }}</div>
+          {% endif %}
+
+          {% if msg.lat and msg.lng %}
+            <div class="mt-6 p-8" style="background: rgba(0,0,0,0.04); border-radius: 6px; font-size: 0.78rem;">
+              📍 <strong>{{ msg.ubicacion_nombre|default:"Ubicación en obra" }}</strong><br>
+              <a href="https://maps.google.com/?q={{ msg.lat }},{{ msg.lng }}" target="_blank" style="color: #0284c7; font-weight: 700;">Ver mapa satelital</a>
+            </div>
+          {% endif %}
+
+          <div class="wa-bubble-meta">
+            <span>{{ msg.creado|date:"H:i" }}</span>
+            {% if msg.autor == request.user %}
+              <span class="wa-check-blue">{{ msg.check_icon.symbol }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-32 text-center" style="margin: auto; color: #64748b;">
+          <div style="font-size: 32px; margin-bottom: 8px;">🤝</div>
+          <div class="fw-700 t-sm">Inicio de conversación con {{ otro_user.get_full_name|default:otro_user.username }}</div>
+          <div class="t-xs t-muted mt-4">Escribe un mensaje, envía notas de voz o adjunta fotos de avance en obra.</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Barra de Chips de Respuesta Rápida -->
+      <div class="wa-quick-chips">
+        <span class="wa-chip" onclick="insertarChip('Pasé la inspección en garita')">⚡ Pasé la inspección en garita</span>
+        <span class="wa-chip" onclick="insertarChip('Listo el avance acordado')">⚡ Listo el avance acordado</span>
+        <span class="wa-chip" onclick="insertarChip('Voy en camino con herramienta')">⚡ Voy en camino con herramienta</span>
+        <span class="wa-chip" onclick="insertarChip('Gracias')">⚡ Gracias</span>
+      </div>
+
+      <!-- Menú de Adjuntos -->
+      <div class="wa-attach-menu" id="attachMenu">
+        <div class="wa-attach-item" onclick="triggerFileInput()">
+          <i class="bi bi-camera-fill" style="color: #10b981;"></i> Foto de avance o documento
+        </div>
+        <div class="wa-attach-item" onclick="compartirUbicacionActual()">
+          <i class="bi bi-geo-alt-fill" style="color: #ef4444;"></i> Ubicación exacta en mapa
+        </div>
+        <a href="{% url 'pase_qr_caseta' %}" class="wa-attach-item">
+          <i class="bi bi-qr-code-scan" style="color: #064e3b;"></i> Pase QR de caseta
+        </a>
+      </div>
+
+      <!-- Formulario de Entrada con Grabación de Audio Activa -->
+      <form method="POST" enctype="multipart/form-data" id="chatForm" class="wa-input-bar">
+        {% csrf_token %}
+        <input type="file" name="adjunto" id="fileInput" style="display:none;" onchange="handleFileSelected(this)">
+        <input type="file" name="audio" id="audioInput" style="display:none;">
+        <input type="hidden" name="lat" id="latInputChat">
+        <input type="hidden" name="lng" id="lngInputChat">
+        <input type="hidden" name="ubicacion_nombre" id="ubicacionNombreInputChat">
+
+        <button type="button" class="wa-icon-btn" onclick="toggleEmojiPicker()" title="Emoji">😊</button>
+        <button type="button" class="wa-icon-btn" onclick="toggleAttachMenu()" title="Adjuntar">
+          <i class="bi bi-paperclip"></i>
+        </button>
+
+        <div id="recordingStatus" class="audio-record-status">
+          <span class="wa-dot-online" style="background:#ef4444;"></span>
+          <span id="recordTimer">0:00</span> Grabando audio...
+        </div>
+
+        <input type="text" name="texto" id="chatTextInput" class="wa-text-input" placeholder="Escribe un mensaje..." autocomplete="off">
+
+        <!-- Botón de Grabación de Nota de Voz (MediaRecorder) -->
+        <button type="button" class="wa-icon-btn" id="btnRecordAudio" title="Mantén presionado para grabar nota de voz">
+          <i class="bi bi-mic-fill"></i>
+        </button>
+
+        <!-- Botón de Envío -->
+        <button type="submit" class="wa-send-btn" id="btnSend" title="Enviar">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </form>
+
+    {% else %}
+      <div class="p-32 text-center" style="margin: auto;">
+        <div style="font-size: 48px; margin-bottom: 12px;">💬</div>
+        <div class="t-h3 mb-4" style="color: #1e293b;">Selecciona un chat</div>
+        <div class="t-sm t-muted">Elige un contacto del menú lateral para coordinar obras y pagos en resguardo.</div>
+      </div>
+    {% endif %}
+  </div>
+
 </div>
 
 {% include 'core/_sidebar_close.html' %}
 
 <script>
-  // Auto-scroll al final del chat al cargar
   const msgsBox = document.getElementById('chatMsgs');
   if (msgsBox) { msgsBox.scrollTop = msgsBox.scrollHeight; }
 
-  // 1. Filtrado de conversaciones por texto
   function filtrarConversaciones() {
     const q = document.getElementById('filtroContactos').value.toLowerCase();
     const items = document.querySelectorAll('#listaConversaciones .wa-chat-item');
@@ -1035,56 +833,44 @@
     });
   }
 
-  // 2. Filtro por Pestañas (Todos / No leídos / Fijados)
   function filtrarTab(tab) {
     document.querySelectorAll('.wa-tab-btn').forEach(b => b.classList.remove('active'));
     if (tab === 'todos') document.getElementById('tabTodos').classList.add('active');
     if (tab === 'no_leidos') document.getElementById('tabNoLeidos').classList.add('active');
-    if (tab === 'fijados') document.getElementById('tabFijados').classList.add('active');
 
     const items = document.querySelectorAll('#listaConversaciones .wa-chat-item');
     items.forEach(it => {
       const status = it.getAttribute('data-status') || 'todos';
-      if (tab === 'todos' || status.includes(tab)) {
-        it.style.display = 'flex';
-      } else {
-        it.style.display = 'none';
-      }
+      it.style.display = (tab === 'todos' || status.includes(tab)) ? 'flex' : 'none';
     });
   }
 
-  // 3. Inserción de chips de respuesta rápida
   function insertarChip(texto) {
     const input = document.getElementById('chatTextInput');
     input.value = texto;
     input.focus();
   }
 
-  // 4. Menú de adjuntos desplegable
   function toggleAttachMenu() {
-    const m = document.getElementById('attachMenu');
-    m.classList.toggle('open');
+    document.getElementById('attachMenu')?.classList.toggle('open');
   }
 
-  function triggerFileInput(tipo) {
-    const f = document.getElementById('fileInput');
-    f.click();
+  function triggerFileInput() {
+    document.getElementById('fileInput').click();
     toggleAttachMenu();
   }
 
   function handleFileSelected(input) {
     if (input.files && input.files[0]) {
       const name = input.files[0].name;
-      const txt = document.getElementById('chatTextInput');
-      txt.value = `[Adjunto preparado: ${name}]`;
+      document.getElementById('chatTextInput').value = `[Adjunto: ${name}]`;
     }
   }
 
-  // 5. Ubicación GPS
   function compartirUbicacionActual() {
     toggleAttachMenu();
     if (!navigator.geolocation) {
-      alert("Tu dispositivo o navegador no soporta GPS.");
+      alert("Tu dispositivo no soporta geolocalización.");
       return;
     }
     navigator.geolocation.getCurrentPosition(function(pos) {
@@ -1097,7 +883,6 @@
     });
   }
 
-  // 6. Emojis rápidos
   function toggleEmojiPicker() {
     const emojis = ['👍', '✅', '🏗️', '🔨', '⚡', '📍', '🤝', '🙌'];
     const sel = emojis[Math.floor(Math.random() * emojis.length)];
@@ -1106,51 +891,78 @@
     input.focus();
   }
 
-  // 7. Búsqueda en chat
-  function buscarEnChat() {
-    const q = prompt("Buscar mensaje dentro de esta conversación:");
-    if (q) {
-      const bubbles = document.querySelectorAll('.wa-bubble');
-      let found = false;
-      bubbles.forEach(b => {
-        if (b.innerText.toLowerCase().includes(q.toLowerCase())) {
-          b.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          b.style.outline = '2px solid #10b981';
-          setTimeout(() => b.style.outline = 'none', 3000);
-          found = true;
+  // ====== GRABACIÓN DE AUDIO TIPO WHATSAPP CON MEDIARECORDER ======
+  let mediaRecorder;
+  let audioChunks = [];
+  let isRecording = false;
+  let recordInterval;
+  let recordSeconds = 0;
+
+  const btnRecord = document.getElementById('btnRecordAudio');
+  const chatForm = document.getElementById('chatForm');
+  const txtInput = document.getElementById('chatTextInput');
+  const recordStatus = document.getElementById('recordingStatus');
+  const timerLabel = document.getElementById('recordTimer');
+
+  if (btnRecord) {
+    btnRecord.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (!isRecording) {
+        // Iniciar grabación
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          alert("Tu navegador no soporta grabación de audio.");
+          return;
         }
-      });
-      if (!found) alert("No se encontraron mensajes con: " + q);
-    }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+          mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const file = new File([audioBlob], 'nota_voz.webm', { type: 'audio/webm' });
+            const container = new DataTransfer();
+            container.items.add(file);
+            document.getElementById('audioInput').files = container.files;
+            chatForm.submit();
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          btnRecord.classList.add('recording');
+          recordStatus.style.display = 'flex';
+          txtInput.style.display = 'none';
+          recordSeconds = 0;
+          timerLabel.innerText = "0:00";
+          recordInterval = setInterval(() => {
+            recordSeconds++;
+            const m = Math.floor(recordSeconds / 60);
+            const s = recordSeconds % 60;
+            timerLabel.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+          }, 1000);
+
+        } catch (err) {
+          console.error("Micrófono error:", err);
+          alert("No se pudo acceder al micrófono: " + err.message);
+        }
+      } else {
+        // Parar grabación y enviar
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+          mediaRecorder.stream.getTracks().forEach(t => t.stop());
+          clearInterval(recordInterval);
+          isRecording = false;
+          btnRecord.classList.remove('recording');
+          recordStatus.style.display = 'none';
+          txtInput.style.display = 'block';
+        }
+      }
+    });
   }
 
-  // 8. Demo Audio Play
-  function toggleDemoAudio(btn) {
-    const icon = btn.querySelector('i');
-    if (icon.classList.contains('bi-play-fill')) {
-      icon.classList.replace('bi-play-fill', 'bi-pause-fill');
-      setTimeout(() => {
-        icon.classList.replace('bi-pause-fill', 'bi-play-fill');
-      }, 4000);
-    } else {
-      icon.classList.replace('bi-pause-fill', 'bi-play-fill');
-    }
-  }
-
-  // 9. Lightbox
-  function abrirLightbox(url) {
-    document.getElementById('lightboxImg').src = url;
-    document.getElementById('imageLightbox').classList.add('open');
-  }
-  function cerrarLightbox() {
-    document.getElementById('imageLightbox').classList.remove('open');
-  }
-
-  // Cerrar menú de adjuntos al hacer clic afuera
   document.addEventListener('click', function(e) {
     const menu = document.getElementById('attachMenu');
-    const btn = e.target.closest('.wa-icon-btn');
-    if (!menu.contains(e.target) && !btn) {
+    if (menu && !menu.contains(e.target) && !e.target.closest('.wa-icon-btn')) {
       menu.classList.remove('open');
     }
   });
