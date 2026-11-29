@@ -1,11 +1,12 @@
-# 🛠️ Chambazo - Ecosistema Integral de Empleo, Geolocalización Laboral y Contratación Segura en El Salvador
+## Chambazo 2026 
+## Sistema Integral de Empleo | Geolocalización Laboral  | Contratación Rapida y Segura
 
 <p align="center">
   <img src="static/img/chambazo-logo.png" alt="Chambazo Logo" width="240" style="border-radius: 18px; box-shadow: 0 10px 25px rgba(31,163,90,0.25);">
 </p>
 
 <p align="center">
-  <strong>Tecnología Geoespacial, Inteligencia Asistiva y Pagos Protegidos al Servicio de la Fuerza Laboral Salvadoreña</strong>
+  <strong> Inteligencia asistida | Diseño Responsivo | Pagos Protegidos al Servicio </strong>
 </p>
 
 <p align="center">
