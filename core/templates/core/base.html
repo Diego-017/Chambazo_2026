@@ -287,21 +287,23 @@ function toggleDarkMode(){
 }
 
 function updateThemeUI(isDark){
-  document.querySelectorAll('.theme-toggle-icon, #themeIcon').forEach(function(i){
-    i.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  document.querySelectorAll('[data-theme-icon], .theme-toggle-icon, #themeIcon').forEach(function(i){
+    // Conservar clase base para que los selectores futuros no la pierdan
+    i.className = (isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill') + ' theme-toggle-icon';
     i.style.color = isDark ? '#f59e0b' : '';
   });
-  document.querySelectorAll('.theme-toggle-text, #themeText').forEach(function(t){
+  document.querySelectorAll('[data-theme-text], .theme-toggle-text, #themeText').forEach(function(t){
     t.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
   });
   var chk = document.getElementById('theme_dark_checkbox');
   if(chk) chk.checked = isDark;
 }
 
-// Sincronizar UI al cargar
+// Sincronizar UI al cargar inmediatamente sin disparar toast innecesario
 document.addEventListener('DOMContentLoaded', function(){
   var isDark = document.documentElement.getAttribute('data-theme') === 'dark' || (document.body && document.body.classList.contains('dark-mode'));
-  setTheme(isDark ? 'dark' : 'light');
+  if (isDark && document.body) document.body.classList.add('dark-mode');
+  updateThemeUI(isDark);
 });
 
 // ── Colapsar sidebar en escritorio (con animación + recordar preferencia) ──

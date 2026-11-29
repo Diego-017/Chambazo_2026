@@ -77,9 +77,9 @@
   </nav>
   <div class="sidebar-divider"></div>
   <div class="sidebar-bottom">
-    <button onclick="toggleDarkMode()" class="sidebar-link" style="background:transparent;border:none;width:100%;text-align:left;cursor:pointer;color:#94a3b8;font-size:13px;display:flex;align-items:center;gap:10px;">
-      <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
-      <span class="link-text" id="themeText">Modo Oscuro</span>
+    <button onclick="toggleDarkMode()" class="sidebar-link theme-toggle-btn" style="background:transparent;border:none;width:100%;text-align:left;cursor:pointer;color:#94a3b8;font-size:13px;display:flex;align-items:center;gap:10px;">
+      <i class="bi bi-moon-stars-fill theme-toggle-icon" data-theme-icon id="themeIcon"></i>
+      <span class="link-text theme-toggle-text" data-theme-text id="themeText">Modo Oscuro</span>
     </button>
     <a href="{% url 'logout' %}" class="sidebar-link"><i class="bi bi-box-arrow-right"></i><span class="link-text">Salir</span></a>
   </div>
