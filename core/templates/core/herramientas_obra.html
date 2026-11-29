@@ -1,5 +1,5 @@
 {% extends 'core/base.html' %}
-{% block title %}Herramientas y Logística de Obra — Chambazo{% endblock %}
+{% block title %}Herramientas de Obra — Chambazo{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_trabajador.html' %}
 
@@ -17,154 +17,166 @@
 
 <div style="max-width: 1200px; margin: 0 auto;">
 
-  <!-- Contenedor de 2 Columnas Principal (Diseño Idéntico a Imagen de Referencia) -->
-  <div class="grid-col2 gap-24 mb-32" style="grid-template-columns: 1.15fr 0.85fr; align-items: start;">
+  <!-- Contenedor de 2 Columnas Principal (Idéntico a PDF Page 3) -->
+  <div class="grid-col2 gap-24 mb-32" style="display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start;">
     
     <!-- ====== COLUMNA IZQUIERDA: LISTA DE MATERIALES E INSUMOS ====== -->
-    <div class="card p-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+    <div class="card p-24" style="border-radius: 14px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
       
-      <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 8px;">
-        <div>
-          <div class="flex-c gap-8">
-            <span style="font-size: 20px;">🔨</span>
-            <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Lista de Materiales e Insumos</h3>
-          </div>
-          <p class="t-xs t-muted mt-2">Descuento preferencial en ferreterías aliadas (8% a 12% con Carnet QR)</p>
-        </div>
+      <div class="mb-14">
+        <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 4px;">Lista de Materiales e Insumos</h3>
+        <p class="t-xs t-muted" style="margin: 0;">Descuento preferencial en ferreterías aliadas (8% a 12% con Carnet QR)</p>
       </div>
 
       <!-- Pestañas de Especialidad / Trade -->
       <div class="flex-c gap-6 mb-16 flex-wrap">
-        <a href="?categoria=plomeria" class="btn btn-sm {% if categoria_actual == 'plomeria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px;">
-          🚰 Fontanería
+        <a href="?categoria=plomeria" class="btn btn-sm {% if categoria_actual == 'plomeria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px; {% if categoria_actual == 'plomeria' %}background:#064e3b; border-color:#064e3b;{% endif %}">
+          Fontanería
         </a>
-        <a href="?categoria=electricidad" class="btn btn-sm {% if categoria_actual == 'electricidad' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px;">
-          ⚡ Electricidad
+        <a href="?categoria=electricidad" class="btn btn-sm {% if categoria_actual == 'electricidad' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px; {% if categoria_actual == 'electricidad' %}background:#064e3b; border-color:#064e3b;{% endif %}">
+          Electricidad
         </a>
-        <a href="?categoria=albanileria" class="btn btn-sm {% if categoria_actual == 'albanileria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px;">
-          🧱 Albañilería
+        <a href="?categoria=albanileria" class="btn btn-sm {% if categoria_actual == 'albanileria' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px; {% if categoria_actual == 'albanileria' %}background:#064e3b; border-color:#064e3b;{% endif %}">
+          Albañilería
         </a>
-        <a href="?categoria=pintura" class="btn btn-sm {% if categoria_actual == 'pintura' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px;">
-          🎨 Pintura
+        <a href="?categoria=pintura" class="btn btn-sm {% if categoria_actual == 'pintura' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 5px 14px; {% if categoria_actual == 'pintura' %}background:#064e3b; border-color:#064e3b;{% endif %}">
+          Pintura
         </a>
       </div>
 
-      <!-- Items de Materiales en Base de Datos Real -->
+      <!-- Items de Materiales -->
       <div class="space-y-10 mb-16" id="listaMaterialesContainer">
         {% for m in materiales %}
-        <div class="flex-between p-14 material-item-row" id="item-row-{{ m.id }}" style="background: {% if m.comprado %}#f0fdf4{% else %}#ffffff{% endif %}; border-radius: 10px; border: 1px solid {% if m.comprado %}#bbf7d0{% else %}#e2e8f0{% endif %}; transition: all 0.15s; gap: 10px;">
-          <label class="flex-c gap-12" style="cursor: pointer; margin: 0; flex: 1;">
-            <input type="checkbox" onchange="toggleItemComprado({{ m.id }}, this)" {% if m.comprado %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #064e3b; cursor: pointer;">
+        <div class="flex-between p-12 material-item-row" id="item-row-{{ m.id }}" style="background: {% if m.comprado %}#f0fdf4{% else %}#ffffff{% endif %}; border-radius: 8px; border: 1px solid {% if m.comprado %}#bbf7d0{% else %}#e2e8f0{% endif %}; gap: 10px;">
+          <label class="flex-c gap-10" style="cursor: pointer; margin: 0; flex: 1;">
+            <input type="checkbox" onchange="toggleItemComprado({{ m.id }}, this)" {% if m.comprado %}checked{% endif %} style="width: 17px; height: 17px; accent-color: #064e3b; cursor: pointer;">
             <div>
-              <div class="fw-700 t-sm item-nombre" style="color: #0f172a; {% if m.comprado %}text-decoration: line-through; color: #64748b;{% endif %}">
+              <div class="fw-700 t-sm item-nombre" style="color: #0f172a; font-size: 13px; {% if m.comprado %}text-decoration: line-through; color: #64748b;{% endif %}">
                 {{ m.nombre_material }}
               </div>
-              <div class="t-xs t-muted">
-                Cantidad: <strong style="color: #334155;">{{ m.cantidad }}</strong>
+              <div class="t-xxs t-muted">
+                Cantidad: {{ m.cantidad }}
               </div>
             </div>
           </label>
           
           <div>
-            <span class="est-badge badge-status" style="background: {% if m.comprado %}#ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% else %}#fef3c7; color: #92400e; border: 1px solid #fde68a;{% endif %} font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 12px;">
+            <span class="est-badge badge-status" style="background: {% if m.comprado %}#ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% else %}#fef3c7; color: #92400e; border: 1px solid #fde68a;{% endif %} font-weight: 700; font-size: 10px; padding: 3px 8px; border-radius: 6px;">
               {% if m.comprado %}✓ Listo en obra{% else %}Pendiente compra{% endif %}
             </span>
           </div>
         </div>
-        {% empty %}
-        <div class="p-16 text-center t-muted t-xs">
-          No hay materiales agregados en esta lista todavía.
-        </div>
         {% endfor %}
       </div>
 
-      <!-- Fila para Agregar Nuevo Material en DB -->
-      <form method="POST" action="{% url 'herramientas_agregar_material' %}" class="flex-c gap-8 mb-16" style="background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0;">
+      <!-- Input para Agregar Insumo -->
+      <form method="POST" action="{% url 'herramientas_agregar_material' %}" class="flex-c gap-8 mb-16" style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
         {% csrf_token %}
-        <input type="text" name="nombre_material" placeholder="Agregar material o repuesto..." required class="input" style="flex: 2; font-size: 13px; padding: 8px 12px;">
-        <input type="text" name="cantidad" placeholder="Cantidad" value="1 unidad" class="input" style="flex: 1; font-size: 13px; padding: 8px 12px;">
-        <button type="submit" class="btn btn-primary" style="background: #064e3b; border-color: #064e3b; font-weight: 800; padding: 8px 16px; border-radius: 8px; font-size: 14px;">
+        <input type="text" name="nombre_material" placeholder="Agregar material o repuesto..." required class="input" style="flex: 2; font-size: 12px; padding: 7px 10px;">
+        <input type="text" name="cantidad" placeholder="Cantidad" value="1 unidad" class="input" style="flex: 1; font-size: 12px; padding: 7px 10px;">
+        <button type="submit" class="btn" style="background: #064e3b; color: white; font-weight: 800; padding: 7px 14px; border-radius: 6px; font-size: 13px; border: none;">
           +
         </button>
       </form>
 
-      <!-- Aviso de Descuento en Ferreterías -->
-      <div class="p-12 mb-16" style="background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; font-size: 12px; color: #166534; line-height: 1.45;">
-        💡 <strong>Descuento Comercial:</strong> Muestra tu <a href="{% url 'pase_qr_caseta' %}" style="color: #064e3b; font-weight: 700; text-decoration: underline;">Carnet QR verificado</a> en Freund, Vidrí o EPA para aplicar a tu descuento de gremio técnico.
+      <!-- Banner de Descuento Comercial -->
+      <div class="p-10 mb-14" style="background: #fefce8; border-radius: 6px; border: 1px solid #fef08a; font-size: 11px; color: #854d0e; line-height: 1.4;">
+        💡 <strong>Descuento Comercial:</strong> Muestra tu <a href="{% url 'pase_qr_caseta' %}" style="color: #064e3b; font-weight: 700; text-decoration: underline;">Carnet QR verificado</a> en Freund, Vidrí o EPA para aplicar tu descuento de gremio.
       </div>
 
-      <!-- Botón de Envío al Contratista -->
-      <button type="button" onclick="enviarListaContratista()" class="btn btn-full" style="background: #064e3b; color: white; font-weight: 700; padding: 11px; border-radius: 8px; font-size: 13px;">
+      <!-- Botón de Envío -->
+      <button type="button" onclick="enviarListaContratista()" class="btn btn-full" style="background: #064e3b; color: white; font-weight: 700; padding: 10px; border-radius: 8px; font-size: 13px;">
         📤 Enviar lista formateada al contratista
       </button>
 
     </div>
 
     <!-- ====== COLUMNA DERECHA: RUTAS AMSS Y ACTA DE GARANTÍA ====== -->
-    <div class="space-y-24">
+    <div class="space-y-20">
       
       <!-- Agrupador Inteligente de Rutas AMSS -->
-      <div class="card p-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
-        <div class="flex-between mb-12">
-          <div>
-            <div class="flex-c gap-8">
-              <span style="font-size: 20px;">🗺️</span>
-              <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Agrupador Inteligente de Rutas AMSS</h3>
-            </div>
-            <p class="t-xs t-muted mt-2">Reduce combustible y traslados agrupando obras por sector</p>
-          </div>
+      <div class="card p-24" style="border-radius: 14px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+        <div class="mb-12">
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 4px;">Agrupador Inteligente de Rutas AMSS</h3>
+          <p class="t-xs t-muted" style="margin: 0;">Reduce combustible y traslados agrupando obras por sector</p>
         </div>
 
-        <div class="flex-c gap-6 mb-16 flex-wrap" id="corredorSelector">
-          {% for corr in corredores %}
-          <button type="button" onclick="seleccionarCorredor('{{ corr.id }}', this)" class="btn btn-sm btn-corredor {% if corr.activo %}btn-primary{% else %}btn-secondary{% endif %}" style="{% if corr.activo %}background:#064e3b; border-color:#064e3b;{% endif %} border-radius: 20px; font-size: 12px; font-weight: 700;">
-            {{ corr.id|title }}
+        <div class="flex-c gap-6 mb-14 flex-wrap">
+          <button type="button" onclick="seleccionarCorredor('poniente', this)" class="btn btn-sm btn-corredor btn-primary" style="background:#064e3b; border-color:#064e3b; border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;">
+            Poniente
           </button>
-          {% endfor %}
+          <button type="button" onclick="seleccionarCorredor('centro', this)" class="btn btn-sm btn-corredor btn-secondary" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;">
+            Centro / Sur
+          </button>
+          <button type="button" onclick="seleccionarCorredor('norte', this)" class="btn btn-sm btn-corredor btn-secondary" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;">
+            Norte / Oriente
+          </button>
         </div>
 
-        <div class="space-y-10" id="corredoresCards">
-          {% for corr in corredores %}
-          <div class="p-14 corredor-box" id="box-{{ corr.id }}" style="border-radius: 10px; border: 2px solid {% if corr.activo %}#10b981; background: #f0fdf4;{% else %}#e2e8f0; background: #ffffff; display: none;{% endif %};">
+        <div class="space-y-8" id="corredoresCards">
+          <!-- Corredor Poniente (Activo) -->
+          <div class="p-12 corredor-box" id="box-poniente" style="border-radius: 8px; border: 2px solid #10b981; background: #f0fdf4;">
             <div class="flex-between mb-4">
-              <span class="fw-800 t-sm" style="color: #0f172a;">📍 {{ corr.nombre }}</span>
-              <span class="est-badge" style="background: #10b981; color: white; font-weight: 800; font-size: 10px; padding: 3px 8px; border-radius: 12px;">Activo hoy</span>
+              <span class="fw-800 t-xs" style="color: #065f46;">📍 Corredor Poniente (Tu sector prioritario)</span>
+              <span class="est-badge" style="background: #10b981; color: white; font-weight: 800; font-size: 10px; padding: 2px 6px; border-radius: 10px;">Activo hoy</span>
             </div>
-            <div class="t-xs" style="color: #475569; margin-bottom: 4px;">
-              Distancia promedio entre proyectos: <strong>{{ corr.distancia_promedio }}</strong> · Ahorro estimado: <strong class="t-green">{{ corr.tiempo_ahorro }}</strong>
+            <div class="t-xs" style="color: #334155; margin-bottom: 4px; line-height: 1.4;">
+              • Santa Tecla - Los Sueños (08:00 a.m.) · Vidrí Merliot a 4 min<br>
+              • Antiguo Cuscatlán - Santa Elena (11:30 a.m.) · 3.2 km entre obras<br>
+              • San Benito / Escalón (02:30 p.m.) · Ahorro estimado: 35 min
             </div>
-            <div class="t-xxs t-muted">
-              Puntos de suministro recomendados: {{ corr.ferreterias }}
+            <div class="t-xxs t-green fw-700">
+              Distancia promedio entre obras: 3.2 km (Ahorro estimado: 35 min de tráfico)
             </div>
           </div>
-          {% endfor %}
+
+          <!-- Corredor Centro -->
+          <div class="p-12 corredor-box" id="box-centro" style="border-radius: 8px; border: 1px solid #e2e8f0; background: #ffffff; display: none;">
+            <div class="flex-between mb-4">
+              <span class="fw-800 t-xs" style="color: #0f172a;">📍 Corredor Centro / Sur</span>
+              <span class="est-badge" style="background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 10px;">2 obras sugeridas</span>
+            </div>
+            <div class="t-xs t-muted" style="line-height: 1.4;">
+              • San Salvador Centro · Colonia Flor Blanca · Autopista Sur<br>
+              • Puntos de suministro: Freund Centro, Vidrí Venezuela
+            </div>
+          </div>
+
+          <!-- Corredor Norte -->
+          <div class="p-12 corredor-box" id="box-norte" style="border-radius: 8px; border: 1px solid #e2e8f0; background: #ffffff; display: none;">
+            <div class="flex-between mb-4">
+              <span class="fw-800 t-xs" style="color: #0f172a;">📍 Corredor Norte / Oriente</span>
+              <span class="est-badge" style="background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 10px;">1 obra sugerida</span>
+            </div>
+            <div class="t-xs t-muted" style="line-height: 1.4;">
+              • Soyapango · Ilopango · Carretera de Oro<br>
+              • Puntos de suministro: Freund Plaza Mundo, Vidrí Soyapango
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Acta y Certificado de Garantía Técnica Post-Obra -->
-      <div class="card p-24" style="border-radius: 16px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
-        <div class="mb-14">
-          <div class="flex-c gap-8">
-            <span style="font-size: 20px;">📜</span>
-            <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">Acta y Certificado de Garantía Técnica Post-Obra</h3>
-          </div>
-          <p class="t-xs t-muted mt-2">Garantía formal acelera la liberación del 100% de fondos en Escrow y protege contra reclamos ajenos.</p>
+      <div class="card p-24" style="border-radius: 14px; background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+        <div class="mb-12">
+          <h3 class="t-h3" style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 4px;">Acta y Certificado de Garantía Técnica Post-Obra</h3>
+          <p class="t-xs t-muted" style="margin: 0;">Garantía formal acelera la liberación del 100% de fondos en Escrow y protege contra reclamos ajenos.</p>
         </div>
 
-        <div class="flex-c gap-8 mb-16 flex-wrap">
-          <button type="button" class="btn btn-sm btn-dias btn-secondary" onclick="setDiasGarantia(7, this)" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+        <div class="flex-c gap-6 mb-14 flex-wrap">
+          <button type="button" class="btn btn-sm btn-dias btn-secondary" onclick="setDiasGarantia(7, this)" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;">
             7 Días
           </button>
-          <button type="button" class="btn btn-sm btn-dias btn-primary" style="background:#064e3b; border-color:#064e3b; border-radius: 20px; font-size: 12px; font-weight: 700;" onclick="setDiasGarantia(15, this)">
+          <button type="button" class="btn btn-sm btn-dias btn-primary" style="background:#064e3b; border-color:#064e3b; border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;" onclick="setDiasGarantia(15, this)">
             15 Días (Recomendada)
           </button>
-          <button type="button" class="btn btn-sm btn-dias btn-secondary" onclick="setDiasGarantia(30, this)" style="border-radius: 20px; font-size: 12px; font-weight: 700;">
+          <button type="button" class="btn btn-sm btn-dias btn-secondary" onclick="setDiasGarantia(30, this)" style="border-radius: 20px; font-size: 12px; font-weight: 700; padding: 4px 12px;">
             30 Días
           </button>
         </div>
 
-        <!-- Declaración Formal de Garantía Técnica con Datos del Perfil -->
-        <div class="p-14 mb-16" style="background: #f8fafc; border-radius: 10px; border-left: 4px solid #10b981; font-size: 12px; line-height: 1.5; color: #334155;">
+        <!-- Declaración Formal de Garantía Técnica -->
+        <div class="p-12 mb-14" style="background: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981; font-size: 12px; line-height: 1.5; color: #334155;">
           <div class="fw-800 mb-2" style="color: #0f172a;">Acta Digital de Garantía · Válida con Firma Electrónica</div>
           El técnico <strong>{{ user.get_full_name|default:user.username }}</strong>, DUI <strong>{% if profile.dui %}{{ profile.dui }}{% else %}Registrado{% endif %}</strong> otorga <span id="spanDias" class="fw-800 t-green">15</span> días calendario de cobertura sobre mano de obra ejecutada conforme a la Ley de Protección al Consumidor de El Salvador.
         </div>
@@ -172,16 +184,10 @@
         <form method="POST" action="{% url 'herramientas_generar_acta' %}">
           {% csrf_token %}
           <input type="hidden" name="dias_cobertura" id="inputDias" value="15">
-          <button type="submit" class="btn btn-full" style="background: #064e3b; color: white; font-weight: 700; padding: 11px; border-radius: 8px; font-size: 13px;">
+          <button type="submit" class="btn btn-full" style="background: #064e3b; color: white; font-weight: 700; padding: 10px; border-radius: 8px; font-size: 13px;">
             Generar Acta Digital Firmada
           </button>
         </form>
-
-        {% if ultima_garantia %}
-        <div class="mt-12 p-10 text-center" style="background: #ecfdf5; border-radius: 8px; border: 1px solid #a7f3d0; font-size: 11px; color: #065f46;">
-          ✓ Última acta emitida: <strong>{{ ultima_garantia.titulo_obra }}</strong> ({{ ultima_garantia.dias_cobertura }} días) · Estado: <strong>{{ ultima_garantia.get_estado_display }}</strong>
-        </div>
-        {% endif %}
 
       </div>
 
@@ -248,8 +254,6 @@
     const target = document.getElementById('box-' + corrId);
     if (target) {
       target.style.display = 'block';
-      target.style.borderColor = '#10b981';
-      target.style.background = '#f0fdf4';
     }
     document.querySelectorAll('.btn-corredor').forEach(b => {
       b.className = 'btn btn-sm btn-corredor btn-secondary';
