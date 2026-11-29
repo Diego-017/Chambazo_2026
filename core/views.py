@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 # Usa el campo is_staff de Django mientras no exista un rol formal de
 # Administrador en UserProfile. Se marca is_staff=True desde /admin/ de Django
 # a los usuarios que deban tener este acceso.
-staff_required = user_passes_test(lambda u: u.is_staff, login_url='home')
+staff_required = user_passes_test(lambda u: u.is_staff or (hasattr(u, 'profile') and u.profile.rol == 'administrador'), login_url='login')
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db import transaction
@@ -136,10 +136,14 @@ def login_view(request):
     if request.method == 'POST':
         form = LoginForm(request.POST)
         if form.is_valid():
-            email = form.cleaned_data['email']
+            login_input = form.cleaned_data['email'].strip()
             password = form.cleaned_data['password']
             try:
-                user_obj = User.objects.get(email=email)
+                # Permitir login con correo O con nombre de usuario
+                if '@' in login_input:
+                    user_obj = User.objects.get(email=login_input)
+                else:
+                    user_obj = User.objects.get(username=login_input)
                 user = authenticate(request, username=user_obj.username, password=password)
                 if user:
                     # HU060: Si tenía solicitud de baja pendiente, avisarle o cancelarla
@@ -709,35 +713,40 @@ def mensajes(request, sol_pk=None):
             messages.error(request, 'No tienes acceso a este chat.')
             return redirect('mensajes')
         otro_user = sol_activa.trabajo.contratista if request.user == sol_activa.trabajador else sol_activa.trabajador
+    elif conversaciones:
+        sol_activa = conversaciones[0]['sol']
+        otro_user = conversaciones[0]['otro']
+        sol_pk = sol_activa.pk
         
-        if request.method == 'POST':
-            texto = request.POST.get('texto', '').strip()
-            adjunto = request.FILES.get('adjunto')
-            audio = request.FILES.get('audio')
-            lat_str = request.POST.get('lat', '')
-            lng_str = request.POST.get('lng', '')
-            ubicacion_nombre = request.POST.get('ubicacion_nombre', '').strip()
+    if sol_activa and request.method == 'POST':
+        texto = request.POST.get('texto', '').strip()
+        adjunto = request.FILES.get('adjunto')
+        audio = request.FILES.get('audio')
+        lat_str = request.POST.get('lat', '')
+        lng_str = request.POST.get('lng', '')
+        ubicacion_nombre = request.POST.get('ubicacion_nombre', '').strip()
 
-            lat = float(lat_str) if lat_str else None
-            lng = float(lng_str) if lng_str else None
+        lat = float(lat_str) if lat_str else None
+        lng = float(lng_str) if lng_str else None
 
-            if texto or adjunto or audio or (lat and lng):
-                msg_obj = Mensaje.objects.create(
-                    solicitud=sol_activa,
-                    autor=request.user,
-                    texto=texto,
-                    adjunto=adjunto,
-                    audio=audio,
-                    lat=lat,
-                    lng=lng,
-                    ubicacion_nombre=ubicacion_nombre,
-                    estado_entrega='entregado'
-                )
-                preview_txt = texto or ('[Audio]' if audio else ('[Archivo]' if adjunto else '[Ubicación]'))
-                crear_notif(otro_user, 'sistema', f'💬 Mensaje de {request.user.profile.nombre_display}',
-                            preview_txt[:100], f'/mensajes/{sol_pk}/')
-            return redirect('mensajes_chat', sol_pk=sol_pk)
+        if texto or adjunto or audio or (lat and lng):
+            msg_obj = Mensaje.objects.create(
+                solicitud=sol_activa,
+                autor=request.user,
+                texto=texto,
+                adjunto=adjunto,
+                audio=audio,
+                lat=lat,
+                lng=lng,
+                ubicacion_nombre=ubicacion_nombre,
+                estado_entrega='entregado'
+            )
+            preview_txt = texto or ('[Audio]' if audio else ('[Archivo]' if adjunto else '[Ubicación]'))
+            crear_notif(otro_user, 'sistema', f'💬 Mensaje de {request.user.profile.nombre_display}',
+                        preview_txt[:100], f'/mensajes/{sol_activa.pk}/')
+        return redirect('mensajes_chat', sol_pk=sol_activa.pk)
 
+    if sol_activa:
         msgs = sol_activa.mensajes.all()
         # Marcar los mensajes del otro usuario como leídos (doble check azul)
         sol_activa.mensajes.filter(leido=False).exclude(autor=request.user).update(
@@ -793,7 +802,7 @@ def ganancias(request):
     profile = request.user.profile
     saldo_disponible = profile.saldo_disponible if profile.saldo_disponible > 0 else 240.00
     saldo_resguardo = profile.saldo_resguardo if profile.saldo_resguardo > 0 else 380.00
-    retiros = RetiroBancario.objects.filter(usuario=request.user).order_by('-fecha_solicitud')[:5]
+    retiros = RetiroBancario.objects.filter(usuario=request.user).order_by('-creado')[:5]
 
     ctx = ctx_base(request)
     ctx.update({
@@ -1876,8 +1885,8 @@ def panel_admin(request):
     if not kyc_pendientes.exists():
         kyc_pendientes = UserProfile.objects.all().select_related('user')[:5]
 
-    disputas_activas = Disputa.objects.all().select_related('solicitud', 'creador')[:5]
-    retiros_escrow = RetiroBancario.objects.all().select_related('usuario').order_by('-fecha_solicitud')[:5]
+    disputas_activas = Disputa.objects.all().select_related('solicitud', 'creado_por')[:5]
+    retiros_escrow = RetiroBancario.objects.all().select_related('usuario').order_by('-creado')[:5]
     pases_qr_lista = PaseQR.objects.all().select_related('trabajador').order_by('-creado')[:5]
     sucursales_lista = SucursalEmpresa.objects.all().order_by('-creado')[:5]
     usuarios_lista = UserProfile.objects.select_related('user').order_by('-user__date_joined')[:10]
@@ -2786,7 +2795,7 @@ def retirar_fondos_bancarios(request):
     """Retiro de fondos desde la cuenta virtual a cuenta bancaria o PuntoXpress."""
     if request.method == 'POST':
         monto = Decimal(request.POST.get('monto', '240.00'))
-        metodo = request.POST.get('metodo', 'banco_agricola')
+        metodo = request.POST.get('metodo') or request.POST.get('banco') or 'Banco Agrícola'
         cuenta = request.POST.get('cuenta', 'Cuenta ****4821')
         profile = request.user.profile
 

@@ -4,7 +4,7 @@ from .models import UserProfile, Trabajo, SKILL_CHOICES, Resena, GaleriaItem
 
 
 class LoginForm(forms.Form):
-    email    = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'correo@ejemplo.com'}))
+    email    = forms.CharField(label='Correo o usuario', widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'correo@ejemplo.com o usuario'}))
     password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}))
 
 
