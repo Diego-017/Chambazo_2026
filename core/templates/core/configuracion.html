@@ -23,8 +23,8 @@
   </div>
   <div class="flex-c gap-10">
     <button onclick="toggleDarkMode()" class="btn btn-secondary btn-sm" style="font-weight:700;display:flex;align-items:center;gap:6px;">
-      <i class="bi bi-moon-stars-fill theme-toggle-icon"></i>
-      <span class="theme-toggle-text">Modo Oscuro</span>
+      <i class="bi bi-moon-stars-fill theme-toggle-icon" id="themeIcon"></i>
+      <span class="theme-toggle-text" id="themeText">Modo Oscuro</span>
     </button>
   </div>
 </div>
@@ -365,7 +365,7 @@
           {% if sol.trabajo.escrow %}
           <span style="font-size:10px;color:#059669;font-weight:700;padding:2px 6px;background:#d1fae5;border-radius:99px;">🔒 Escrow</span>
           {% endif %}
-          <a href="{% url 'chat_privado' sol.trabajo.contratista.pk %}" style="font-size:11px;color:#3b82f6;font-weight:700;text-decoration:none;margin-top:2px;">💬 Chat</a>
+          <a href="{% url 'mensajes' %}" style="font-size:11px;color:#3b82f6;font-weight:700;text-decoration:none;margin-top:2px;">💬 Chat</a>
         </div>
       </div>
       {% endwith %}
@@ -376,7 +376,7 @@
       <div style="font-size:36px;margin-bottom:10px;">📭</div>
       <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Sin postulaciones aún</div>
       <div style="font-size:13px;">Busca empleos disponibles y aplica para verlos aquí.</div>
-      <a href="{% url 'buscar_empleos' %}" class="btn btn-primary btn-sm" style="margin-top:14px;font-weight:700;">🔍 Buscar Empleos</a>
+      <a href="{% url 'home_trabajador' %}" class="btn btn-primary btn-sm" style="margin-top:14px;font-weight:700;">🔍 Buscar Empleos</a>
     </div>
     {% endif %}
   </div>
@@ -442,8 +442,8 @@
             </td>
             <td style="padding:12px 14px;text-align:center;">
               <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
-                <a href="{% url 'chat_privado' sol.trabajador.pk %}" title="Chat" style="padding:5px 10px;border-radius:6px;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;text-decoration:none;">💬</a>
-                <a href="{% url 'candidatos_trabajo' sol.trabajo.pk %}" title="Ver candidatos" style="padding:5px 10px;border-radius:6px;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;text-decoration:none;">👁️</a>
+                <a href="{% url 'mensajes_chat' sol.pk %}" title="Chat" style="padding:5px 10px;border-radius:6px;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;text-decoration:none;">💬</a>
+                <a href="{% url 'candidatos' sol.trabajo.pk %}" title="Ver candidatos" style="padding:5px 10px;border-radius:6px;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;text-decoration:none;">👁️</a>
               </div>
             </td>
           </tr>
