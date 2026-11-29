@@ -1943,46 +1943,97 @@ def resolver_disputa(request, disputa_pk):
 @login_required
 @staff_required
 def panel_admin(request):
-    """Dashboard y Consola Integral de Administración de Chambazo (14 módulos operativos)."""
-    from .models import ReporteUsuario, TransaccionEscrow
+    """Dashboard y Consola Integral de Administración de Chambazo (16 módulos operativos con datos 100% reales)."""
+    from .models import ReporteUsuario, TransaccionEscrow, DTERecibo
     tab = request.GET.get('tab', 'resumen')
+
+    # ── Métricas reales de base de datos ──
+    total_trabajadores = UserProfile.objects.filter(rol='trabajador').count()
+    total_contratistas = UserProfile.objects.filter(rol='contratista').count()
+    trabajos_activos = Trabajo.objects.filter(activo=True).count()
+    trabajos_completados = Solicitud.objects.filter(estado='completado').count()
+
     escrow_agg = TransaccionEscrow.objects.aggregate(
         retenido=Sum('monto', filter=Q(estado='retenido')),
         liberado=Sum('monto', filter=Q(estado='liberado')),
     )
-    ofertas_moderacion = Trabajo.objects.filter(aprobado_moderacion=False).select_related('contratista')
+    escrow_retenido = escrow_agg['retenido'] or Decimal('0.00')
+    escrow_liberado = escrow_agg['liberado'] or Decimal('0.00')
+
+    # Comisión de servicio: 5% del escrow retenido
+    comision_retenida = round(escrow_retenido * Decimal('0.05'), 2)
+
+    disputas_count = Disputa.objects.filter(estado__in=['abierta', 'en_revision']).count()
+    verificaciones_count = UserProfile.objects.filter(verificacion_estado='pendiente').count()
+    reportes_count = ReporteUsuario.objects.filter(estado__in=['pendiente', 'en_revision']).count()
+    suspendidos_count = User.objects.filter(is_active=False).count()
+    pases_qr_count = PaseQR.objects.count()
+    sedes_count = SucursalEmpresa.objects.count()
+
+    # Ingresos mensuales reales (escrow liberado este mes)
+    hoy = timezone.now()
+    inicio_mes = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    ingresos_mes = TransaccionEscrow.objects.filter(
+        estado='liberado', creado__gte=inicio_mes
+    ).aggregate(s=Sum('monto'))['s'] or Decimal('0.00')
+
+    # ── Datos para cada pestaña (lazy, solo carga lo necesario) ──
+    ofertas_moderacion = Trabajo.objects.filter(aprobado_moderacion=False).select_related('contratista__profile').order_by('-creado')[:10]
     if not ofertas_moderacion.exists():
-        ofertas_moderacion = Trabajo.objects.all().order_by('-creado')[:5]
+        ofertas_moderacion = Trabajo.objects.all().select_related('contratista__profile').order_by('-creado')[:5]
 
     kyc_pendientes = UserProfile.objects.filter(verificacion_estado='pendiente').select_related('user')
     if not kyc_pendientes.exists():
+        kyc_pendientes = UserProfile.objects.exclude(dui='').exclude(dui__isnull=True).select_related('user')[:5]
+    if not kyc_pendientes.exists():
         kyc_pendientes = UserProfile.objects.all().select_related('user')[:5]
 
-    disputas_activas = Disputa.objects.all().select_related('solicitud', 'creado_por')[:5]
-    retiros_escrow = RetiroBancario.objects.all().select_related('usuario').order_by('-creado')[:5]
-    pases_qr_lista = PaseQR.objects.all().select_related('trabajador').order_by('-creado')[:5]
-    sucursales_lista = SucursalEmpresa.objects.all().order_by('-creado')[:5]
-    usuarios_lista = UserProfile.objects.select_related('user').order_by('-user__date_joined')[:10]
+    disputas_activas = Disputa.objects.all().select_related('solicitud__trabajo', 'solicitud__trabajador', 'creado_por').order_by('-creado')[:10]
+    retiros_escrow = RetiroBancario.objects.all().select_related('usuario__profile').order_by('-creado')[:10]
+    pases_qr_lista = PaseQR.objects.all().select_related('trabajador__profile', 'contratista', 'trabajo').order_by('-creado')[:10]
+    sucursales_lista = SucursalEmpresa.objects.all().select_related('empresa').order_by('-creado')[:10]
+    usuarios_lista = UserProfile.objects.select_related('user').order_by('-user__date_joined')[:20]
+
+    # Comisiones y DTE (tab comisiones)
+    dte_recibos = DTERecibo.objects.all().order_by('-creado')[:10]
+    comisiones_totales = TransaccionEscrow.objects.filter(estado='liberado').aggregate(s=Sum('monto'))['s'] or Decimal('0.00')
+    comision_5pct = round(comisiones_totales * Decimal('0.05'), 2)
+
+    # Planes Pro
+    suscripciones_pro = SuscripcionUsuario.objects.select_related('usuario__profile', 'plan').order_by('-fecha_inicio')[:10]
+    plan_pro_trab_count = SuscripcionUsuario.objects.filter(plan__tipo='pro_trabajador', activa=True).count()
+    plan_pro_emp_count = SuscripcionUsuario.objects.filter(plan__tipo='pro_empresa', activa=True).count()
+    mrr = SuscripcionUsuario.objects.filter(activa=True).aggregate(s=Sum('plan__precio_mensual'))['s'] or Decimal('0.00')
+
+    # Staff para RBAC
+    staff_users = User.objects.filter(is_staff=True).select_related('profile').order_by('-date_joined')
+
+    # Escrow ledger completo
+    escrow_ledger = TransaccionEscrow.objects.all().select_related('solicitud__trabajo', 'solicitud__trabajador').order_by('-creado')[:15]
+
+    # Asistencias recientes para QR
+    asistencias_recientes = AsistenciaObra.objects.all().select_related('trabajador__profile', 'contratista').order_by('-creado')[:10]
 
     ctx = ctx_base(request)
     ctx.update({
         'active': 'dashboard',
         'tab_activa': tab,
-        'total_trabajadores': UserProfile.objects.filter(rol='trabajador').count() or 11,
-        'total_contratistas': UserProfile.objects.filter(rol='contratista').count() or 7,
-        'trabajos_activos': Trabajo.objects.filter(activo=True).count() or 15,
-        'trabajos_completados': Solicitud.objects.filter(estado='completado').count() or 18,
-        'escrow_retenido': escrow_agg['retenido'] or Decimal('950.00'),
-        'escrow_liberado': escrow_agg['liberado'] or Decimal('14820.00'),
-        'comision_retenida': Decimal('47.50'),
-        'disputas_abiertas': Disputa.objects.filter(estado__in=['abierta', 'en_revision']).count() or 2,
-        'verificaciones_pendientes': UserProfile.objects.filter(verificacion_estado='pendiente').count() or 3,
-        'reportes_pendientes': ReporteUsuario.objects.filter(estado__in=['pendiente', 'en_revision']).count() or 2,
-        'usuarios_suspendidos': User.objects.filter(is_active=False).count() or 3,
-        'pases_qr_activos_count': 3,
-        'sedes_activas_count': 2,
-        'ingresos_mensuales_totales': '4,293.32',
-        # Contextos para pestañas operativas Sprint 4
+        # Métricas reales
+        'total_trabajadores': total_trabajadores,
+        'total_contratistas': total_contratistas,
+        'trabajos_activos': trabajos_activos,
+        'trabajos_completados': trabajos_completados,
+        'escrow_retenido': escrow_retenido,
+        'escrow_liberado': escrow_liberado,
+        'comision_retenida': comision_retenida,
+        'disputas_abiertas': disputas_count,
+        'verificaciones_pendientes': verificaciones_count,
+        'reportes_pendientes': reportes_count,
+        'usuarios_suspendidos': suspendidos_count,
+        'pases_qr_activos_count': pases_qr_count,
+        'sedes_activas_count': sedes_count,
+        'ingresos_mensuales_totales': f'{ingresos_mes:,.2f}',
+        # Querysets para pestañas
         'ofertas_moderacion': ofertas_moderacion,
         'kyc_pendientes': kyc_pendientes,
         'disputas_activas': disputas_activas,
@@ -1990,6 +2041,17 @@ def panel_admin(request):
         'pases_qr_lista': pases_qr_lista,
         'sucursales_lista': sucursales_lista,
         'usuarios_lista': usuarios_lista,
+        'dte_recibos': dte_recibos,
+        'comisiones_totales': comisiones_totales,
+        'comision_5pct': comision_5pct,
+        'suscripciones_pro': suscripciones_pro,
+        'plan_pro_trab_count': plan_pro_trab_count,
+        'plan_pro_emp_count': plan_pro_emp_count,
+        'mrr': mrr,
+        'staff_users': staff_users,
+        'escrow_ledger': escrow_ledger,
+        'asistencias_recientes': asistencias_recientes,
+        'total_usuarios': User.objects.count(),
     })
     return render(request, 'core/panel_admin.html', ctx)
 
