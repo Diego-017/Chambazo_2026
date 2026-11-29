@@ -71,6 +71,9 @@
     <a href="{% url 'panel_admin' %}?tab=seguridad" class="sidebar-link {% if request.GET.tab == 'seguridad' %}active{% endif %}">
       <i class="bi bi-shield-lock-fill"></i><span class="link-text">Seguridad, 2FA y Django</span>
     </a>
+    <a href="{% url 'configuracion_sistema' %}" class="sidebar-link {% if active == 'configuracion' %}active{% endif %}">
+      <i class="bi bi-gear-fill"></i><span class="link-text">Configuración Global</span>
+    </a>
   </nav>
   <div class="sidebar-divider"></div>
   <div class="sidebar-bottom">

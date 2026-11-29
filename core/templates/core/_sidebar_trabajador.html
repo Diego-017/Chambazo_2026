@@ -100,6 +100,9 @@
     <a href="{% url 'ajustes_privacidad' %}" class="sidebar-link {% if active == 'privacidad' %}active{% endif %}">
       <i class="bi bi-shield-lock"></i><span class="link-text">Privacidad y 2FA</span>
     </a>
+    <a href="{% url 'configuracion_sistema' %}" class="sidebar-link {% if active == 'configuracion' %}active{% endif %}">
+      <i class="bi bi-gear-fill"></i><span class="link-text">Configuración</span>
+    </a>
     <a href="{% url 'centro_ayuda' %}" class="sidebar-link {% if active == 'ayuda' %}active{% endif %}">
       <i class="bi bi-question-circle"></i><span class="link-text">Centro de Ayuda</span>
     </a>

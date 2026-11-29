@@ -3929,3 +3929,89 @@ def admin_enviar_push_email(request):
         )
         messages.success(request, f'✓ Se han despachado {total} notificaciones push por correo electrónico a los usuarios ({rol}).')
     return redirect('/admin-chambazo/?tab=radar')
+
+
+# ── Módulo de Configuración Integral del Sistema ─────────────────────────────
+@login_required
+def configuracion_sistema(request):
+    """Módulo unificado de Configuración para Administrador, Contratista y Trabajador.
+    Incluye: Cambio de Tema (Oscuro/Claro), Notificaciones Push a Correo,
+    Privacidad, Seguridad 2FA y Preferencias Operativas.
+    """
+    user = request.user
+    profile = user.profile
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'guardar')
+
+        # 1. Enviar notificación push de prueba al correo del usuario actual
+        if action == 'enviar_prueba_push':
+            tipo_prueba = request.POST.get('tipo_prueba', 'motivacional')
+            from .email_utils import enviar_notificacion_push_email
+
+            if tipo_prueba == 'motivacional':
+                asunto = "¡Tu esfuerzo construye El Salvador!"
+                cuerpo = f"Hola <strong>{user.first_name or user.username}</strong>, este es un mensaje motivacional de prueba. Recuerda que la constancia y disciplina en tus labores técnicas te abren puertas a proyectos de mayor envergadura."
+                icono = "⚡"
+                categoria = "💪 Mensaje Motivacional"
+                cta = "Ver Mi Panel de Trabajo"
+            elif tipo_prueba == 'trabajo_nuevo':
+                asunto = "¡Nueva Oportunidad: Electricista para Residencial en Santa Tecla!"
+                cuerpo = f"Hola <strong>{user.first_name or user.username}</strong>, se ha publicado una vacante con presupuesto de <strong>$450.00 USD</strong> respaldada 100% con custodia Escrow. ¡Postúlate de inmediato!"
+                icono = "🔨"
+                categoria = "🔨 Nueva Chamba Disponible"
+                cta = "Ver Chamba y Postularme"
+            else:
+                asunto = "¡Nuevo Proyecto en Cuadrilla: Remodelación Integral!"
+                cuerpo = f"Hola <strong>{user.first_name or user.username}</strong>, hay una cuadrilla activa en San Salvador buscando técnicos especialistas con pago individual garantizado."
+                icono = "🏢"
+                categoria = "🏢 Proyecto Nuevo en Cuadrilla"
+                cta = "Ver Modo Cuadrilla"
+
+            ok = enviar_notificacion_push_email(
+                user=user,
+                titulo=asunto,
+                mensaje=cuerpo,
+                cta_texto=cta,
+                cta_url="/",
+                icono=icono,
+                categoria=categoria
+            )
+            if ok:
+                messages.success(request, f'🎉 ¡Notificación push enviada con éxito a tu correo ({user.email})! Revisa tu bandeja de entrada o spam.')
+            else:
+                messages.warning(request, f'No se pudo enviar el correo. Verifica que tu dirección {user.email} sea válida.')
+            return redirect('configuracion_sistema')
+
+        # 2. Guardar preferencias de configuración
+        elif action == 'guardar':
+            profile.notif_email = ('notif_email' in request.POST)
+            profile.notif_sistema = ('notif_sistema' in request.POST)
+            profile.notif_recordatorios = ('notif_recordatorios' in request.POST)
+            profile.notif_mensajes = ('notif_mensajes' in request.POST)
+
+            # Preferencias adicionales
+            ubicacion = request.POST.get('ubicacion', '').strip()
+            if ubicacion:
+                profile.ubicacion = ubicacion
+
+            telefono = request.POST.get('telefono', '').strip()
+            if telefono:
+                profile.telefono = telefono
+
+            disponible = ('disponible' in request.POST)
+            profile.disponible = disponible
+
+            profile.save()
+            messages.success(request, '✓ Configuraciones de cuenta, tema y notificaciones guardadas exitosamente.')
+            return redirect('configuracion_sistema')
+
+    ctx = ctx_base(request)
+    ctx.update({
+        'active': 'configuracion',
+        'profile': profile,
+        'user': user,
+        'site_email': user.email,
+        'rol_usuario': profile.rol,
+    })
+    return render(request, 'core/configuracion.html', ctx)
