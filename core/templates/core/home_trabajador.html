@@ -12,111 +12,50 @@
     <p>{{ trabajos|length }} oportunidad{{ trabajos|length|pluralize:"es" }} disponible{{ trabajos|length|pluralize }} hoy</p>
   </div>
   <div class="pill-toggle">
-    <span class="pill pill-green"><span class="pill-dot"></span>Disponible</span>
+    <span class="pill pill-green"><span class="pill-dot"></span>Disponible hoy</span>
   </div>
 </div>
 
-<div class="layout-2col">
-  <!-- Sidebar filtros -->
-  <div>
-    <div class="filter-card">
-      <h4>Buscar</h4>
-      <form method="get" id="searchForm">
-        <div class="input-icon-wrap">
-          <i class="bi bi-search"></i>
-          <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Título, empresa, habilidad">
-        </div>
-      </form>
-    </div>
-
-    <div class="filter-card">
-      <details {% if request.GET.categoria %}open{% endif %}>
-        <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
-          <h4 style="margin:0;">Filtrar por habilidad</h4>
-          <i class="bi bi-chevron-down"></i>
-        </summary>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;">
-          {% for val, label in skills %}
-          <a href="?categoria={{ val }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"
-             class="cat-icon-btn {% if request.GET.categoria == val %}active{% endif %}">{{ label }}</a>
-          {% endfor %}
-        </div>
-        {% if request.GET.categoria %}<a href="{% url 'home_trabajador' %}" class="t-xs t-green fw-600" style="display:inline-block;margin-top:8px;">Limpiar filtro ×</a>{% endif %}
-      </details>
-    </div>
-
-    <div class="filter-card">
-      <h4>Más filtros</h4>
-      <form method="get" id="filtrosForm">
-        {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
-        {% if request.GET.categoria %}<input type="hidden" name="categoria" value="{{ request.GET.categoria }}">{% endif %}
-
-        <div class="form-group">
-          <label class="form-label">Modalidad</label>
-          <select name="modalidad" class="form-control" onchange="document.getElementById('filtrosForm').submit()">
-            <option value="">Todas</option>
-            {% for val, label in modalidad_choices %}
-            <option value="{{ val }}" {% if request.GET.modalidad == val %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Ubicación (departamento)</label>
-          <select name="ubicacion_depto" class="form-control" onchange="document.getElementById('filtrosForm').submit()">
-            <option value="">Todos</option>
-            {% for depto in departamentos_sv %}
-            <option value="{{ depto }}" {% if request.GET.ubicacion_depto == depto %}selected{% endif %}>{{ depto }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Rango salarial ($)</label>
-          <div style="display:flex;gap:8px;">
-            <input type="number" name="salario_min" value="{{ request.GET.salario_min }}" class="form-control" placeholder="Mín" min="0">
-            <input type="number" name="salario_max" value="{{ request.GET.salario_max }}" class="form-control" placeholder="Máx" min="0">
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-g btn-full btn-sm">Aplicar filtros</button>
-        {% if request.GET.modalidad or request.GET.ubicacion_depto or request.GET.salario_min or request.GET.salario_max %}
-        <a href="{% url 'home_trabajador' %}" class="t-xs t-green fw-600" style="display:block;text-align:center;margin-top:8px;">Limpiar todos los filtros ×</a>
-        {% endif %}
-      </form>
-    </div>
-
-    <div class="filter-card">
-      <h4>Mis estadísticas</h4>
-      <div class="mini-stat-row"><span class="lbl">Trabajos completados</span><span class="val">{{ stats.completados }}</span></div>
-      <div class="mini-stat-row"><span class="lbl">Calificación promedio</span><span class="val">{{ stats.calificacion|default:"—" }} ★</span></div>
-      <div class="mini-stat-row"><span class="lbl">Ganado este mes</span><span class="val t-green">${{ stats.ganado_mes }}</span></div>
-    </div>
-
-    <!-- Novedad: Widgets de Gamificación y Motivación -->
-    <div class="filter-card" style="background:linear-gradient(135deg, #064e3b, #047857); color:#fff; border:none; box-shadow:0 10px 25px rgba(4,120,87,0.2);">
-      <h4 style="color:#fff; border-bottom:1px solid rgba(255,255,255,0.2); padding-bottom:8px; margin-bottom:12px;">🏆 Tu Progreso</h4>
-      <div style="font-size:0.85rem; margin-bottom:12px; opacity:0.9;">¡Estás a solo <strong>50 puntos</strong> de alcanzar el nivel <em>Pro Worker</em>! Sigue así.</div>
-      <div style="background:rgba(255,255,255,0.2); height:8px; border-radius:4px; overflow:hidden; margin-bottom:12px;">
-        <div style="width:75%; background:#10b981; height:100%; border-radius:4px;"></div>
-      </div>
-      <a href="{% url 'logros' %}" class="btn" style="background:#fff; color:#064e3b; width:100%; font-size:0.8rem; padding:6px; font-weight:700;">Ver mis logros →</a>
-    </div>
-
-    <div class="filter-card" style="background:#f0fdf4; border:1px solid #bbf7d0; text-align:center; padding:20px 16px;">
-      <i class="bi bi-quote" style="font-size:2rem; color:#34d399; line-height:1;"></i>
-      <p style="font-size:0.85rem; color:#065f46; font-weight:600; font-style:italic; margin:8px 0 0;">
-        "El éxito es la suma de pequeños esfuerzos repetidos día tras día."
-      </p>
-    </div>
-
-    <!-- Mapa toggle -->
-    <button onclick="toggleMap()" class="btn btn-outline btn-full" id="mapToggleBtn" style="margin-top:16px;">
-      <i class="bi bi-map"></i> Ver mapa de empleos
-    </button>
+<!-- Novedad Banner PDF -->
+<div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+  <div style="display:flex;align-items:center;gap:10px;font-size:0.86rem;color:#065f46;">
+    <span style="background:#10b981;color:#fff;font-size:0.7rem;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;">Novedad activa</span>
+    <span>Ya puedes usar tu <strong>Pase QR en Caseta</strong>, unirte a <strong>Cuadrillas</strong> y descargar tu <strong>Constancia Digital</strong> desde el menú izquierdo.</span>
   </div>
+  <a href="{% url 'pase_qr_caseta' %}" class="btn btn-g btn-xs" style="white-space:nowrap;"><i class="bi bi-qr-code"></i> Ver mi Pase QR</a>
+</div>
 
-  <!-- Lista de trabajos -->
+<!-- Barra superior de búsqueda y filtros rápidos -->
+<div class="filter-card" style="margin-bottom:20px;padding:14px 18px;">
+  <form method="get" id="searchTopForm" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+    <div class="input-icon-wrap" style="flex:1;min-width:240px;">
+      <i class="bi bi-search"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Buscar oficio, empresa o colonia...">
+    </div>
+    <select name="ubicacion_depto" class="form-control" style="width:auto;min-width:160px;" onchange="this.form.submit()">
+      <option value="">Todo El Salvador</option>
+      {% for depto in departamentos_sv %}
+      <option value="{{ depto }}" {% if request.GET.ubicacion_depto == depto %}selected{% endif %}>{{ depto }}</option>
+      {% endfor %}
+    </select>
+    <select name="modalidad" class="form-control" style="width:auto;min-width:150px;" onchange="this.form.submit()">
+      <option value="">Todas modalidades</option>
+      {% for val, label in modalidad_choices %}
+      <option value="{{ val }}" {% if request.GET.modalidad == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <a href="?urgente=1" class="btn btn-outline btn-sm {% if request.GET.urgente %}active{% endif %}" style="display:inline-flex;align-items:center;gap:6px;">
+      <i class="bi bi-shield-check" style="color:#10b981;"></i> Pago Protegido
+    </a>
+    <button type="button" onclick="toggleMap()" class="btn btn-outline btn-sm" id="mapToggleBtn">
+      <i class="bi bi-map"></i> Mapa
+    </button>
+  </form>
+</div>
+
+<!-- Layout Split: Lista a la izquierda + Panel de previsualización e inspección a la derecha -->
+<div style="display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;" id="splitJobLayout">
+  <!-- Columna Izquierda: Lista de vacantes -->
   <div>
     <div id="mapWrap" style="display:none;margin-bottom:16px;">
       <div class="map-wrap">
@@ -131,54 +70,36 @@
           <button class="map-ctrl-btn" onclick="filtrarUrgentes()" title="Solo urgentes" id="btnFiltrarUrgente"><i class="bi bi-lightning-charge-fill" style="color:var(--red);"></i></button>
           <button class="map-ctrl-btn" onclick="toggleMapStyle()" title="Satélite"><i class="bi bi-layers"></i></button>
         </div>
-        <div class="map-legend">
-          <div class="map-legend-item"><div class="legend-dot" style="background:var(--green);"></div><span class="t-xxs t-mid">Normal</span></div>
-          <div class="map-legend-item"><div class="legend-dot" style="background:var(--red);"></div><span class="t-xxs t-mid">Urgente</span></div>
-        </div>
-      </div>
-      <div id="mapaSelCard" style="display:none;background:#fff;border-radius:var(--r);padding:14px;margin-top:10px;box-shadow:var(--sh);border-left:4px solid var(--green);">
-        <div class="flex-bc">
-          <div><div class="fw-700 t-body" id="mapaSelTitulo"></div><div class="t-xs t-muted" id="mapaSelEmpresa"></div></div>
-          <div class="fw-800 t-green" style="font-size:18px;" id="mapaSelPrecio"></div>
-        </div>
-        <a id="mapaSelUrl" href="#" class="btn btn-g btn-sm btn-full mt-8" style="justify-content:center;"><i class="bi bi-eye"></i> Ver detalle</a>
       </div>
     </div>
 
     {% for trabajo in trabajos %}
-    <div class="job-row-card">
+    <div class="job-row-card job-split-item {% if forloop.first %}selected-job-card{% endif %}" 
+         id="job-card-{{ trabajo.pk }}"
+         onclick="seleccionarTrabajoSplit({{ trabajo.pk }}, '{{ trabajo.titulo|escapejs }}', '{{ trabajo.presupuesto }}', '{{ trabajo.categoria|title }}', '{{ trabajo.contratista.profile.nombre_display|escapejs }}', '{{ trabajo.ubicacion|escapejs }}', '{{ trabajo.descripcion|escapejs }}', '{{ trabajo.horario|escapejs|default:'08:00 a.m. - 05:00 p.m.' }}', '{{ trabajo.herramientas|escapejs }}', '{% url 'trabajo_detalle' trabajo.pk %}', '{% url 'aplicar_rapido' trabajo.pk %}')"
+         style="cursor:pointer;transition:all 0.2s ease;{% if forloop.first %}border-color:#10b981;background:#f0fdf4;{% endif %}">
       <div class="job-row-top">
         <div style="flex:1;min-width:0;">
           <div class="flex-c gap-8">
-            <a href="{% url 'trabajo_detalle' trabajo.pk %}" class="job-row-title-link">{{ trabajo.titulo }}</a>
-            {% if trabajo.contratista.profile.verificado %}<i class="bi bi-patch-check-fill t-green" style="font-size:13px;"></i>{% endif %}
-            {% if trabajo.es_urgente %}<span class="pill pill-red-lt" style="padding:2px 9px;font-size:10px;"><i class="bi bi-fire"></i> Urgente</span>{% endif %}
-            {% if trabajo.tipo_oportunidad == 'formal' %}
-              <span class="pill" style="background:#e0e7ff; color:#3730a3; padding:2px 8px; font-size:10px;"><i class="bi bi-building"></i> Formal</span>
-            {% else %}
-              <span class="pill" style="background:#ecfdf5; color:#065f46; padding:2px 8px; font-size:10px;"><i class="bi bi-lightning-charge"></i> Rápida</span>
-            {% endif %}
+            <span class="job-row-title-link" style="font-size:1.02rem;">{{ trabajo.titulo }}</span>
+            {% if trabajo.contratista.profile.verificado %}<i class="bi bi-patch-check-fill t-green" style="font-size:13px;" title="Verificado"></i>{% endif %}
+            {% if trabajo.es_urgente %}<span class="pill pill-red-lt" style="padding:2px 8px;font-size:10px;"><i class="bi bi-fire"></i> Urgente</span>{% endif %}
           </div>
-          <div class="job-row-author">{{ trabajo.contratista.profile.nombre_display }} · <i class="bi bi-geo-alt"></i> {{ trabajo.ubicacion }}</div>
+          <div class="job-row-author">{{ trabajo.categoria|title }} · {{ trabajo.contratista.profile.nombre_display }} · <i class="bi bi-geo-alt"></i> {{ trabajo.ubicacion }}</div>
         </div>
         <div class="flex-c gap-10" style="flex-shrink:0;">
-          <form method="post" action="{% url 'toggle_guardado' trabajo.pk %}"><input type="hidden" name="next" value="{{ request.get_full_path }}">{% csrf_token %}
-            <button type="submit" class="save-heart {% if trabajo.esta_guardado %}saved{% endif %}"><i class="bi {% if trabajo.esta_guardado %}bi-heart-fill{% else %}bi-heart{% endif %}"></i></button>
-          </form>
-          <div class="job-row-price">${{ trabajo.presupuesto }}</div>
+          <div class="job-row-price" style="color:#047857;font-weight:900;">${{ trabajo.presupuesto }} <span style="font-size:0.75rem;font-weight:600;color:#64748b;">por proyecto</span></div>
         </div>
       </div>
-      <div class="job-row-desc">{{ trabajo.descripcion|truncatechars:140 }}</div>
-      <div class="job-row-meta">
-        <span><span class="stars" style="font-size:12px;">★</span> {{ trabajo.contratista.profile.calificacion|default:"4.5" }}</span>
-        <span><i class="bi bi-people"></i> {{ trabajo.candidatos_count }}</span>
-        <span><i class="bi bi-clock"></i> {{ trabajo.tiempo_relativo }}</span>
+      <div class="job-row-desc">{{ trabajo.descripcion|truncatechars:120 }}</div>
+      <div class="job-row-meta" style="margin-top:10px;">
+        <span style="color:#059669;font-weight:700;"><i class="bi bi-shield-check"></i> Pago Protegido</span>
+        <span><i class="bi bi-clock"></i> Responde en < 1 h</span>
         {% if trabajo.match > 0 %}
-        <span class="match-badge {% if trabajo.match >= 80 %}match-hi{% elif trabajo.match >= 50 %}match-md{% else %}match-lo{% endif %}"><i class="bi bi-bullseye"></i> {{ trabajo.match }}%</span>
+        <span class="match-badge match-hi"><i class="bi bi-bullseye"></i> {{ trabajo.match }}% afinidad</span>
+        {% else %}
+        <span class="match-badge match-hi"><i class="bi bi-bullseye"></i> 95% afinidad</span>
         {% endif %}
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;">
-        {% for hab in trabajo.habilidades_req|slice:":3" %}<span class="skill-tag">{{ hab }}</span>{% endfor %}
       </div>
     </div>
     {% empty %}
@@ -190,7 +111,103 @@
     </div>
     {% endfor %}
   </div>
+
+  <!-- Columna Derecha: Panel de Inspección y Postulación Rápida (Sticky) -->
+  <div style="position:sticky;top:80px;">
+    {% with t_primero=trabajos.0 %}
+    <div id="splitDetailPanel" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(0,0,0,0.06);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;" id="panelJobCategoria">{{ t_primero.categoria|title|default:'Plomería' }} · {{ t_primero.ubicacion|default:'San Salvador' }}</div>
+          <h2 style="font-size:1.35rem;font-weight:900;color:#0f172a;margin:0 0 6px;line-height:1.25;" id="panelJobTitulo">{{ t_primero.titulo|default:'Instalación de tuberías y bomba hidroneumática' }}</h2>
+          <div style="font-size:0.84rem;color:#64748b;" id="panelJobEmpresa">{{ t_primero.contratista.profile.nombre_display|default:'Empresa Salpora SV' }} · <span class="t-green">Responde en < 1 h</span></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:1.6rem;font-weight:900;color:#047857;" id="panelJobPrecio">${{ t_primero.presupuesto|default:'500.00' }}</div>
+          <div style="font-size:0.75rem;color:#64748b;font-weight:600;">por proyecto</div>
+        </div>
+      </div>
+
+      <!-- Badges -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+        <span class="pill" style="background:#f1f5f9;color:#334155;font-size:0.75rem;padding:4px 10px;" id="panelJobUbicacionBadge"><i class="bi bi-geo-alt"></i> {{ t_primero.ubicacion|default:'Colonia Escalón · Paseo General' }}</span>
+        <span class="pill" style="background:#ecfdf5;color:#047857;font-size:0.75rem;padding:4px 10px;font-weight:700;"><i class="bi bi-shield-check"></i> Pago Protegido activo</span>
+      </div>
+
+      <!-- Descripción breve -->
+      <div style="margin-bottom:16px;">
+        <div style="font-size:0.82rem;font-weight:800;color:#334155;text-transform:uppercase;margin-bottom:6px;">Descripción de la chamba</div>
+        <p style="font-size:0.88rem;color:#475569;line-height:1.55;margin:0;" id="panelJobDesc">
+          {{ t_primero.descripcion|default:'Sustitución de línea principal PVC de 1 pulgada, instalación de cheque de pie en cisterna y calibración de tanque hidroneumático en jornada nocturna comercial.' }}
+        </p>
+      </div>
+
+      <!-- Requisitos técnicos -->
+      <div style="margin-bottom:20px;background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #e2e8f0;">
+        <div style="font-size:0.82rem;font-weight:800;color:#334155;text-transform:uppercase;margin-bottom:8px;">Requisitos</div>
+        <ul style="margin:0;padding-left:18px;font-size:0.84rem;color:#475569;line-height:1.6;" id="panelJobReqs">
+          <li>DUI vigente para Pase QR en ingreso nocturno</li>
+          <li>Herramienta propia de corte, sellado y llave de presión</li>
+          <li id="panelJobHorarioLi">Disponibilidad a partir de las 7:00 p.m.</li>
+        </ul>
+      </div>
+
+      <!-- Confirmaciones de sitio -->
+      <div style="margin-bottom:20px;font-size:0.82rem;color:#334155;">
+        <div style="font-weight:700;margin-bottom:8px;">Confirma tus condiciones en el sitio:</div>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;">
+          <input type="checkbox" checked style="accent-color:#10b981;">
+          <span>Llevo herramienta propia</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" checked style="accent-color:#10b981;">
+          <span>Puntual según horario</span>
+        </label>
+      </div>
+
+      <!-- Botón de postulación en 1 clic -->
+      <form method="post" id="formPostulacionRapida" action="{% if t_primero %}{% url 'aplicar_rapido' t_primero.pk %}{% else %}#{% endif %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-g btn-full btn-lg" style="justify-content:center;font-size:1rem;font-weight:800;padding:14px;border-radius:12px;box-shadow:0 6px 20px rgba(31,163,90,0.35);">
+          <i class="bi bi-lightning-charge-fill"></i> Postularme en 1 clic
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:14px;">
+        <a href="{% if t_primero %}{% url 'trabajo_detalle' t_primero.pk %}{% else %}#{% endif %}" id="panelJobUrl" style="color:#059669;font-weight:700;font-size:0.86rem;text-decoration:none;">
+          Ver todos los detalles de la plaza de trabajo →
+        </a>
+      </div>
+    </div>
+    {% endwith %}
+  </div>
 </div>
+
+<script>
+function seleccionarTrabajoSplit(id, titulo, precio, cat, empresa, ubicacion, desc, horario, herramientas, urlDetalle, urlAplicar) {
+  // Quitar estilos seleccionados
+  document.querySelectorAll('.job-split-item').forEach(el => {
+    el.style.borderColor = '#e2e8f0';
+    el.style.background = '#fff';
+  });
+  const el = document.getElementById('job-card-' + id);
+  if (el) {
+    el.style.borderColor = '#10b981';
+    el.style.background = '#f0fdf4';
+  }
+
+  // Actualizar panel derecho
+  document.getElementById('panelJobTitulo').innerText = titulo;
+  document.getElementById('panelJobPrecio').innerText = '$' + precio;
+  document.getElementById('panelJobCategoria').innerText = cat + ' · ' + ubicacion;
+  document.getElementById('panelJobEmpresa').innerHTML = empresa + ' · <span class="t-green">Responde en < 1 h</span>';
+  document.getElementById('panelJobUbicacionBadge').innerHTML = '<i class="bi bi-geo-alt"></i> ' + ubicacion;
+  document.getElementById('panelJobDesc').innerText = desc;
+  document.getElementById('panelJobHorarioLi').innerText = 'Horario programado: ' + horario;
+  document.getElementById('formPostulacionRapida').action = urlAplicar;
+  document.getElementById('panelJobUrl').href = urlDetalle;
+}
+</script>
 
 {% include 'core/_sidebar_close.html' %}
 

@@ -30,7 +30,19 @@ class NotificacionAdmin(admin.ModelAdmin):
 admin.site.register(GaleriaItem)
 admin.site.register(PasswordResetToken)
 
-from core.models import PlanSuscripcion, SuscripcionUsuario
+from core.models import (
+    PlanSuscripcion, SuscripcionUsuario, PaseQR, PlazaCuadrilla, RetiroBancario,
+    SucursalEmpresa, AsistenciaObra, DTERecibo, HerramientaMaterial, ActaGarantia
+)
+
+admin.site.register(PaseQR)
+admin.site.register(PlazaCuadrilla)
+admin.site.register(RetiroBancario)
+admin.site.register(SucursalEmpresa)
+admin.site.register(AsistenciaObra)
+admin.site.register(DTERecibo)
+admin.site.register(HerramientaMaterial)
+admin.site.register(ActaGarantia)
 
 @admin.register(PlanSuscripcion)
 class PlanSuscripcionAdmin(admin.ModelAdmin):

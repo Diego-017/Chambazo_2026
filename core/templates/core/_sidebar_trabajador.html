@@ -17,6 +17,17 @@
       <i class="bi bi-card-checklist"></i><span class="link-text">Mis solicitudes</span>
       {% if solicitudes_pend_count > 0 %}<span class="sidebar-badge">{{ solicitudes_pend_count }}</span>{% endif %}
     </a>
+    <a href="{% url 'pase_qr_caseta' %}" class="sidebar-link {% if active == 'pase_qr' %}active{% endif %}">
+      <i class="bi bi-qr-code-scan"></i><span class="link-text">Pase QR en Caseta</span>
+      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
+    </a>
+    <a href="{% url 'modo_cuadrilla' %}" class="sidebar-link {% if active == 'cuadrilla' %}active{% endif %}">
+      <i class="bi bi-people-fill"></i><span class="link-text">Modo Cuadrilla</span>
+      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
+    </a>
+    <a href="{% url 'constancia_digital' %}" class="sidebar-link {% if active == 'constancia' %}active{% endif %}">
+      <i class="bi bi-patch-check-fill"></i><span class="link-text">Constancia Digital</span>
+    </a>
     <a href="{% url 'guardados' %}" class="sidebar-link {% if active == 'guardados' %}active{% endif %}">
       <i class="bi bi-heart"></i><span class="link-text">Guardados</span>
     </a>
@@ -24,7 +35,11 @@
       <i class="bi bi-chat-dots"></i><span class="link-text">Mensajes</span>
     </a>
     <a href="{% url 'ganancias' %}" class="sidebar-link {% if active == 'ganancias' %}active{% endif %}">
-      <i class="bi bi-wallet2"></i><span class="link-text">Ganancias</span>
+      <i class="bi bi-wallet2"></i><span class="link-text">Ganancias y Resguardo</span>
+    </a>
+    <a href="{% url 'herramientas_obra' %}" class="sidebar-link {% if active == 'herramientas' %}active{% endif %}">
+      <i class="bi bi-tools"></i><span class="link-text">Herramientas de Obra</span>
+      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
     </a>
     <a href="{% url 'mi_agenda' %}" class="sidebar-link {% if active == 'agenda' %}active{% endif %}">
       <i class="bi bi-calendar3"></i><span class="link-text">Mi Agenda</span>

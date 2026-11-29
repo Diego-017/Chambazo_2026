@@ -72,7 +72,9 @@ class TrabajoForm(forms.ModelForm):
             'ubicacion', 'presupuesto', 'es_urgente', 'modalidad', 'duracion',
             'verificacion_requerida', 'fecha_inicio', 'fecha_limite',
             'nivel_experiencia', 'herramientas', 'horario', 'vacantes_disponibles',
-            'transporte_propio', 'contacto_emergencia_sitio'
+            'transporte_propio', 'contacto_emergencia_sitio',
+            'es_cuadrilla', 'foto_referencia_1', 'foto_referencia_2', 'foto_referencia_3',
+            'pregunta_filtro_1', 'pregunta_filtro_2'
         ]
         widgets = {
             'titulo':       forms.TextInput(attrs={'class':'form-control','placeholder':'Ej: Instalación eléctrica residencial'}),
@@ -92,9 +94,15 @@ class TrabajoForm(forms.ModelForm):
             'nivel_experiencia': forms.Select(attrs={'class':'form-control'}),
             'herramientas': forms.Select(attrs={'class':'form-control'}),
             'horario': forms.TextInput(attrs={'class':'form-control', 'placeholder':'Ej: 8:00 AM - 5:00 PM'}),
-            'vacantes_disponibles': forms.NumberInput(attrs={'class':'form-control', 'min':'1'}),
+            'vacantes_disponibles': forms.NumberInput(attrs={'class':'form-control', 'min':'1', 'id':'id_vacantes_input'}),
             'transporte_propio': forms.CheckboxInput(),
             'contacto_emergencia_sitio': forms.TextInput(attrs={'class':'form-control', 'placeholder':'Nombre y teléfono de encargado en sitio'}),
+            'es_cuadrilla': forms.CheckboxInput(attrs={'id':'id_es_cuadrilla_chk'}),
+            'foto_referencia_1': forms.FileInput(attrs={'class':'form-control', 'accept':'image/*'}),
+            'foto_referencia_2': forms.FileInput(attrs={'class':'form-control', 'accept':'image/*'}),
+            'foto_referencia_3': forms.FileInput(attrs={'class':'form-control', 'accept':'image/*'}),
+            'pregunta_filtro_1': forms.TextInput(attrs={'class':'form-control', 'placeholder':'Ej: ¿Cuenta con herramienta propia? (Sí/No)'}),
+            'pregunta_filtro_2': forms.TextInput(attrs={'class':'form-control', 'placeholder':'Ej: ¿Disponibilidad inmediata para iniciar? (Sí/No)'}),
         }
 
 

@@ -116,6 +116,14 @@ class UserProfile(models.Model):
     
     # Nuevos campos para Trabajador
     dui         = models.CharField(max_length=20, blank=True, help_text='Documento Único de Identidad')
+    saldo_disponible = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('240.00'), help_text='Saldo disponible para retiro')
+    saldo_resguardo  = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('380.00'), help_text='Fondos en resguardo Escrow')
+    strikes     = models.PositiveIntegerField(default=0, help_text='Historial de strikes por inasistencia o falta')
+    cuenta_suspendida = models.BooleanField(default=False, help_text='Indica si la cuenta está suspendida por moderación')
+    codigo_constancia = models.CharField(max_length=50, blank=True, default='CHZ-CONST-2026-8911')
+    obras_completadas = models.PositiveIntegerField(default=18)
+    puntualidad_pct = models.PositiveIntegerField(default=99)
+    horas_validadas = models.PositiveIntegerField(default=342)
     vehiculo    = models.CharField(max_length=30, choices=[
         ('ninguno', 'Ninguno / Transporte público'),
         ('moto', 'Motocicleta'),
@@ -273,6 +281,15 @@ class Trabajo(models.Model):
     vacantes_disponibles = models.PositiveIntegerField(default=1)
     transporte_propio = models.BooleanField(default=False)
     contacto_emergencia_sitio = models.CharField(max_length=150, blank=True)
+
+    # Optimizaciones PDF: Cuadrilla, Fotos de referencia y Preguntas filtro
+    es_cuadrilla = models.BooleanField(default=False, help_text='Agrupar como cuadrilla multidisciplinaria')
+    foto_referencia_1 = models.ImageField(upload_to='referencias_trabajo/', null=True, blank=True)
+    foto_referencia_2 = models.ImageField(upload_to='referencias_trabajo/', null=True, blank=True)
+    foto_referencia_3 = models.ImageField(upload_to='referencias_trabajo/', null=True, blank=True)
+    pregunta_filtro_1 = models.CharField(max_length=200, blank=True, help_text='Ej: ¿Tiene licencia vigente?')
+    pregunta_filtro_2 = models.CharField(max_length=200, blank=True, help_text='Ej: ¿Cuenta con herramienta propia?')
+    aprobado_moderacion = models.BooleanField(default=True, help_text='Aprobado por el filtro anti-spam / moderador')
 
     # Tarifas y Pago con Tarjeta
     comision_plataforma = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
@@ -864,4 +881,155 @@ class SolicitudBajaCuenta(models.Model):
 
     def __str__(self):
         return f"Baja de {self.usuario.username} - Efectiva: {self.fecha_efectiva.strftime('%d/%m/%Y') if self.fecha_efectiva else 'Pendiente'}"
+
+
+# ── NUEVOS MÓDULOS DE OPERACIÓN Y GESTIÓN EMPRESARIAL ────────────────────────────
+
+class PaseQR(models.Model):
+    """Pase digital de ingreso para casetas de vigilancia, residenciales y condominios."""
+    MODALIDADES = [
+        ('peatonal', 'Peatonal'),
+        ('motocicleta', 'Motocicleta P-4821'),
+        ('cuadrilla', 'Pick-up / Panel / Cuadrilla'),
+    ]
+    ESTADOS = [
+        ('activo', 'Activo'),
+        ('en_obra', 'En obra'),
+        ('esperando', 'Esperando ingreso'),
+        ('vencido', 'Vencido / Alerta'),
+    ]
+    codigo = models.CharField(max_length=50, unique=True, default='CHZ-QR-9942')
+    trabajador = models.ForeignKey(User, on_delete=models.CASCADE, related_name='pases_qr')
+    contratista = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='pases_emitidos')
+    trabajo = models.ForeignKey(Trabajo, on_delete=models.SET_NULL, null=True, blank=True)
+    destino = models.CharField(max_length=200, default='Residencial Los Sueños · Santa Tecla')
+    modalidad_ingreso = models.CharField(max_length=30, choices=MODALIDADES, default='peatonal')
+    horario_autorizado = models.CharField(max_length=100, default='08:00 a.m. - 05:00 p.m.')
+    estado = models.CharField(max_length=30, choices=ESTADOS, default='activo')
+    checkin_hora = models.CharField(max_length=50, default='08:04 a.m.', blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f"Pase {self.codigo} - {self.trabajador.username} ({self.destino})"
+
+
+class PlazaCuadrilla(models.Model):
+    """Plaza de trabajo individual dentro de una cuadrilla multidisciplinaria."""
+    trabajo = models.ForeignKey(Trabajo, on_delete=models.CASCADE, related_name='plazas_cuadrilla')
+    rol_plaza = models.CharField(max_length=100, help_text='Ej: Maestro de obra, Electricista, Plomero')
+    salario_asignado = models.DecimalField(max_digits=10, decimal_places=2)
+    cubierta = models.BooleanField(default=False)
+    trabajador = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='plazas_cuadrilla_asignadas')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.rol_plaza} (${self.salario_asignado}) en {self.trabajo.titulo}"
+
+
+class RetiroBancario(models.Model):
+    """Solicitud de desembolso / retiro de fondos a cuentas bancarias locales."""
+    METODOS = [
+        ('banco_agricola', 'Banco Agrícola'),
+        ('puntoxpress', 'PuntoXpress'),
+    ]
+    ESTADOS = [
+        ('pendiente', 'Pendiente de transferencia'),
+        ('completado', 'Transferencia confirmada'),
+    ]
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='retiros')
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    metodo = models.CharField(max_length=50, choices=METODOS, default='banco_agricola')
+    cuenta_destino = models.CharField(max_length=60)
+    estado = models.CharField(max_length=30, choices=ESTADOS, default='pendiente')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f"Retiro ${self.monto} - {self.usuario.username} ({self.estado})"
+
+
+class SucursalEmpresa(models.Model):
+    """Sedes y sucursales de empresas contratistas con encargados en sitio."""
+    empresa = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sucursales')
+    nombre_sede = models.CharField(max_length=150)
+    ubicacion = models.CharField(max_length=200)
+    encargado_nombre = models.CharField(max_length=150)
+    encargado_contacto = models.CharField(max_length=100, blank=True)
+    epp_obligatorio = models.BooleanField(default=True)
+    pases_activos = models.PositiveIntegerField(default=5)
+    activa = models.BooleanField(default=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.nombre_sede} - {self.empresa.profile.empresa or self.empresa.username}"
+
+
+class AsistenciaObra(models.Model):
+    """Registro y bitácora en tiempo real de llegadas mediante escaneo de Pase QR."""
+    ESTADOS = [
+        ('en_obra', 'En obra'),
+        ('pendiente_ingreso', 'Pendiente ingreso'),
+        ('completado', 'Jornada completada'),
+    ]
+    contratista = models.ForeignKey(User, on_delete=models.CASCADE, related_name='asistencias_obra')
+    trabajador = models.ForeignKey(User, on_delete=models.CASCADE, related_name='registros_asistencia')
+    trabajo_titulo = models.CharField(max_length=200)
+    ubicacion = models.CharField(max_length=200)
+    hora_checkin = models.CharField(max_length=50, default='08:04 a.m.')
+    estado = models.CharField(max_length=50, choices=ESTADOS, default='en_obra')
+    avance_reportado = models.CharField(max_length=50, default='85% avance reportado')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f"{self.trabajador.username} - {self.trabajo_titulo} ({self.estado})"
+
+
+class DTERecibo(models.Model):
+    """Control de presupuestos, recibos y facturación electrónica DTE / Hacienda."""
+    contratista = models.ForeignKey(User, on_delete=models.CASCADE, related_name='dtes_emitidos')
+    numero_dte = models.CharField(max_length=50, default='DTE-2026-001')
+    concepto = models.CharField(max_length=200)
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    estado = models.CharField(max_length=50, default='Listo para emitir DTE')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.numero_dte}: {self.concepto} (${self.monto})"
+
+
+class HerramientaMaterial(models.Model):
+    """Lista de ferretería y materiales requeridos para la obra."""
+    trabajador = models.ForeignKey(User, on_delete=models.CASCADE, related_name='listas_materiales')
+    contratista = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    nombre_material = models.CharField(max_length=200)
+    cantidad = models.CharField(max_length=50)
+    comprado = models.BooleanField(default=False)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.nombre_material} ({self.cantidad})"
+
+
+class ActaGarantia(models.Model):
+    """Acta de entrega y garantía limitada post-obra."""
+    contratista = models.ForeignKey(User, on_delete=models.CASCADE, related_name='garantias_emitidas')
+    trabajador = models.ForeignKey(User, on_delete=models.CASCADE, related_name='garantias_recibidas')
+    titulo_obra = models.CharField(max_length=200)
+    dias_cobertura = models.PositiveIntegerField(default=15)
+    fecha_inicio = models.DateField(default=timezone.now)
+    estado = models.CharField(max_length=30, choices=[('vigente', 'Vigente'), ('en_revision', 'En revisión'), ('expirada', 'Expirada')], default='vigente')
+    detalles = models.TextField(blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Garantía {self.titulo_obra} ({self.dias_cobertura} días) - {self.estado}"
+
 

@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+{% block title %}Garantías y Soporte Técnico — Chambazo Pro{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_contratista.html' %}
+
+<div class="page-hd">
+  <div>
+    <div class="flex-c gap-8 mb-4">
+      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
+      <span class="t-xs t-muted">Protección Post-Obra y Cobertura Técnica</span>
+    </div>
+    <h1>Garantías y Soporte de Obras</h1>
+    <p>Seguimiento de garantías de 15 días posteriores a la entrega del proyecto y mediación técnica oficial</p>
+  </div>
+</div>
+
+<div class="grid-col2 gap-24 mb-32" style="grid-template-columns: 1fr 360px;">
+  <div class="space-y-16">
+    <!-- Tarjeta de Garantía Activa -->
+    <div class="card p-24" style="border: 2px solid #10b981; border-radius: 12px; background: white;">
+      <div class="flex-between mb-12">
+        <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
+          🛡️ COBERTURA ACTIVA
+        </span>
+        <span class="fw-700 t-xs" style="color: #059669;">
+          Quedan {{ garantia_dias_restantes }} días de garantía
+        </span>
+      </div>
+
+      <h3 class="t-h3 mb-4" style="color: #0f172a;">{{ obra }}</h3>
+      <p class="t-xs t-muted mb-16">
+        Finalizado el 28 de Noviembre de 2026 · Certificado de garantía técnica emitido por el técnico y respaldado por Chambazo.
+      </p>
+
+      <div class="p-12 mb-16" style="background: #f8fafc; border-radius: 8px; font-size: 13px;">
+        <div class="flex-between mb-4">
+          <span class="t-muted">Cobertura incluida:</span>
+          <span class="fw-700">Ajuste de conexiones y calibración de breakers</span>
+        </div>
+        <div class="flex-between">
+          <span class="t-muted">Tiempo de respuesta comprometido:</span>
+          <span class="fw-700 t-green">Máximo 4 horas ante emergencias</span>
+        </div>
+      </div>
+
+      <div class="flex-c gap-10">
+        <a href="{% url 'mediacion_soporte' %}" class="btn btn-secondary btn-sm">
+          ⚖️ Solicitar mediación / soporte
+        </a>
+        <button class="btn btn-primary btn-sm" onclick="alert('Constancia de conformidad ratificada sin observaciones.')">
+          ✓ Confirmar conformidad total
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Soporte Prioritario Chambazo -->
+  <div>
+    <div class="card p-24 mb-16" style="background: #0f172a; color: white; border-radius: 12px;">
+      <div class="flex-c gap-8 mb-12">
+        <span style="font-size: 22px;">🎧</span>
+        <h3 class="t-h3" style="color: white;">Soporte Prioritario Pro</h3>
+      </div>
+      <p class="t-xs mb-16" style="color: #94a3b8; line-height: 1.6;">
+        Como usuario Chambazo Pro tienes acceso a mediadores especializados en ingeniería civil, eléctrica y legislación laboral salvadoreña.
+      </p>
+      <div class="p-12 mb-16" style="background: rgba(255,255,255,0.08); border-radius: 8px; font-size: 12px;">
+        <div class="fw-700 mb-2" style="color: #38bdf8;">Línea Directa de Resolución:</div>
+        <div class="font-mono">+503 2200-CHAMBA (ext. 401)</div>
+        <div class="t-muted mt-1">Horario: Lun - Sáb 07:00 a.m. a 06:00 p.m.</div>
+      </div>
+      <a href="{% url 'soporte_contacto' %}" class="btn btn-full" style="background: #38bdf8; color: #0f172a; font-weight: 700;">
+        Contactar Especialista de Soporte
+      </a>
+    </div>
+  </div>
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'core/base.html' %}
+{% block title %}Pago Protegido y Obras — Chambazo Pro{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_contratista.html' %}
+
+<div class="page-hd">
+  <div>
+    <div class="flex-c gap-8 mb-4">
+      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
+      <span class="t-xs t-muted">{{ user.profile.empresa|default:"Empresa Contratista SV" }} · Gestión de contrataciones en El Salvador</span>
+    </div>
+    <h1>Pago Protegido y Obras</h1>
+  </div>
+  <div class="flex-c gap-10">
+    <a href="{% url 'publicar_trabajo' %}" class="btn btn-primary btn-sm">
+      + Publicar trabajo
+    </a>
+  </div>
+</div>
+
+<div class="grid-col2 gap-24 mb-32" style="grid-template-columns: 1fr 380px;">
+  <!-- Tarjeta Izquierda de Inspección -->
+  <div class="card p-24" style="border: 1px solid #e2e8f0; border-radius: 12px; background: white;">
+    <div class="t-xs fw-700 t-muted uppercase tracking-wider mb-8">Inspección antes de liberar fondos</div>
+    <h2 class="t-h2 mb-4" style="color: #0f172a;">{{ obra_titulo }}</h2>
+    <p class="t-sm t-muted mb-20">
+      Trabajador asignado: <strong>{{ trabajador_nombre }}</strong> · Monto en resguardo: <strong>${{ monto_resguardo }} USD</strong>
+    </p>
+
+    <div class="grid-col2 gap-16" style="grid-template-columns: 1fr 1fr;">
+      <!-- Pill 1: Check-in de inicio -->
+      <div class="p-16" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+        <div class="flex-c gap-8 mb-6">
+          <span style="font-size: 16px;">📷</span>
+          <span class="fw-700 t-sm" style="color: #0f172a;">Check-in de inicio ({{ hora_checkin }})</span>
+        </div>
+        <p class="t-xs t-muted" style="line-height: 1.5;">
+          Foto de tablero anterior y escaneo QR en caseta confirmados con geo-localización satelital.
+        </p>
+        <div class="mt-8">
+          <span class="est-badge" style="background: #ecfdf5; color: #047857; font-size: 11px; font-weight: 700;">
+            ✓ Validado por Seguridad
+          </span>
+        </div>
+      </div>
+
+      <!-- Pill 2: Entrega y Garantía -->
+      <div class="p-16" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+        <div class="flex-c gap-8 mb-6">
+          <span style="font-size: 16px;">🛡️</span>
+          <span class="fw-700 t-sm" style="color: #0f172a;">Entrega y garantía 15 días</span>
+        </div>
+        <p class="t-xs t-muted" style="line-height: 1.5;">
+          Foto de breakers etiquetados + Acta de entrega firmada digitalmente sin observaciones.
+        </p>
+        <div class="mt-8">
+          <span class="est-badge" style="background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 700;">
+            ✓ Garantía Activa
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta Derecha Verde de Liberación de Resguardo (Matching Image Exactly) -->
+  <div class="card p-24" style="background: #064e3b; color: white; border-radius: 14px; box-shadow: 0 10px 25px -5px rgba(6, 78, 59, 0.4); display: flex; flex-direction: column; justify-content: space-between;">
+    <div>
+      <div class="flex-c gap-8 mb-12" style="opacity: 0.9;">
+        <span style="font-size: 16px;">🔒</span>
+        <span class="t-xs fw-700 uppercase tracking-wider">Resguardo Pago Protegido</span>
+      </div>
+      <div class="t-3xl fw-800 mb-6" style="color: white; font-size: 36px; letter-spacing: -0.5px;">
+        ${{ monto_resguardo }} USD
+      </div>
+      <p class="t-xs mb-20" style="color: #a7f3d0; line-height: 1.5;">
+        Verifica la fotografía de entrega y autoriza el pago al trabajador técnico asignado.
+      </p>
+    </div>
+
+    <div>
+      {% if pago_liberado %}
+      <div class="p-12 text-center" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; border-radius: 8px;">
+        <div class="fw-700 t-sm" style="color: #6ee7b7;">✓ Pago de ${{ monto_resguardo }} USD Liberado</div>
+        <div class="t-xxs" style="color: #a7f3d0;">Constancia y DTE electrónico emitidos con éxito.</div>
+      </div>
+      {% else %}
+      <form method="POST" action="{% url 'contratista_aprobar_pago' 0 %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-full" style="background: #10b981; color: white; font-weight: 700; padding: 12px 16px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+          Aprobar entrega y liberar ${{ monto_resguardo }}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

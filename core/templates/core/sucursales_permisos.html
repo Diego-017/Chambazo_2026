@@ -1,0 +1,105 @@
+{% extends 'core/base.html' %}
+{% block title %}Sucursales y Delegación de Permisos — Chambazo Pro{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_contratista.html' %}
+
+<div class="page-hd">
+  <div>
+    <div class="flex-c gap-8 mb-4">
+      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">CHAMBAZO PRO</span>
+      <span class="t-xs t-muted">Gestión Corporativa Multi-Sede</span>
+    </div>
+    <h1>Sucursales y Permisos de Encargados</h1>
+    <p>Administra las sedes operativas de tu constructora o empresa y delega roles de supervisión de obras en El Salvador</p>
+  </div>
+  <div>
+    <button class="btn btn-primary btn-sm" onclick="document.getElementById('modal-sucursal').classList.toggle('hidden')">
+      + Agregar Nueva Sede o Encargado
+    </button>
+  </div>
+</div>
+
+<!-- Modal / Formulario Nueva Sede -->
+<div id="modal-sucursal" class="card mb-24 hidden" style="border: 2px solid #3b82f6; background: #eff6ff;">
+  <div class="card-body p-20">
+    <div class="flex-between mb-16">
+      <h3 class="t-h3" style="color: #1e40af;">🏢 Registrar Encargado o Nueva Sucursal</h3>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('modal-sucursal').classList.add('hidden')">✕ Cerrar</button>
+    </div>
+    <form method="POST" action="{% url 'crear_sucursal_permiso' %}" class="grid-col2 gap-16">
+      {% csrf_token %}
+      <div>
+        <label class="lbl">Nombre del Encargado / Supervisor</label>
+        <input type="text" name="nombre" placeholder="Ej: Ing. Mauricio Peña" class="input" required>
+      </div>
+      <div>
+        <label class="lbl">Sede o Sucursal Asignada</label>
+        <input type="text" name="sucursal" placeholder="Ej: Bodega Nejapa · San Salvador Norte" class="input" required>
+      </div>
+      <div>
+        <label class="lbl">Cargo y Permisos Otorgados</label>
+        <select name="cargo" class="input">
+          <option value="Supervisor de Obra">Supervisor de Obra (Aprobación en Caseta y EPP)</option>
+          <option value="Residente de Proyecto">Residente de Proyecto (Gestión de Cuadrillas)</option>
+          <option value="Pagador / Finanzas">Pagador / Finanzas (Liberación de Resguardo Escrow)</option>
+          <option value="Seguridad Ocupacional">Seguridad Ocupacional (Auditor de Caseta)</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Teléfono / WhatsApp de Contacto</label>
+        <input type="text" name="telefono" placeholder="Ej: 7123-4567" class="input">
+      </div>
+      <div style="grid-column: 1 / -1;" class="text-right mt-12">
+        <button type="submit" class="btn btn-primary">✓ Asignar Permisos a Encargado</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Listado de Sucursales y Encargados -->
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
+    <h3 class="t-h3">👥 Equipo con Permisos Delegados en Sedes</h3>
+    <span class="t-xs t-muted">Control centralizado de acceso</span>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+      <thead>
+        <tr style="text-align: left; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 11px; text-transform: uppercase;">
+          <th style="padding: 10px 12px;">Encargado</th>
+          <th style="padding: 10px 12px;">Sede / Sucursal</th>
+          <th style="padding: 10px 12px;">Cargo</th>
+          <th style="padding: 10px 12px;">Permisos Habilitados</th>
+          <th style="padding: 10px 12px;">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in supervisores %}
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 12px;">
+            <div class="fw-700" style="color: #0f172a;">{{ s.nombre }}</div>
+          </td>
+          <td style="padding: 12px;">
+            <div>{{ s.sucursal }}</div>
+          </td>
+          <td style="padding: 12px;">
+            <span class="est-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 600;">{{ s.cargo }}</span>
+          </td>
+          <td style="padding: 12px;">
+            <div class="t-xs t-muted">Emisión QR · Inspección en Caseta · Bitácora</div>
+          </td>
+          <td style="padding: 12px;">
+            <span class="est-badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 11px;">
+              ● {{ s.estado }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

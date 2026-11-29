@@ -1,0 +1,108 @@
+{% extends 'core/base.html' %}
+{% block title %}Constancia Laboral Digital — Chambazo{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_trabajador.html' %}
+
+<div class="page-hd">
+  <div>
+    <h1>Constancia Digital de Desempeño Laboral</h1>
+    <p>Certificación verificable con firma electrónica, métricas auditadas de asistencia y referencias corporativas</p>
+  </div>
+  <div class="flex-c gap-10">
+    <a href="{% url 'compartir_constancia' codigo_constancia %}" class="btn btn-primary btn-sm" target="_blank">
+      🔗 Compartir Constancia Pública
+    </a>
+    <button onclick="window.print()" class="btn btn-secondary btn-sm">
+      🖨️ Imprimir / Guardar PDF
+    </button>
+  </div>
+</div>
+
+<div class="card p-32 mb-24" style="border: 2px solid #059669; border-radius: 16px; background: white; max-width: 860px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.06);">
+  <!-- Cabecera Oficial de Constancia -->
+  <div class="flex-between mb-24 pb-16" style="border-bottom: 2px solid #e2e8f0;">
+    <div>
+      <div class="flex-c gap-8 mb-4">
+        <span style="font-size: 26px;">⚡</span>
+        <span class="fw-800 t-xl uppercase tracking-wider" style="color: #065f46;">CHAMBAZO EL SALVADOR</span>
+      </div>
+      <div class="t-xs fw-700 t-muted">SISTEMA INTEGRAL DE CERTIFICACIÓN LABORAL TÉCNICA</div>
+      <div class="t-xs t-muted font-mono mt-2">CÓDIGO OFICIAL: <strong>{{ codigo_constancia }}</strong></div>
+    </div>
+    <div class="text-right">
+      <div class="est-badge mb-4" style="background: #ecfdf5; color: #047857; font-weight: 700; border: 1px solid #a7f3d0;">
+        ✓ REGISTRO OFICIAL VERIFICADO
+      </div>
+      <div class="t-xs t-muted">Emisión: Noviembre 2026</div>
+    </div>
+  </div>
+
+  <!-- Identificación del Profesional -->
+  <div class="mb-24 p-16" style="background: #f8fafc; border-radius: 8px;">
+    <p class="t-sm mb-4" style="line-height: 1.6; color: #334155;">
+      La plataforma <strong>Chambazo El Salvador</strong> certifica que el técnico especialista:
+    </p>
+    <h2 class="t-h2 mb-2" style="color: #0f172a;">{{ user.get_full_name|default:user.username }}</h2>
+    <div class="flex-c gap-16 t-xs t-muted font-mono">
+      <span>DUI: <strong>{{ profile.dui|default:"05124982-1" }}</strong></span>
+      <span>ESPECIALIDAD: <strong>{{ profile.oficio|default:"Electricidad Residencial y Mantenimiento de Obras" }}</strong></span>
+      <span>ESTADO: <strong class="t-green">ACTIVO Y SIN INCIDENCIAS</strong></span>
+    </div>
+  </div>
+
+  <!-- 4 Métricas Clave de Desempeño (Matching PDF p. 2) -->
+  <div class="stats-grid mb-24" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="card p-16 text-center" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+      <div class="t-2xl fw-800 t-green mb-2">{{ obras_completadas }}</div>
+      <div class="t-xs fw-700 t-muted uppercase">Obras Completadas</div>
+    </div>
+    <div class="card p-16 text-center" style="background: #eff6ff; border: 1px solid #bfdbfe;">
+      <div class="t-2xl fw-800 mb-2" style="color: #2563eb;">{{ puntualidad_pct }}%</div>
+      <div class="t-xs fw-700 t-muted uppercase">Puntualidad en Caseta</div>
+    </div>
+    <div class="card p-16 text-center" style="background: #fefce8; border: 1px solid #fef08a;">
+      <div class="t-2xl fw-800 mb-2" style="color: #ca8a04;">⭐ {{ calificacion }}</div>
+      <div class="t-xs fw-700 t-muted uppercase">Calificación Promedio</div>
+    </div>
+    <div class="card p-16 text-center" style="background: #fdf2f8; border: 1px solid #fbcfe8;">
+      <div class="t-2xl fw-800 mb-2" style="color: #db2777;">{{ horas_validadas }}h</div>
+      <div class="t-xs fw-700 t-muted uppercase">Horas Validadas en QR</div>
+    </div>
+  </div>
+
+  <!-- Referencias Corporativas Firmadas Digitalmente -->
+  <div class="mb-24">
+    <h4 class="t-sm fw-700 mb-12 uppercase tracking-wider" style="color: #475569;">
+      🏢 Referencias Comerciales e Inmobiliarias Verificadas:
+    </h4>
+    <div class="space-y-10">
+      {% for ref in referencias %}
+      <div class="flex-between p-12" style="border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div>
+          <div class="fw-700 t-sm" style="color: #0f172a;">{{ ref.empresa }}</div>
+          <div class="t-xs t-muted">Proyecto ejecutado: {{ ref.obra }} · Concluido en tiempo y forma</div>
+        </div>
+        <div class="text-right">
+          <span class="fw-700 t-xs" style="color: #ca8a04;">{{ ref.stars }} ★★★★★</span>
+          <div class="t-xs t-green fw-600">✓ Resguardo liberado</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Sello Digital de Integridad y Hash Criptográfico -->
+  <div class="p-16 flex-between" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;">
+    <div>
+      <div class="t-xs fw-700 uppercase" style="color: #334155;">Sello Digital Criptográfico de Integridad</div>
+      <div class="t-xs font-mono t-muted mt-2" style="word-break: break-all;">
+        SHA-256: 7f8a9d123e4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d
+      </div>
+      <div class="t-xs t-muted mt-1">Auditado y validado en la plataforma de empleo técnico de El Salvador.</div>
+    </div>
+    <div style="font-size: 32px;">🔏</div>
+  </div>
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

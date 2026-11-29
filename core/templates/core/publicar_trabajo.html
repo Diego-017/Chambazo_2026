@@ -8,7 +8,7 @@
 
 <div class="page-hd"><div><h1>{{ titulo_pagina }}</h1><p>Completa los detalles y requerimientos de tu vacante</p></div></div>
 
-<form method="post" id="jobForm">
+<form method="post" id="jobForm" enctype="multipart/form-data">
   {% csrf_token %}
   <div class="layout-2col-rev">
     <div>
@@ -86,9 +86,50 @@
           <label class="form-label">Persona de contacto / encargado en sitio</label>
           {{ form.contacto_emergencia_sitio }}
         </div>
-        <div class="flex-c gap-8 mt-8">
+        <div class="flex-c gap-8 mt-8 mb-8">
           <label class="toggle-switch">{{ form.transporte_propio }}<span class="toggle-slider"></span></label>
           <span class="t-sm fw-600">Requiere transporte propio (motocicleta o automóvil)</span>
+        </div>
+        <div class="flex-bc p-12 mt-12" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+          <div>
+            <div class="t-sm fw-700" style="color:#b45309;">👥 Agrupar como Modo Cuadrilla</div>
+            <div class="t-xs t-muted">Habilitado automáticamente si tienes 2 o más vacantes para organizar equipo multidisciplinario</div>
+          </div>
+          <label class="toggle-switch">{{ form.es_cuadrilla }}<span class="toggle-slider"></span></label>
+        </div>
+      </div></div>
+
+      <!-- 2.1 Fotos y Planos de Referencia -->
+      <div class="card mb-16"><div class="card-body">
+        <h3 class="t-h3 mb-12">📸 Fotos o diagramas de referencia de la obra</h3>
+        <p class="t-xs t-muted mb-12">Sube hasta 3 fotografías reales, planos o diagramas del trabajo a realizar para que los trabajadores comprendan el alcance.</p>
+        <div class="grid-col3 gap-12" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+          <div>
+            <label class="form-label t-xs fw-700">Foto 1 (Área / Fachada)</label>
+            {{ form.foto_referencia_1 }}
+          </div>
+          <div>
+            <label class="form-label t-xs fw-700">Foto 2 (Detalle técnico / Tablero)</label>
+            {{ form.foto_referencia_2 }}
+          </div>
+          <div>
+            <label class="form-label t-xs fw-700">Foto 3 (Plano o diagrama)</label>
+            {{ form.foto_referencia_3 }}
+          </div>
+        </div>
+      </div></div>
+
+      <!-- 2.2 Preguntas Filtro de Postulación -->
+      <div class="card mb-16"><div class="card-body">
+        <h3 class="t-h3 mb-12">❓ Preguntas filtro de postulación rápida</h3>
+        <p class="t-xs t-muted mb-12">Preguntas con respuesta Sí/No que los candidatos deben responder al postularse.</p>
+        <div class="form-group mb-12">
+          <label class="form-label t-xs fw-700">Pregunta Filtro 1</label>
+          {{ form.pregunta_filtro_1 }}
+        </div>
+        <div class="form-group">
+          <label class="form-label t-xs fw-700">Pregunta Filtro 2</label>
+          {{ form.pregunta_filtro_2 }}
         </div>
       </div></div>
 
@@ -199,12 +240,52 @@
         </a>
       </div></div>
 
+      <button type="button" class="btn btn-secondary btn-full mb-10" onclick="abrirVistaPreviaTrabajador()">
+        👁️ Vista previa como trabajador
+      </button>
+
       <button type="submit" class="btn btn-y btn-full btn-lg" style="box-shadow:0 4px 12px rgba(242,185,13,0.3);">
         <i class="bi bi-arrow-right-circle-fill"></i> {{ btn_label }}
       </button>
     </div>
   </div>
 </form>
+
+<!-- Modal Vista Previa Real como Trabajador -->
+<div id="modalVistaPrevia" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;">
+  <div class="card p-24" style="max-width:680px;width:100%;background:white;border-radius:16px;max-height:90vh;overflow-y:auto;border:2px solid #10b981;">
+    <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+      <div class="flex-c gap-8">
+        <span style="font-size:22px;">👁️</span>
+        <h3 class="t-h3" style="color:#065f46;">Vista Previa de la Oferta (Cómo la ve el Trabajador)</h3>
+      </div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="cerrarVistaPrevia()">✕ Cerrar</button>
+    </div>
+
+    <div class="p-16 mb-16" style="background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
+      <div class="flex-between mb-8">
+        <span class="est-badge" style="background:#dcfce7;color:#15803d;font-weight:700;">VACANTE ACTIVA</span>
+        <span class="fw-800 t-green t-xl" id="pvPresupuesto">$0.00 USD</span>
+      </div>
+      <h2 class="t-h2 mb-4" id="pvTitulo" style="color:#0f172a;">Título de la vacante</h2>
+      <div class="t-xs t-muted mb-12">
+        <span id="pvEmpresa">{{ user.profile.empresa|default:user.username }}</span> · <span id="pvUbicacion">Ubicación</span>
+      </div>
+      <div class="t-sm mb-12" id="pvDescripcion" style="line-height:1.6;color:#334155;white-space:pre-line;">
+        Descripción completa de la vacante...
+      </div>
+      <div class="p-12 mb-12" style="background:white;border-radius:8px;border:1px solid #cbd5e1;">
+        <div class="t-xs fw-700 t-muted mb-4 uppercase">Requisitos & Condiciones:</div>
+        <div class="t-xs" id="pvRequisitos">Experiencia comprobable, herramientas básicas.</div>
+      </div>
+      <div class="text-right">
+        <button type="button" class="btn btn-primary btn-sm" disabled style="opacity:0.8;">
+          ⚡ Postularme en 1 Clic (Vista Trabajador)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
 {% include 'core/_sidebar_close.html' %}
 
@@ -319,6 +400,65 @@ function initMapPicker() {
 
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(initMapPicker, 300);
+
+  // Auto cuadrilla when vacantes >= 2
+  const vacantesInput = document.getElementById('id_vacantes_input') || document.querySelector('input[name="vacantes_disponibles"]');
+  const cuadrillaChk = document.getElementById('id_es_cuadrilla_chk');
+  if (vacantesInput && cuadrillaChk) {
+    vacantesInput.addEventListener('input', () => {
+      const v = parseInt(vacantesInput.value) || 1;
+      if (v >= 2 && !cuadrillaChk.checked) {
+        cuadrillaChk.checked = true;
+      }
+    });
+  }
+
+  // Anti-spam & min length check on submit
+  const form = document.getElementById('jobForm');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      const titulo = document.querySelector('input[name="titulo"]')?.value || '';
+      const desc = document.querySelector('textarea[name="descripcion"]')?.value || '';
+      if (titulo.trim().length < 10) {
+        alert('⚠️ El título debe contener al menos 10 caracteres explicativos.');
+        e.preventDefault();
+        return false;
+      }
+      if (desc.trim().length < 20) {
+        alert('⚠️ La descripción debe ser más detallada (mínimo 20 caracteres).');
+        e.preventDefault();
+        return false;
+      }
+    });
+  }
 });
+
+function abrirVistaPreviaTrabajador() {
+  const modal = document.getElementById('modalVistaPrevia');
+  const titulo = document.querySelector('input[name="titulo"]')?.value || 'Instalación de obra técnica';
+  const desc = document.querySelector('textarea[name="descripcion"]')?.value || 'Sin descripción detallada aún.';
+  const pres = document.querySelector('input[name="presupuesto"]')?.value || '0.00';
+  const req = document.querySelector('textarea[name="requisitos"]')?.value || 'Requisitos estándar de seguridad.';
+  const ubic = document.querySelector('input[name="ubicacion"]')?.value || 'San Salvador';
+
+  document.getElementById('pvTitulo').textContent = titulo;
+  document.getElementById('pvDescripcion').textContent = desc;
+  document.getElementById('pvPresupuesto').textContent = `$${parseFloat(pres || 0).toFixed(2)} USD`;
+  document.getElementById('pvRequisitos').textContent = req;
+  document.getElementById('pvUbicacion').textContent = ubic;
+
+  if (modal) {
+    modal.style.display = 'flex';
+    modal.classList.remove('hidden');
+  }
+}
+
+function cerrarVistaPrevia() {
+  const modal = document.getElementById('modalVistaPrevia');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+  }
+}
 </script>
 {% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'core/base.html' %}
+{% block title %}Herramientas de Obra — Chambazo{% endblock %}
+{% block body %}
+{% include 'core/_sidebar_trabajador.html' %}
+
+<div class="page-hd">
+  <div>
+    <h1>Herramientas de Obra y Logística de Materiales</h1>
+    <p>Checklist de ferretería en El Salvador, optimizador de traslados por corredores AMSS y actas de garantía técnica</p>
+  </div>
+</div>
+
+<div class="grid-col2 gap-24 mb-24" style="grid-template-columns: 1fr 1fr;">
+  <!-- Checklist de Ferretería & Materiales (EPA, Vidrí, Freund) -->
+  <div class="card p-24">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
+      <div>
+        <h3 class="t-h3 mb-2">🔨 Lista de Materiales para Obra</h3>
+        <p class="t-xs t-muted">Control de insumos cotizados con aliados ferreteros locales</p>
+      </div>
+      <span class="est-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 11px;">
+        EPA · VIDRÍ · FREUND
+      </span>
+    </div>
+
+    <div class="space-y-12 mb-20">
+      {% for m in materiales %}
+      <div class="p-12 flex-between" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div class="flex-c gap-10">
+          <input type="checkbox" id="mat_{{ m.id }}" {% if m.comprado %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #059669;" onchange="this.parentElement.nextElementSibling.classList.toggle('line-through')">
+          <div>
+            <label for="mat_{{ m.id }}" class="fw-700 t-sm {% if m.comprado %}line-through t-muted{% endif %}">
+              {{ m.nombre }}
+            </label>
+            <div class="t-xs t-muted">Cantidad sugerida: {{ m.cant }}</div>
+          </div>
+        </div>
+        <span class="t-xs fw-600 {% if m.comprado %}t-green{% else %}t-orange{% endif %}">
+          {% if m.comprado %}✓ Listo en obra{% else %}Pendiente compra{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="p-12" style="background: #ecfdf5; border-radius: 8px; border: 1px dashed #a7f3d0;">
+      <div class="flex-c gap-8">
+        <span style="font-size: 20px;">💡</span>
+        <span class="t-xs" style="color: #065f46;">
+          Presenta tu código de trabajador verificado en cajas de ferreterías aliadas para aplicar a descuentos preferenciales del 8% al 12%.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agrupador de Rutas y Corredores AMSS -->
+  <div class="card p-24">
+    <div class="flex-between mb-16 pb-12" style="border-bottom: 1px solid #e2e8f0;">
+      <div>
+        <h3 class="t-h3 mb-2">🗺️ Agrupador de Rutas AMSS</h3>
+        <p class="t-xs t-muted">Reduce costos de combustible agrupando obras en el mismo sector geográfico</p>
+      </div>
+      <span class="est-badge" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px;">
+        AHORRO LOGÍSTICO
+      </span>
+    </div>
+
+    <div class="space-y-12 mb-20">
+      <div class="p-14" style="background: #f0fdf4; border: 2px solid #10b981; border-radius: 8px;">
+        <div class="flex-between mb-4">
+          <span class="fw-700 t-sm t-green">📍 Corredor Poniente (Tu sector prioritario)</span>
+          <span class="est-badge" style="background:#10b981; color:white; font-size:10px;">Activo hoy</span>
+        </div>
+        <div class="t-xs t-muted mb-6">Santa Tecla · Antiguo Cuscatlán · San Benito · Merliot</div>
+        <div class="t-xs fw-600" style="color: #047857;">Distancia promedio entre obras: 3.2 km (Ahorro estimado: 35 min de tráfico)</div>
+      </div>
+
+      <div class="p-14" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div class="flex-between mb-4">
+          <span class="fw-700 t-sm" style="color: #334155;">📍 Corredor Centro</span>
+          <span class="t-xs t-muted">2 obras sugeridas</span>
+        </div>
+        <div class="t-xs t-muted">San Salvador Centro · Colonia Flor Blanca · Autopista Sur</div>
+      </div>
+
+      <div class="p-14" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div class="flex-between mb-4">
+          <span class="fw-700 t-sm" style="color: #334155;">📍 Corredor Norte / Oriente</span>
+          <span class="t-xs t-muted">1 obra sugerida</span>
+        </div>
+        <div class="t-xs t-muted">Soyapango · Ilopango · Carretera de Oro</div>
+      </div>
+    </div>
+
+    <!-- Acta de Garantía Técnica -->
+    <div class="p-16" style="border: 1px solid #e2e8f0; border-radius: 8px; background: white;">
+      <h4 class="t-sm fw-700 mb-8 uppercase" style="color: #0f172a;">📜 Certificado de Garantía Técnica Post-Obra</h4>
+      <p class="t-xs t-muted mb-12">
+        Emitir garantía respalda tu profesionalismo y acelera la liberación del 100% del pago en resguardo.
+      </p>
+      <div class="flex-c gap-8">
+        <button class="btn btn-sm btn-outline" style="border-color: #cbd5e1;">7 Días</button>
+        <button class="btn btn-sm btn-primary">15 Días (Recomendada)</button>
+        <button class="btn btn-sm btn-outline" style="border-color: #cbd5e1;">30 Días</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

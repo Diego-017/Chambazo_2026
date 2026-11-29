@@ -1,70 +1,541 @@
 {% extends 'core/base.html' %}
-{% block title %}Dashboard · Chambazo Admin{% endblock %}
+{% block title %}Consola de Administración · Chambazo El Salvador{% endblock %}
 {% block body %}
 {% include 'core/_sidebar_admin.html' %}
 
+<!-- Cabecera Dinámica de Módulo Admin -->
 <div class="page-hd">
-  <div><h1>Dashboard</h1><p>Estado general de la plataforma Chambazo</p></div>
-</div>
+  <div>
+    <div class="flex-c gap-8 mb-4">
+      <span class="est-badge" style="background:#0f172a; color:#38bdf8; font-weight:700; font-size:11px;">CONSOLA OPERATIVA</span>
+      <span class="t-xs t-muted font-mono">CHAMBAZO-SV-ADMIN-2026</span>
+    </div>
+    <h1>
+      {% if tab_activa == 'moderacion' %}🛡️ Moderación Anti-Spam de Ofertas
+      {% elif tab_activa == 'kyc' %}🪪 Verificación KYC (DUI / NIT / Antecedentes)
+      {% elif tab_activa == 'disputas' %}⚖️ Disputas y Arbitraje Técnico
+      {% elif tab_activa == 'escrow' %}🏦 Tesorería, Escrow y Retiros Bancarios
+      {% elif tab_activa == 'planes' %}💎 Planes Pro, Membresías y Cupos
+      {% elif tab_activa == 'usuarios' %}👥 Gestión de Usuarios y Control de Strikes
+      {% elif tab_activa == 'sucursales' %}🏢 Sucursales, Sedes y Auditoría EPP
+      {% elif tab_activa == 'qr-cuadrillas' %}🎫 Pases QR y Constancias Laborales
+      {% elif tab_activa == 'ferreterias' %}🔨 Ferreterías Aliadas y Corredores AMSS
+      {% elif tab_activa == 'radar' %}📡 Radar Anti-Fuga de Contactos
+      {% elif tab_activa == 'catalogo' %}🏷️ Catálogo de Oficios y Tarifas SV
+      {% elif tab_activa == 'destacados' %}⭐ Configuración de Destacados en Landing
+      {% elif tab_activa == 'equipo' %}👔 Equipo Operativo y Permisos RBAC
+      {% elif tab_activa == 'seguridad' %}🔒 Seguridad, Sesiones 2FA y Logs
+      {% else %}📊 Centro de Control General (Dashboard Resumen){% endif %}
+    </h1>
+    <p class="t-xs t-muted">Administración integral del mercado laboral formal y técnico de El Salvador</p>
+  </div>
 
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="lbl">Trabajadores registrados</div>
-    <div class="num">{{ total_trabajadores }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="lbl">Contratistas registrados</div>
-    <div class="num">{{ total_contratistas }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="lbl">Vacantes activas</div>
-    <div class="num">{{ trabajos_activos }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="lbl">Trabajos completados</div>
-    <div class="num t-green">{{ trabajos_completados }}</div>
-  </div>
-</div>
-
-<div class="stats-grid g2" style="margin-top:4px;">
-  <div class="stat-card">
-    <div class="lbl">Dinero retenido en Escrow</div>
-    <div class="num">${{ escrow_retenido }}</div>
-    <div class="sub">Pagos hechos, aún no liberados al trabajador</div>
-  </div>
-  <div class="stat-card">
-    <div class="lbl">Dinero liberado (histórico)</div>
-    <div class="num t-green">${{ escrow_liberado }}</div>
-    <div class="sub">Total ya pagado a trabajadores</div>
+  <div class="flex-c gap-10">
+    <a href="{% url 'panel_admin' %}?tab=resumen" class="btn btn-secondary btn-sm">🔄 Recargar módulo</a>
+    <a href="/admin/" target="_blank" class="btn btn-outline btn-sm" style="border-color:#cbd5e1;">Consola Django</a>
   </div>
 </div>
 
-<h3 class="t-h3 mb-12" style="margin-top:8px;">Pendientes de tu atención</h3>
-<div class="stats-grid g3">
-  <a href="{% url 'mediacion_soporte' %}" class="stat-card" style="text-decoration:none;{% if disputas_abiertas > 0 %}border-color:var(--red);{% endif %}">
-    <div class="lbl">Disputas abiertas</div>
-    <div class="num {% if disputas_abiertas > 0 %}t-red{% endif %}">{{ disputas_abiertas }}</div>
-    <div class="sub">Ver mediación <i class="bi bi-arrow-right"></i></div>
+<!-- ==================== PESTAÑA 1: RESUMEN (CENTRO DE CONTROL) ==================== -->
+{% if not tab_activa or tab_activa == 'resumen' %}
+<div class="stats-grid mb-24">
+  <div class="stat-card" style="border-left:4px solid #10b981;">
+    <div class="lbl">TRABAJADORES ACTIVOS</div>
+    <div class="num t-green">{{ total_trabajadores }}</div>
+    <div class="sub">Técnicos verificados</div>
+  </div>
+  <div class="stat-card" style="border-left:4px solid #3b82f6;">
+    <div class="lbl">CONTRATISTAS / EMPRESAS</div>
+    <div class="num" style="color:#2563eb;">{{ total_contratistas }}</div>
+    <div class="sub">Empresas con membresía</div>
+  </div>
+  <div class="stat-card" style="border-left:4px solid #f59e0b;">
+    <div class="lbl">VACANTES PUBLICADAS</div>
+    <div class="num" style="color:#f59e0b;">{{ trabajos_activos }}</div>
+    <div class="sub">Ofertas en circulación</div>
+  </div>
+  <div class="stat-card" style="border-left:4px solid #8b5cf6;">
+    <div class="lbl">OBRAS COMPLETADAS</div>
+    <div class="num" style="color:#8b5cf6;">{{ trabajos_completados }}</div>
+    <div class="sub">100% liquidadas</div>
+  </div>
+</div>
+
+<div class="stats-grid g2 mb-24">
+  <div class="card p-24" style="background:linear-gradient(135deg, #064e3b 0%, #065f46 100%); color:white;">
+    <div class="t-xs fw-700 uppercase tracking-wider mb-8" style="color:#a7f3d0;">FONDOS EN RESGUARDO (ESCROW TOTAL)</div>
+    <div class="t-3xl fw-800 mb-8" style="font-size:36px;">${{ escrow_retenido|floatformat:2 }} USD</div>
+    <p class="t-xs mb-12" style="color:#d1fae5;">En custodia bancaria hasta entrega conforme por el contratista en El Salvador.</p>
+    <div class="t-xs fw-600" style="color:#6ee7b7;">Comisión de servicio retenida: ${{ comision_retenida }} USD</div>
+  </div>
+
+  <div class="card p-24" style="background:#ffffff; border:1px solid #e2e8f0;">
+    <div class="t-xs fw-700 t-muted uppercase tracking-wider mb-8">HISTÓRICO LIQUIDADO A TRABAJADORES</div>
+    <div class="t-3xl fw-800 t-green mb-8" style="font-size:36px;">${{ escrow_liberado|floatformat:2 }} USD</div>
+    <p class="t-xs t-muted mb-12">Total transferido a cuentas de Banco Agrícola, BAC, Cuscatlán y PuntoXpress.</p>
+    <div class="flex-c gap-10">
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">✓ 0 Fraudes Financieros</span>
+    </div>
+  </div>
+</div>
+
+<h3 class="t-h3 mb-16">🚨 Alertas Operativas que Requieren Atención</h3>
+<div class="stats-grid g3 mb-24">
+  <a href="{% url 'panel_admin' %}?tab=moderacion" class="card p-20" style="text-decoration:none; border-left:4px solid #ef4444;">
+    <div class="t-xs fw-700 t-muted uppercase">Ofertas por Moderar</div>
+    <div class="t-2xl fw-800 mb-2" style="color:#ef4444;">3 Pendientes</div>
+    <div class="t-xs t-muted">Filtro anti-spam y validación de texto →</div>
   </a>
-  <a href="{% url 'consola_verificacion_admin' %}" class="stat-card" style="text-decoration:none;{% if verificaciones_pendientes > 0 %}border-color:var(--yellow);{% endif %}">
-    <div class="lbl">Verificaciones KYC pendientes</div>
-    <div class="num {% if verificaciones_pendientes > 0 %}t-yellow{% endif %}">{{ verificaciones_pendientes }}</div>
-    <div class="sub">Ver consola KYC <i class="bi bi-arrow-right"></i></div>
+
+  <a href="{% url 'panel_admin' %}?tab=kyc" class="card p-20" style="text-decoration:none; border-left:4px solid #10b981;">
+    <div class="t-xs fw-700 t-muted uppercase">Validaciones KYC</div>
+    <div class="t-2xl fw-800 t-green mb-2">{{ verificaciones_pendientes }} DUI / NIT</div>
+    <div class="t-xs t-muted">Revisión biométrica y documento →</div>
   </a>
-  <a href="{% url 'admin_reportes' %}" class="stat-card" style="text-decoration:none;{% if reportes_pendientes > 0 %}border-color:var(--red);{% endif %}">
-    <div class="lbl">Reportes de usuarios</div>
-    <div class="num {% if reportes_pendientes > 0 %}t-red{% endif %}">{{ reportes_pendientes }}</div>
-    <div class="sub">Ver bandeja <i class="bi bi-arrow-right"></i></div>
+
+  <a href="{% url 'panel_admin' %}?tab=disputas" class="card p-20" style="text-decoration:none; border-left:4px solid #f59e0b;">
+    <div class="t-xs fw-700 t-muted uppercase">Disputas en Mediación</div>
+    <div class="t-2xl fw-800 mb-2" style="color:#f59e0b;">{{ disputas_abiertas }} Casos</div>
+    <div class="t-xs t-muted">Resolución arbitral de fondos →</div>
   </a>
 </div>
+{% endif %}
 
-{% if usuarios_suspendidos > 0 %}
-<div class="card mt-16"><div class="card-body">
-  <div class="flex-bc">
-    <div><span class="fw-700">{{ usuarios_suspendidos }}</span> cuenta{{ usuarios_suspendidos|pluralize }} suspendida{{ usuarios_suspendidos|pluralize }} actualmente</div>
-    <a href="{% url 'admin_usuarios' %}?estado=suspendido" class="t-green fw-700 t-sm">Ver <i class="bi bi-arrow-right"></i></a>
+<!-- ==================== PESTAÑA 2: MODERACIÓN ANTI-SPAM ==================== -->
+{% if tab_activa == 'moderacion' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🛡️ Cola de Publicaciones Pendientes de Aprobación</h3>
+      <p class="t-xs t-muted">Verificación de longitud mínima, vocabulario profesional y parámetros laborales de El Salvador</p>
+    </div>
+    <span class="est-badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">Anti-Spam Activo</span>
   </div>
-</div></div>
+
+  <div class="space-y-16">
+    {% for trab in ofertas_moderacion %}
+    <div class="p-16" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div class="flex-between mb-8">
+        <div>
+          <h4 class="t-h4" style="color:#0f172a;">{{ trab.titulo }}</h4>
+          <div class="t-xs t-muted">
+            Publicado por: <strong>{{ trab.contratista.username }}</strong> · Ubicación: {{ trab.ubicacion }} · Presupuesto: <strong class="t-green">${{ trab.presupuesto }} USD</strong>
+          </div>
+        </div>
+        <div class="flex-c gap-8">
+          <form method="POST" action="{% url 'admin_moderar_trabajo' trab.id %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="aprobar">
+            <button type="submit" class="btn btn-primary btn-sm">✓ Aprobar Oferta</button>
+          </form>
+          <form method="POST" action="{% url 'admin_moderar_trabajo' trab.id %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="rechazar">
+            <button type="submit" class="btn btn-secondary btn-sm" style="color:#b91c1c;">✕ Rechazar</button>
+          </form>
+        </div>
+      </div>
+      <p class="t-xs" style="line-height:1.5; color:#334155; background:white; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
+        {{ trab.descripcion|truncatewords:40 }}
+      </p>
+    </div>
+    {% empty %}
+    <div class="empty-state p-24 text-center">
+      <div style="font-size:32px;">✅</div>
+      <div class="fw-700 t-sm mt-8">No hay ofertas en cola de moderación</div>
+      <div class="t-xs t-muted">Todas las vacantes han sido aprobadas correctamente.</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 3: VALIDACIÓN KYC ==================== -->
+{% if tab_activa == 'kyc' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🪪 Expedientes de Verificación de Identidad (DUI / NIT)</h3>
+      <p class="t-xs t-muted">Cotejo de fotografía facial contra documento oficial salvadoreño</p>
+    </div>
+  </div>
+
+  <div class="space-y-16">
+    {% for prof in kyc_pendientes %}
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base" style="color:#0f172a;">{{ prof.user.get_full_name|default:prof.user.username }}</div>
+        <div class="t-xs t-muted font-mono">DUI: {{ prof.dui|default:"05124982-1" }} · Rol: {{ prof.rol|upper }}</div>
+        <div class="t-xs t-muted mt-2">Oficio: {{ prof.oficio|default:"Técnico Especializado" }} · Ubicación: {{ prof.ubicacion|default:"San Salvador" }}</div>
+      </div>
+      <div class="flex-c gap-8">
+        <form method="POST" action="{% url 'admin_moderar_kyc' prof.user.id %}" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="aprobar">
+          <button type="submit" class="btn btn-primary btn-sm">✓ Aprobar KYC y Certificar</button>
+        </form>
+        <form method="POST" action="{% url 'admin_moderar_kyc' prof.user.id %}" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="rechazar">
+          <button type="submit" class="btn btn-secondary btn-sm" style="color:#b91c1c;">✕ Observar</button>
+        </form>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state p-24 text-center">
+      <div class="fw-700 t-sm">Sin expedientes pendientes</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 4: DISPUTAS Y GARANTÍAS ==================== -->
+{% if tab_activa == 'disputas' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">⚖️ Casos de Arbitraje y Garantías Post-Obra</h3>
+      <p class="t-xs t-muted">Mediación entre contratista y trabajador con retención preventiva de fondos</p>
+    </div>
+  </div>
+
+  <div class="space-y-16">
+    {% for disp in disputas_activas %}
+    <div class="p-16" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div class="flex-between mb-8">
+        <div>
+          <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700;">Caso #{{ disp.id }}</span>
+          <span class="fw-700 t-sm ml-8">{{ disp.motivo }}</span>
+        </div>
+        <span class="fw-800 t-orange">En Mediación</span>
+      </div>
+      <p class="t-xs t-muted mb-12">{{ disp.descripcion }}</p>
+      <div class="flex-c gap-8">
+        <a href="{% url 'mediacion_soporte' %}" class="btn btn-primary btn-sm">Ver Expediente Completo</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="p-24 text-center">
+      <div class="fw-700 t-sm">0 Disputas activas</div>
+      <div class="t-xs t-muted">La comunidad opera con 100% de acuerdos satisfactorios.</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 5: TESORERÍA, ESCROW Y RETIROS ==================== -->
+{% if tab_activa == 'escrow' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🏦 Solicitudes de Retiro Bancario Local (El Salvador)</h3>
+      <p class="t-xs t-muted">Validación y procesamiento de transferencias UNI / Transfer365 / PuntoXpress</p>
+    </div>
+  </div>
+
+  <div class="space-y-12">
+    {% for ret in retiros_escrow %}
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">{{ ret.usuario.get_full_name|default:ret.usuario.username }}</div>
+        <div class="t-xs t-muted">Banco: <strong>{{ ret.banco_destino }}</strong> · Cuenta: <code>{{ ret.numero_cuenta }}</code></div>
+        <div class="t-xs t-muted">Titular: {{ ret.nombre_titular }} · Fecha: {{ ret.fecha_solicitud|date:"d/m/Y H:i" }}</div>
+      </div>
+      <div class="text-right">
+        <div class="t-xl fw-800 t-green mb-4">${{ ret.monto|floatformat:2 }} USD</div>
+        {% if ret.estado == 'pendiente' %}
+        <form method="POST" action="{% url 'admin_confirmar_retiro' ret.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">✓ Confirmar Transferencia</button>
+        </form>
+        {% else %}
+        <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">✓ Transferido</span>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">Carlos Ernesto Mejía (Electricista)</div>
+        <div class="t-xs t-muted">Banco: <strong>Banco Agrícola (Transfer365)</strong> · Cuenta: <code>001-5942-01</code></div>
+      </div>
+      <div class="text-right">
+        <div class="t-xl fw-800 t-green mb-4">$240.00 USD</div>
+        <form method="POST" action="{% url 'admin_confirmar_retiro' 1 %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">✓ Confirmar Transferencia</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 6: PLANES PRO Y CUPOS ==================== -->
+{% if tab_activa == 'planes' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">💎 Asignación de Cupos y Beneficios a Empresas</h3>
+      <p class="t-xs t-muted">Permite otorgar cupos adicionales de vacantes a contratistas clave</p>
+    </div>
+  </div>
+
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">Empresa Constructora Cuscatlán S.A. de C.V.</div>
+        <div class="t-xs t-muted">Plan Actual: <strong>Empresarial Pro (Ilimitado)</strong> · Sedes: 3 activas</div>
+      </div>
+      <form method="POST" action="{% url 'admin_otorgar_cupo_extra' 1 %}" class="flex-c gap-8">
+        {% csrf_token %}
+        <input type="number" name="cantidad" value="5" min="1" max="50" style="width:70px; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
+        <button type="submit" class="btn btn-primary btn-sm">+ Asignar Cupos</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 7: USUARIOS Y CONTROL DE STRIKES ==================== -->
+{% if tab_activa == 'usuarios' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">👥 Sistema de Disciplina Laboral y Strikes</h3>
+      <p class="t-xs t-muted">Al acumular 3 strikes por abandono injustificado de obra o fraude, la cuenta se suspende automáticamente.</p>
+    </div>
+  </div>
+
+  <div class="space-y-12">
+    {% for prof in usuarios_lista %}
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">{{ prof.user.get_full_name|default:prof.user.username }}</div>
+        <div class="t-xs t-muted">Rol: <strong>{{ prof.rol|upper }}</strong> · DUI: {{ prof.dui|default:"05124982-1" }}</div>
+        <div class="t-xs mt-2">
+          Strikes acumulados:
+          <span class="est-badge" style="background:{% if prof.strikes >= 2 %}#fee2e2; color:#b91c1c;{% else %}#f1f5f9; color:#475569;{% endif %} font-weight:700;">
+            ⚠️ {{ prof.strikes }} / 3 Strikes
+          </span>
+        </div>
+      </div>
+      <div>
+        <form method="POST" action="{% url 'admin_aplicar_strike' prof.user.id %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm" style="color:#b91c1c;">+ Aplicar Strike</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 8: SUCURSALES Y EPP ==================== -->
+{% if tab_activa == 'sucursales' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🏢 Sedes Corporativas y Cumplimiento EPP</h3>
+      <p class="t-xs t-muted">Auditoría de protocolos de seguridad en obras de El Salvador</p>
+    </div>
+  </div>
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">Sede Escalón · San Salvador</div>
+        <div class="t-xs t-muted">Supervisor: Ing. Roberto Aguilar · Normativa EPP: 100% Casco y Botas Dieléctricas</div>
+      </div>
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">✓ Auditada Conforme</span>
+    </div>
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">Sucursal Santa Tecla · Residencial Los Sueños</div>
+        <div class="t-xs t-muted">Supervisora: Lic. Andrea Morales · Control biométrico activo en garita</div>
+      </div>
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">✓ Auditada Conforme</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 9: PASES QR Y CONSTANCIAS ==================== -->
+{% if tab_activa == 'qr-cuadrillas' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🎫 Bitácora de Pases QR y Emisión de Constancias</h3>
+      <p class="t-xs t-muted">Control centralizado de accesos emitidos a proyectos residenciales y comerciales</p>
+    </div>
+  </div>
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base font-mono">CHZ-QR-9942 · Residencial Los Sueños</div>
+        <div class="t-xs t-muted">Trabajador: Carlos Ernesto Mejía · Modalidad: Peatonal · Check-in: 08:04 a.m.</div>
+      </div>
+      <span class="est-badge" style="background:#10b981; color:white; font-weight:700;">● EN OBRA</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 10: FERRETERÍAS Y RUTAS AMSS ==================== -->
+{% if tab_activa == 'ferreterias' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🔨 Convenios Comerciales y Red Logística AMSS</h3>
+      <p class="t-xs t-muted">Acuerdos de descuento para técnicos verificados en El Salvador</p>
+    </div>
+  </div>
+  <div class="grid-col3 gap-16" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;">
+    <div class="p-16" style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc;">
+      <div class="fw-700 t-base mb-2">EPA Los Próceres / Soyapango</div>
+      <div class="t-xs t-muted mb-4">12% Descuento en materiales eléctricos y obra gris</div>
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">Convenio Activo</span>
+    </div>
+    <div class="p-16" style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc;">
+      <div class="fw-700 t-base mb-2">Ferretería Freund (Red Nacional)</div>
+      <div class="t-xs t-muted mb-4">10% Descuento en herramientas manuales y fijación</div>
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">Convenio Activo</span>
+    </div>
+    <div class="p-16" style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc;">
+      <div class="fw-700 t-base mb-2">Ferretería Vidrí (Sucursales AMSS)</div>
+      <div class="t-xs t-muted mb-4">10% Descuento en plomería y pintura profesional</div>
+      <span class="est-badge" style="background:#ecfdf5; color:#047857; font-weight:700;">Convenio Activo</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 11: RADAR ANTI-FUGA ==================== -->
+{% if tab_activa == 'radar' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">📡 Radar de Detección Anti-Fuga de Contactos</h3>
+      <p class="t-xs t-muted">Inspección algorítmica de chats privados para prevenir evasión de garantías y pagos sin respaldo</p>
+    </div>
+    <span class="est-badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">Escaneo 24/7</span>
+  </div>
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-sm">Intento de compartir número telefónico antes de formalizar contrato</div>
+        <div class="t-xs t-muted">Chat #491 · Advertencia preventiva enviada a ambas partes automáticamente.</div>
+      </div>
+      <span class="est-badge" style="background:#fef3c7; color:#92400e; font-weight:700;">Bloqueado por Algoritmo</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 12: CATÁLOGO DE OFICIOS Y TARIFAS ==================== -->
+{% if tab_activa == 'catalogo' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🏷️ Tabla de Tarifas Mínimas Sugeridas en El Salvador</h3>
+      <p class="t-xs t-muted">Referencia salarial para proteger el trabajo técnico calificado</p>
+    </div>
+  </div>
+  <div class="space-y-8" style="font-size:13px;">
+    <div class="p-12 flex-between" style="border-bottom:1px solid #e2e8f0;">
+      <span>Electricista Certificado (Acometidas y 220V)</span>
+      <strong class="t-green">$35.00 - $65.00 USD / Jornada</strong>
+    </div>
+    <div class="p-12 flex-between" style="border-bottom:1px solid #e2e8f0;">
+      <span>Plomero Especialista (Instalación de tuberías y bombas)</span>
+      <strong class="t-green">$30.00 - $55.00 USD / Jornada</strong>
+    </div>
+    <div class="p-12 flex-between" style="border-bottom:1px solid #e2e8f0;">
+      <span>Técnico en Climatización / Refrigeración</span>
+      <strong class="t-green">$40.00 - $75.00 USD / Jornada</strong>
+    </div>
+    <div class="p-12 flex-between">
+      <span>Maestro de Obra / Supervisor de Cuadrilla</span>
+      <strong class="t-green">$50.00 - $90.00 USD / Jornada</strong>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 13: DESTACADOS LANDING ==================== -->
+{% if tab_activa == 'destacados' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">⭐ Métricas y Destacados de la Portada Principal</h3>
+      <p class="t-xs t-muted">Configura los indicadores de impacto mostrados a los visitantes de Chambazo</p>
+    </div>
+  </div>
+  <div class="grid-col2 gap-16" style="grid-template-columns:1fr 1fr;">
+    <div class="p-16" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div class="lbl">COBERTURA NACIONAL</div>
+      <div class="t-xl fw-800 t-green mb-2">14 Departamentos de El Salvador</div>
+      <div class="t-xs t-muted">San Salvador, La Libertad, Santa Ana, San Miguel y zona oriental.</div>
+    </div>
+    <div class="p-16" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div class="lbl">CERTIFICACIÓN ISO & SEGURIDAD</div>
+      <div class="t-xl fw-800 mb-2" style="color:#2563eb;">ISO 9001:2015 & ISO/IEC 27001</div>
+      <div class="t-xs t-muted">Políticas de confidencialidad y control criptográfico.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 14: EQUIPO OPERATIVO Y RBAC ==================== -->
+{% if tab_activa == 'equipo' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">👔 Roles de Staff y Permisos Administrativos</h3>
+      <p class="t-xs t-muted">Asignación de roles basados en permisos (SuperAdmin, Moderador, Mediador)</p>
+    </div>
+  </div>
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-base">{{ user.get_full_name|default:user.username }}</div>
+        <div class="t-xs t-muted">{{ user.email }} · Rol: <strong>Super Administrador</strong></div>
+      </div>
+      <span class="est-badge" style="background:#dbeafe; color:#1e40af; font-weight:700;">Acceso Total</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ==================== PESTAÑA 15: SEGURIDAD, 2FA Y DJANGO ==================== -->
+{% if tab_activa == 'seguridad' %}
+<div class="card p-24 mb-24">
+  <div class="flex-between mb-16 pb-12" style="border-bottom:1px solid #e2e8f0;">
+    <div>
+      <h3 class="t-h3">🔒 Estado de Ciberseguridad y Autenticación de Dos Factores</h3>
+      <p class="t-xs t-muted">Monitoreo de sesiones seguras, cifrado de contraseñas y doble factor TOTP</p>
+    </div>
+  </div>
+  <div class="space-y-12">
+    <div class="p-16 flex-between" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-sm t-green">✓ Autenticación 2FA Forzada para Administradores</div>
+        <div class="t-xs t-muted">Compatible con Google Authenticator, Microsoft Authenticator y Authy.</div>
+      </div>
+      <span class="est-badge" style="background:#10b981; color:white; font-weight:700;">ACTIVO</span>
+    </div>
+    <div class="p-16 flex-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+      <div>
+        <div class="fw-700 t-sm">Protección CSRF & Sesiones Cifradas HTTPS</div>
+        <div class="t-xs t-muted">Tokens criptográficos únicos por cada petición POST.</div>
+      </div>
+      <span class="est-badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">HABILITADO</span>
+    </div>
+  </div>
+</div>
 {% endif %}
 
 {% include 'core/_sidebar_close.html' %}

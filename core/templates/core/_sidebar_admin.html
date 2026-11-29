@@ -6,24 +6,66 @@
     <span class="sidebar-brand-text">Chambazo Admin</span>
   </div>
   <nav class="sidebar-nav">
-    <a href="{% url 'panel_admin' %}" class="sidebar-link {% if active == 'dashboard' %}active{% endif %}">
-      <i class="bi bi-grid-1x2-fill"></i><span class="link-text">Dashboard</span>
+    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;padding:8px 14px 2px;font-weight:800;">Operación Diaria</div>
+    <a href="{% url 'panel_admin' %}?tab=resumen" class="sidebar-link {% if not request.GET.tab or request.GET.tab == 'resumen' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i><span class="link-text">Centro de Control</span>
     </a>
-    <a href="{% url 'admin_usuarios' %}" class="sidebar-link {% if active == 'usuarios' %}active{% endif %}">
-      <i class="bi bi-people-fill"></i><span class="link-text">Usuarios</span>
+    <a href="{% url 'panel_admin' %}?tab=moderacion" class="sidebar-link {% if request.GET.tab == 'moderacion' %}active{% endif %}">
+      <i class="bi bi-shield-exclamation"></i><span class="link-text">Moderación Anti-Spam</span>
+      <span class="sidebar-badge" style="background:#ef4444;">3</span>
     </a>
-    <a href="{% url 'admin_reportes' %}" class="sidebar-link {% if active == 'reportes' %}active{% endif %}">
-      <i class="bi bi-flag-fill"></i><span class="link-text">Reportes</span>
-      {% if reportes_pendientes_count > 0 %}<span class="sidebar-badge">{{ reportes_pendientes_count }}</span>{% endif %}
+    <a href="{% url 'panel_admin' %}?tab=kyc" class="sidebar-link {% if request.GET.tab == 'kyc' %}active{% endif %}">
+      <i class="bi bi-patch-check-fill"></i><span class="link-text">Validar KYC (DUI / NIT)</span>
+      <span class="sidebar-badge" style="background:#10b981;">3</span>
     </a>
-    <a href="{% url 'mediacion_soporte' %}" class="sidebar-link {% if active == 'soporte' %}active{% endif %}">
-      <i class="bi bi-shield-fill-exclamation"></i><span class="link-text">Mediación de disputas</span>
+    <a href="{% url 'panel_admin' %}?tab=disputas" class="sidebar-link {% if request.GET.tab == 'disputas' %}active{% endif %}">
+      <i class="bi bi-gavel"></i><span class="link-text">Disputas y Garantías</span>
+      <span class="sidebar-badge" style="background:#f59e0b;">2</span>
     </a>
-    <a href="{% url 'consola_verificacion_admin' %}" class="sidebar-link {% if active == 'kyc_admin' %}active{% endif %}">
-      <i class="bi bi-patch-check-fill"></i><span class="link-text">Validar identidad (KYC)</span>
+
+    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;padding:12px 14px 2px;font-weight:800;">Finanzas y Cumplimiento</div>
+    <a href="{% url 'panel_admin' %}?tab=escrow" class="sidebar-link {% if request.GET.tab == 'escrow' %}active{% endif %}">
+      <i class="bi bi-wallet-fill"></i><span class="link-text">Tesorería, Escrow y Retiros</span>
+      <span class="sidebar-badge" style="background:#0ea5e9;">2</span>
     </a>
-    <a href="/admin/" class="sidebar-link" target="_blank">
-      <i class="bi bi-gear-fill"></i><span class="link-text">Panel de Django</span>
+    <a href="{% url 'panel_admin' %}?tab=planes" class="sidebar-link {% if request.GET.tab == 'planes' %}active{% endif %}">
+      <i class="bi bi-gem"></i><span class="link-text">Planes Pro y Cupos</span>
+    </a>
+
+    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;padding:12px 14px 2px;font-weight:800;">Red, Obras y Campo</div>
+    <a href="{% url 'panel_admin' %}?tab=usuarios" class="sidebar-link {% if request.GET.tab == 'usuarios' %}active{% endif %}">
+      <i class="bi bi-people-fill"></i><span class="link-text">Usuarios y Cuentas</span>
+      <span class="sidebar-badge" style="background:#ef4444;">3</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=sucursales" class="sidebar-link {% if request.GET.tab == 'sucursales' %}active{% endif %}">
+      <i class="bi bi-building-check"></i><span class="link-text">Sucursales, Sedes y EPP</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=qr-cuadrillas" class="sidebar-link {% if request.GET.tab == 'qr-cuadrillas' %}active{% endif %}">
+      <i class="bi bi-qr-code-scan"></i><span class="link-text">Pases QR y Constancias</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=ferreterias" class="sidebar-link {% if request.GET.tab == 'ferreterias' %}active{% endif %}">
+      <i class="bi bi-truck"></i><span class="link-text">Ferreterías y Rutas AMSS</span>
+    </a>
+
+    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;padding:12px 14px 2px;font-weight:800;">Plataforma y Gobierno</div>
+    <a href="{% url 'panel_admin' %}?tab=radar" class="sidebar-link {% if request.GET.tab == 'radar' %}active{% endif %}">
+      <i class="bi bi-radar"></i><span class="link-text">Radar Anti-Fuga</span>
+      <span class="sidebar-badge" style="background:#f43f5e;">2</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=catalogo" class="sidebar-link {% if request.GET.tab == 'catalogo' %}active{% endif %}">
+      <i class="bi bi-tags-fill"></i><span class="link-text">Oficios, Zonas y Alertas</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=destacados" class="sidebar-link {% if request.GET.tab == 'destacados' %}active{% endif %}">
+      <i class="bi bi-star-fill"></i><span class="link-text">Destacados Landing</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=equipo" class="sidebar-link {% if request.GET.tab == 'equipo' %}active{% endif %}">
+      <i class="bi bi-person-badge-fill"></i><span class="link-text">Equipo Admin (RBAC)</span>
+    </a>
+    <a href="{% url 'panel_admin' %}?tab=seguridad" class="sidebar-link {% if request.GET.tab == 'seguridad' %}active{% endif %}">
+      <i class="bi bi-shield-lock-fill"></i><span class="link-text">Seguridad, 2FA y Django</span>
+    </a>
+    <a href="/admin/" class="sidebar-link" target="_blank" style="color:#a7f3d0;">
+      <i class="bi bi-code-square"></i><span class="link-text">Consola Django Raw</span>
     </a>
   </nav>
   <div class="sidebar-divider"></div>
