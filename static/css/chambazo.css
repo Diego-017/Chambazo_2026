@@ -1785,3 +1785,106 @@ body.dark-mode .sol-status-rechazado { background: rgba(239,68,68,0.15)  !import
 body.dark-mode .sol-status-revision  { background: rgba(99,102,241,0.15) !important; color: #a5b4fc !important; }
 body.dark-mode .sol-status-contratado{ background: rgba(6,182,212,0.15)  !important; color: #67e8f9 !important; }
 body.dark-mode .sol-status-completado{ background: rgba(16,185,129,0.25) !important; color: #6ee7b7 !important; }
+
+
+/* =================================================================
+   CHAMBAZO LIVE TOAST (Notificaciones en Vivo con Sonido)
+   Diseño idéntico a referencia: cápsula oscura, icono verde, título brillante
+================================================================= */
+.toast-wrap {
+  position: fixed !important;
+  top: 24px !important;
+  right: 24px !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  pointer-events: none !important;
+}
+.toast-wrap > * {
+  pointer-events: auto !important;
+}
+.chz-live-toast {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  border-radius: 16px !important;
+  padding: 12px 16px !important;
+  box-shadow: 0 14px 34px -4px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 360px !important;
+  max-width: calc(100vw - 48px) !important;
+  cursor: pointer !important;
+  animation: toastBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+  transition: all 0.25s ease !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+}
+.chz-live-toast:hover {
+  border-color: #10b981 !important;
+  transform: translateY(-2px) scale(1.01) !important;
+  box-shadow: 0 16px 38px -4px rgba(0, 0, 0, 0.65), 0 0 18px rgba(16, 185, 129, 0.25) !important;
+}
+.chz-live-toast .toast-icon-box {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #10b981 !important;
+  font-size: 18px !important;
+  flex-shrink: 0 !important;
+}
+.chz-live-toast .toast-content {
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+.chz-live-toast .toast-title {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #34d399 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  line-height: 1.25 !important;
+  margin-bottom: 2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.chz-live-toast .toast-msg {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #e2e8f0 !important;
+  line-height: 1.35 !important;
+  word-break: break-word !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.chz-live-toast .toast-close {
+  background: transparent !important;
+  border: none !important;
+  color: #94a3b8 !important;
+  font-size: 17px !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  border-radius: 6px !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.2s ease !important;
+  margin-left: 6px !important;
+  flex-shrink: 0 !important;
+}
+.chz-live-toast .toast-close:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}

@@ -205,6 +205,107 @@
     body.dark-mode svg rect[fill="white"] {
       fill: #fff !important;
     }
+
+    /* ── Live Toast idéntico a referencia ── */
+    .toast-wrap {
+      position: fixed !important;
+      top: 24px !important;
+      right: 24px !important;
+      z-index: 99999 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+      pointer-events: none !important;
+    }
+    .toast-wrap > * { pointer-events: auto !important; }
+    .chz-live-toast {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+      border-radius: 16px !important;
+      padding: 12px 16px !important;
+      box-shadow: 0 14px 34px -4px rgba(0, 0, 0, 0.6), 0 8px 12px -6px rgba(0, 0, 0, 0.5) !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      width: 360px !important;
+      max-width: calc(100vw - 48px) !important;
+      cursor: pointer !important;
+      animation: toastBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+      transition: all 0.25s ease !important;
+      position: relative !important;
+      box-sizing: border-box !important;
+    }
+    .chz-live-toast:hover {
+      border-color: #10b981 !important;
+      transform: translateY(-2px) scale(1.01) !important;
+      box-shadow: 0 16px 38px -4px rgba(0, 0, 0, 0.7), 0 0 18px rgba(16, 185, 129, 0.25) !important;
+    }
+    .chz-live-toast .toast-icon-box {
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 10px !important;
+      background: rgba(16, 185, 129, 0.16) !important;
+      border: 1px solid rgba(16, 185, 129, 0.35) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color: #10b981 !important;
+      font-size: 18px !important;
+      flex-shrink: 0 !important;
+    }
+    .chz-live-toast .toast-content {
+      flex: 1 !important;
+      min-width: 0 !important;
+    }
+    .chz-live-toast .toast-title {
+      font-size: 13.5px !important;
+      font-weight: 700 !important;
+      color: #34d399 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      line-height: 1.25 !important;
+      margin-bottom: 2px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .chz-live-toast .toast-msg {
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      color: #e2e8f0 !important;
+      line-height: 1.35 !important;
+      word-break: break-word !important;
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2 !important;
+      -webkit-box-orient: vertical !important;
+      overflow: hidden !important;
+    }
+    .chz-live-toast .toast-close {
+      background: transparent !important;
+      border: none !important;
+      color: #94a3b8 !important;
+      font-size: 17px !important;
+      cursor: pointer !important;
+      padding: 4px !important;
+      border-radius: 6px !important;
+      line-height: 1 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      transition: all 0.2s ease !important;
+      margin-left: 6px !important;
+      flex-shrink: 0 !important;
+    }
+    .chz-live-toast .toast-close:hover {
+      color: #ffffff !important;
+      background: rgba(255, 255, 255, 0.12) !important;
+    }
+    @keyframes toastBounce {
+      from { opacity: 0; transform: translateX(50px) scale(0.92); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
   </style>
   <style>
     .hidden { display: none !important; }
@@ -321,9 +422,48 @@ function toggleSidebarCollapse(){
   } catch(e){}
 })();
 
-// ── SISTEMA DE NOTIFICACIONES PUSH (SIMULADAS EN APP) ──
-function showPushNotification(icon, title, message, delay) {
+// ── SISTEMA GLOBAL DE AUDIO CHIME (Web Audio API nativa) ──
+let _audioCtx = null;
+function getAudioCtx() {
+  if (!_audioCtx || _audioCtx.state === 'closed') {
+    _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return _audioCtx;
+}
+
+function playNotificationSound() {
+  if (localStorage.getItem('chz_mute_sound') === '1') return;
+  try {
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    // Chime melodioso dos tonos (D5 587Hz -> A5 880Hz)
+    [[587.33, 0, 0.18], [880, 0.18, 0.42]].forEach(([freq, start, end]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0, now + start);
+      gain.gain.linearRampToValueAtTime(0.35, now + start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + end);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + end + 0.05);
+    });
+  } catch (e) { /* silent fail */ }
+}
+window.playNotificationSound = playNotificationSound;
+
+// ── SISTEMA DE NOTIFICACIONES EN VIVO (TOAST CÁPSULA OSCURA CON SONIDO) ──
+function showPushNotification(icon, title, message, delay, url) {
+  delay = delay || 0;
+  url = url || '';
   setTimeout(() => {
+    // 1. Sonido en vivo con cada notificación
+    playNotificationSound();
+
+    // 2. Contenedor de toasts
     const container = document.getElementById('toastContainer') || (() => {
       const c = document.createElement('div');
       c.id = 'toastContainer';
@@ -332,30 +472,58 @@ function showPushNotification(icon, title, message, delay) {
       return c;
     })();
 
+    // 3. Normalizar clase del icono
+    let iconClass = icon || 'bi-lightning-charge-fill';
+    if (!iconClass.startsWith('bi-') && !iconClass.startsWith('bi ')) {
+      iconClass = 'bi-' + iconClass;
+    }
+    if (!iconClass.includes('bi ')) {
+      iconClass = 'bi ' + iconClass;
+    }
+
+    // 4. Crear toast con diseño idéntico a referencia (media_1795988086173_052c6201.png)
     const toast = document.createElement('div');
-    toast.className = 'toast success';
-    toast.innerHTML = `<i class="bi ${icon}"></i> <div><strong>${title}</strong><br><span style="font-size:0.85em;font-weight:500;">${message}</span></div>`;
-    
+    toast.className = 'chz-live-toast';
+    toast.innerHTML = `
+      <div class="toast-icon-box">
+        <i class="${iconClass}"></i>
+      </div>
+      <div class="toast-content">
+        <div class="toast-title">${title}</div>
+        <div class="toast-msg">${message}</div>
+      </div>
+      <button type="button" class="toast-close" title="Cerrar">
+        <i class="bi bi-x"></i>
+      </button>
+    `;
+
+    // 5. Navegar al hacer clic en el toast (excepto botón cerrar)
+    toast.addEventListener('click', (e) => {
+      if (e.target.closest('.toast-close')) {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(24px)';
+        setTimeout(() => toast.remove(), 260);
+        return;
+      }
+      if (url && url !== '#' && url !== '/') {
+        window.location.href = url;
+      }
+    });
+
     container.appendChild(toast);
-    
-    // Auto remove
-    setTimeout(() => toast.style.opacity='0', 5000);
-    setTimeout(() => toast.remove(), 5300);
+
+    // Auto remoción suave a los 6.5 segundos
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(24px)';
+        setTimeout(() => toast.remove(), 300);
+      }
+    }, 6500);
   }, delay);
 }
+window.showPushNotification = showPushNotification;
 
-// Lanzar notificaciones motivacionales/logros si el usuario está logueado
-{% if user.is_authenticated %}
-  window.addEventListener('load', () => {
-    if (!sessionStorage.getItem('push_shown')) {
-      sessionStorage.setItem('push_shown', 'true');
-      showPushNotification('bi-lightning-charge-fill', '¡Nuevo día, nueva chamba!', 'Te deseamos éxito en tus labores de hoy.', 3000);
-      showPushNotification('bi-trophy-fill', 'Cerca de un nuevo logro', 'Solo te faltan 50 puntos para el nivel Pro Worker.', 8000);
-    }
-  });
-{% endif %}
-</script>
-<script>
 // ── Confetti burst para logros y suscripciones ──
 function launchConfetti() {
   const colors = ['#1FA35A', '#F2B90D', '#3b82f6', '#8b5cf6', '#e5484d', '#34d399'];
@@ -395,62 +563,29 @@ window.addEventListener('load', animateCounters);
 {% if user.is_authenticated %}
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   CHAMBAZO — Sistema de Notificaciones en Tiempo Real + Sonido
-   Polling cada 5 s → new notifications → audio chime + toast + badge update
-   Sin dependencias externas (Web Audio API nativa del browser)
+   CHAMBAZO — Polling en Tiempo Real para Todos los Paneles + Sonido
+   Detecta novedades (mensajes, postulaciones, plazas, cambios, valoraciones)
 ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
-  // ── Chime de notificación (D5 → A5 via Web Audio API) ───────────────────
-  let _audioCtx = null;
-  function getAudioCtx() {
-    if (!_audioCtx || _audioCtx.state === 'closed') {
-      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    return _audioCtx;
-  }
-
-  function playNotificationSound() {
-    // Respetar preferencia de silencio guardada en localStorage
-    if (localStorage.getItem('chz_mute_sound') === '1') return;
-    try {
-      const ctx = getAudioCtx();
-      if (ctx.state === 'suspended') ctx.resume();
-      const now = ctx.currentTime;
-      [[587.33, 0, 0.18], [880, 0.18, 0.4]].forEach(([freq, start, end]) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + start);
-        gain.gain.setValueAtTime(0, now + start);
-        gain.gain.linearRampToValueAtTime(0.4, now + start + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + end);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + start);
-        osc.stop(now + end + 0.05);
-      });
-    } catch (e) { /* silent fail */ }
-  }
-  window.playNotificationSound = playNotificationSound;  // exponer globalmente
-
-  // ── Icono según tipo de notificación ────────────────────────────────────
   const ICONS = {
     solicitud: 'bi-briefcase-fill',
     contratado: 'bi-trophy-fill',
     estado: 'bi-arrow-repeat',
     resena: 'bi-star-fill',
-    sistema: 'bi-bell-fill',
+    sistema: 'bi-lightning-charge-fill',
     mensaje: 'bi-chat-dots-fill',
     pago: 'bi-currency-dollar',
     disputa: 'bi-exclamation-triangle-fill',
+    trabajo_nuevo: 'bi-tools',
+    configuracion: 'bi-gear-fill',
   };
+
   function tipoIcono(tipo) {
-    return ICONS[tipo] || 'bi-bell-fill';
+    return ICONS[tipo] || 'bi-lightning-charge-fill';
   }
 
-  // ── Polling liviano ─────────────────────────────────────────────────────
   let lastId = 0;
   let pollActive = true;
 
@@ -464,14 +599,14 @@ window.addEventListener('load', animateCounters);
       if (!r.ok) return;
       const data = await r.json();
       if (data.total > 0) {
-        playNotificationSound();
         data.notificaciones.forEach((n, i) => {
           if (n.id > lastId) lastId = n.id;
           setTimeout(() => {
-            showPushNotification(tipoIcono(n.tipo), n.titulo, n.mensaje, 0, n.url || '/');
-          }, i * 800);
+            showPushNotification(tipoIcono(n.tipo), n.titulo, n.mensaje, 0, n.url || '');
+          }, i * 650);
         });
-        // Actualizar badge de notificaciones en el sidebar
+
+        // Actualizar badges en sidebar
         const badges = document.querySelectorAll('.notif-badge, [data-notif-badge]');
         badges.forEach(b => {
           const cur = parseInt(b.textContent) || 0;
@@ -480,36 +615,29 @@ window.addEventListener('load', animateCounters);
           b.style.display = nv > 0 ? '' : 'none';
         });
       }
-    } catch (e) { /* red caída, seguir intentando */ }
+    } catch (e) { /* red caída, seguir reintentando */ }
   }
 
-  // Arrancar polling si el usuario está logueado (5 s de intervalo)
+  // Inicialización limpia
   document.addEventListener('DOMContentLoaded', () => {
-    // Inicializar lastId con el id máximo actual para no repetir notifs históricas
-    fetch('/api/notificaciones/en-vivo/?last_id=999999999', { credentials: 'same-origin' })
+    fetch('/api/notificaciones/en-vivo/?init=1', { credentials: 'same-origin' })
       .then(r => r.json())
       .then(d => {
-        // Obtener max id real desde el backend mediante un GET sin filtro de last
-        return fetch('/api/notificaciones/en-vivo/?last_id=0', { credentials: 'same-origin' });
-      })
-      .then(r => r.json())
-      .then(d => {
-        if (d.notificaciones && d.notificaciones.length) {
-          lastId = Math.max(...d.notificaciones.map(n => n.id));
+        if (typeof d.max_id === 'number') {
+          lastId = d.max_id;
         }
       })
       .catch(() => {})
       .finally(() => {
-        setInterval(pollNotificaciones, 5000);
+        // Polling en vivo cada 3.5 segundos para entrega instantánea
+        setInterval(pollNotificaciones, 3500);
       });
   });
 
-  // ── Parar polling cuando el tab pierde foco (ahorra requests) ───────────
   document.addEventListener('visibilitychange', () => {
     pollActive = !document.hidden;
-    if (pollActive) pollNotificaciones();  // poll inmediato al volver
+    if (pollActive) pollNotificaciones();
   });
-
 })();
 </script>
 {% endif %}

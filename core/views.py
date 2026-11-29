@@ -985,6 +985,14 @@ def publicar_trabajo(request):
             )
             from .email_utils import enviar_notif_trabajo_publicado
             enviar_notif_trabajo_publicado(trabajo)
+            # Notificar a trabajadores de la plataforma para alerta en vivo con sonido
+            for t in User.objects.filter(profile__rol='trabajador')[:8]:
+                crear_notif(
+                    t, 'trabajo_nuevo',
+                    f'🔨 Nueva chamba: {trabajo.titulo}',
+                    f'Presupuesto: ${trabajo.presupuesto or trabajo.pago_estimado} · {trabajo.ubicacion}. ¡Postúlate en 1 clic!',
+                    f'/trabajo/{trabajo.pk}/'
+                )
             messages.success(request, f'🎉 ¡Vacante publicada con éxito! Te quedan {suscripcion.cupo_restante} publicaciones este mes.')
             return redirect('candidatos', pk=trabajo.pk)
     else:
@@ -4014,6 +4022,12 @@ def configuracion_sistema(request):
             profile.disponible = disponible
 
             profile.save()
+            crear_notif(
+                user, 'configuracion',
+                '⚙️ Configuración del sistema',
+                'Tus preferencias de sistema, tema y notificaciones fueron guardadas exitosamente.',
+                '/configuracion/'
+            )
             messages.success(request, '✓ Configuraciones de cuenta, tema y notificaciones guardadas exitosamente.')
             return redirect('configuracion_sistema')
 
@@ -4059,14 +4073,24 @@ def configuracion_sistema(request):
 @login_required
 def api_notificaciones_en_vivo(request):
     """Endpoint de polling liviano para notificaciones en tiempo real.
+    GET ?init=1        → devuelve el max id actual sin traer registros
     GET ?last_id=<int>  → devuelve nuevas notificaciones con id > last_id
     """
+    if request.GET.get('init') == '1':
+        max_id = (
+            Notificacion.objects.filter(usuario=request.user)
+            .order_by('-id')
+            .values_list('id', flat=True)
+            .first() or 0
+        )
+        return JsonResponse({'max_id': max_id})
+
     last_id = int(request.GET.get('last_id', 0))
     nuevas = (
         Notificacion.objects
         .filter(usuario=request.user, id__gt=last_id)
         .order_by('id')
-        .values('id', 'tipo', 'titulo', 'mensaje', 'url', 'leida', 'fecha')
+        .values('id', 'tipo', 'titulo', 'mensaje', 'url', 'leida', 'creado')
     )
     data = []
     for n in nuevas:
@@ -4075,12 +4099,8 @@ def api_notificaciones_en_vivo(request):
             'tipo': n['tipo'],
             'titulo': n['titulo'],
             'mensaje': n['mensaje'],
-            'url': n['url'],
+            'url': n['url'] or '/',
             'leida': n['leida'],
-            'fecha': n['fecha'].strftime('%H:%M') if n['fecha'] else '',
+            'fecha': n['creado'].strftime('%H:%M') if n.get('creado') else '',
         })
-    # Marcar como leidas las notificaciones devueltas
-    if data:
-        ids = [d['id'] for d in data]
-        Notificacion.objects.filter(id__in=ids).update(leida=True)
     return JsonResponse({'notificaciones': data, 'total': len(data)})
