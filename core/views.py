@@ -28,7 +28,7 @@ from .models import (
     Resena, GaleriaItem, Mensaje, PasswordResetToken,
     TrabajoGuardado, Logro, LogroObtenido, AceptacionTerminos,
     EmailVerificationToken,
-    SKILL_CHOICES, SKILL_ICONS, SKILL_COLORS,
+    SKILL_CHOICES, SKILL_ICONS, SKILL_COLORS, CATEGORY_CHOICES,
     PlanSuscripcion, SuscripcionUsuario,
     PreguntaFrecuente, TicketSoporte, SolicitudBajaCuenta,
     TransaccionEscrow, ContratoDigital, Disputa, ReporteUsuario,
@@ -974,7 +974,7 @@ def publicar_trabajo(request):
                 p1 = round(p_tot * Decimal('0.45'), 2)
                 p2 = round(p_tot * Decimal('0.35'), 2)
                 p3 = round(p_tot * Decimal('0.20'), 2)
-                cat_dict = dict(CATEGORIA_CHOICES)
+                cat_dict = dict(CATEGORY_CHOICES)
                 cat_nombre = cat_dict.get(trabajo.categoria, 'Técnico')
                 PlazaCuadrilla.objects.create(trabajo=trabajo, rol_plaza=f"Maestro / Líder de {cat_nombre}", salario_asignado=p1, cubierta=False)
                 PlazaCuadrilla.objects.create(trabajo=trabajo, rol_plaza=f"Técnico Especialista de {cat_nombre}", salario_asignado=p2, cubierta=False)
