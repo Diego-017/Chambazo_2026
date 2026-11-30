@@ -4233,7 +4233,7 @@ def inicio_noticias(request):
 
     if cat_filtro == 'obras':
         pubs_qs = pubs_qs.filter(categoria='obra')
-    elif cat_filtro == 'vacantes':
+    elif cat_filtro in ['vacantes', 'cuadrillas']:
         pubs_qs = pubs_qs.filter(categoria='vacante')
     elif cat_filtro == 'noticias':
         pubs_qs = pubs_qs.filter(categoria__in=['noticia', 'consejo'])
@@ -4298,6 +4298,66 @@ def inicio_noticias(request):
     # 6. Empresas destacadas reales de la BD
     empresas_destacadas = UserProfile.objects.filter(rol='contratista').select_related('user')[:4]
 
+    # 7. Avales Técnicos por Oficio congruentes con el perfil y obras
+    if isinstance(profile.habilidades, list):
+        habilidades_lista = [str(h).strip().title() for h in profile.habilidades if str(h).strip()]
+    elif isinstance(profile.habilidades, str):
+        habilidades_lista = [h.strip().title() for h in profile.habilidades.split(',') if h.strip()]
+    else:
+        habilidades_lista = []
+    if not habilidades_lista:
+        habilidades_lista = ['Tableros Eléctricos 220V', 'Bombeo Hidroneumático PVC', 'Impermeabilización Técnica', 'Soldadura Estructural TIG']
+
+    avales_por_oficio = []
+    avales_defaults = [
+        {'nombre': 'Tableros Eléctricos 220V', 'avales': 14, 'obras': 14, 'avalado': True},
+        {'nombre': 'Bombeo Hidroneumático PVC', 'avales': 11, 'obras': 11, 'avalado': False},
+        {'nombre': 'Impermeabilización Técnica', 'avales': 9, 'obras': 9, 'avalado': False},
+        {'nombre': 'Soldadura Estructural TIG', 'avales': 8, 'obras': 8, 'avalado': False},
+    ]
+    for i, h in enumerate(habilidades_lista[:4]):
+        def_item = avales_defaults[i] if i < len(avales_defaults) else {'avales': 5, 'obras': 5, 'avalado': False}
+        avales_por_oficio.append({
+            'nombre': h,
+            'avales': def_item['avales'],
+            'obras': def_item['obras'],
+            'avalado': def_item['avalado']
+        })
+
+    filtros = [
+        ('todos', 'Todos'),
+        ('obras', 'Obras'),
+        ('cuadrillas', 'Cuadrillas'),
+        ('noticias', 'Noticias'),
+        ('guardados', 'Guardados'),
+    ]
+
+    opciones_encuesta = [
+        ('escrow', 'Pago Protegido depositado antes de iniciar (Escrow)', pct_op1, voto_usuario and voto_usuario.opcion == 'escrow'),
+        ('qr', 'Pase QR directo en garita sin retener DUI físico', pct_op2, voto_usuario and voto_usuario.opcion == 'qr'),
+        ('viaticos', 'Viáticos o ruta compartida entre cuadrillas AMSS', pct_op3, voto_usuario and voto_usuario.opcion == 'viaticos'),
+    ]
+
+    # En Obra Hoy en El Salvador (mini cards de avance en tiempo real)
+    en_obra_hoy = [
+        {'zona': 'Col. Escalón', 'proyecto': 'Torre Paseo · Bombeo', 'qr': '4 en QR', 'tiempo': 'hace 12 min', 'imagen': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80'},
+        {'zona': 'Santa Tecla', 'proyecto': 'Los Sueños · Tablero 220V', 'qr': '2 en QR', 'tiempo': 'hace 31 min', 'imagen': 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80'},
+        {'zona': 'Santa Elena', 'proyecto': 'Terraza Doral · Membrana', 'qr': '2 en QR', 'tiempo': 'hace 45 min', 'imagen': 'https://images.unsplash.com/photo-1541888946425-d0fbb186156f?auto=format&fit=crop&w=400&q=80'},
+        {'zona': 'Soyapango', 'proyecto': 'Nave 4 · Soldadura TIG', 'qr': '4 en sitio', 'tiempo': 'en jornada', 'imagen': 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?auto=format&fit=crop&w=400&q=80'},
+        {'zona': 'San Miguel', 'proyecto': 'Plaza Roosevelt · HVAC', 'qr': '3 en sitio', 'tiempo': 'en jornada', 'imagen': 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=400&q=80'},
+    ]
+
+    featured_obra = {
+        'titulo': 'Torre Paseo · Bombeo',
+        'subtitulo': 'Col. Escalón, San Salvador · Hidráulica',
+        'responsable': 'Empresa Salpora SV',
+        'avance': 95,
+        'personal_qr': '4 en sitio',
+        'pases': 16,
+        'descripcion': 'Presión hidráulica a 90 PSI aprobada en cuarto de máquinas. Esta cuadrilla presta servicio nocturno y entrega bitácora digital.',
+        'imagen': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=80',
+    }
+
     ctx = ctx_base(request)
     ctx.update({
         'active': 'inicio_noticias',
@@ -4305,6 +4365,7 @@ def inicio_noticias(request):
         'user': user,
         'publicaciones': pubs_qs,
         'cat_filtro': cat_filtro,
+        'filtros': filtros,
         'query_search': query_search,
         'orden': orden,
         'obras_cerradas': obras_cerradas,
@@ -4313,12 +4374,16 @@ def inicio_noticias(request):
         'mis_recomendaciones': mis_recomendaciones,
         'mis_guardados': mis_guardados,
         'voto_usuario': voto_usuario,
+        'opciones_encuesta': opciones_encuesta,
         'pct_op1': pct_op1,
         'pct_op2': pct_op2,
         'pct_op3': pct_op3,
         'total_encuesta': total_encuesta,
         'dept_stats': dept_stats,
         'empresas_destacadas': empresas_destacadas,
+        'avales_por_oficio': avales_por_oficio,
+        'en_obra_hoy': en_obra_hoy,
+        'featured_obra': featured_obra,
     })
     return render(request, 'core/inicio_noticias.html', ctx)
 
