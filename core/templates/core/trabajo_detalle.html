@@ -99,26 +99,25 @@
     {% endif %}
 
     <!-- Mapa interactivo de ubicación precisa con opción Satélite / Calles -->
-    {% if trabajo.lat and trabajo.lng %}
     <div class="card mb-16"><div class="card-body">
       <div class="flex-bc mb-10" style="flex-wrap:wrap;gap:8px;">
         <h3 class="t-h3" style="display:flex;align-items:center;gap:6px;"><i class="bi bi-geo-alt-fill t-green"></i> Ubicación exacta del trabajo</h3>
         <div style="display:flex;gap:6px;align-items:center;">
-          <div class="dept-map-mode-btns" style="display:flex;gap:4px;background:#f1f5f9;padding:3px;border-radius:8px;border:1px solid #cbd5e1;">
-            <button type="button" class="btn-capa-mapa active" id="btnDetalleCalle" onclick="cambiarCapaDetalle('calle')" style="border:none;background:#fff;color:#0f172a;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.1);transition:.2s;">🗺️ Calles</button>
-            <button type="button" class="btn-capa-mapa" id="btnDetalleSat" onclick="cambiarCapaDetalle('sat')" style="border:none;background:transparent;color:#64748b;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;transition:.2s;">🛰️ Satélite</button>
+          <div class="dept-map-mode-btns" style="display:flex;gap:4px;background:rgba(255,255,255,0.95);padding:3px;border-radius:8px;border:1px solid #cbd5e1;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <button type="button" class="btn-capa-mapa active" id="btnDetalleCalle" onclick="cambiarCapaDetalle('calle')" style="border:none;background:#064e3b;color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;transition:.2s;">🗺️ Calles</button>
+            <button type="button" class="btn-capa-mapa" id="btnDetalleSat" onclick="cambiarCapaDetalle('sat')" style="border:none;background:transparent;color:#475569;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;transition:.2s;">🛰️ Satélite</button>
           </div>
-          <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=;{{ trabajo.lat }},{{ trabajo.lng }}" target="_blank" class="btn btn-outline btn-xs" style="color:var(--green);font-weight:700;">
-            <i class="bi bi-cursor-fill"></i> Ver ruta
+          <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=;{{ trabajo.lat|default:'13.6929' }},{{ trabajo.lng|default:'-89.2182' }}" target="_blank" class="btn btn-outline btn-xs" style="color:var(--green);font-weight:700;">
+            <i class="bi bi-cursor-fill"></i> Ver ruta en mapa
           </a>
         </div>
       </div>
-      <div class="map-wrap" style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;position:relative;">
-        <div id="mapaDetalle" class="gmap" style="height:280px;width:100%;"></div>
+      <div class="map-wrap" style="border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;position:relative;background:#e2e8f0;">
+        <div id="mapaDetalle" class="gmap" style="height:290px;width:100%;min-height:280px;background:#e2e8f0;"></div>
       </div>
       <div class="flex-c gap-6 mt-8">
         <span class="t-sm t-mid fw-600"><i class="bi bi-pin-map"></i> {{ trabajo.ubicacion }}</span>
-        <span class="t-xs t-muted" style="margin-left:auto;">Coordenadas: {{ trabajo.lat|floatformat:4 }}, {{ trabajo.lng|floatformat:4 }}</span>
+        <span class="t-xs t-muted" style="margin-left:auto;">Coordenadas: {{ trabajo.lat|default:'13.6929'|floatformat:4 }}, {{ trabajo.lng|default:'-89.2182'|floatformat:4 }}</span>
       </div>
     </div></div>
     <script>
@@ -127,11 +126,25 @@
     let detalleSatLayer = null;
 
     function initDetalleMap(){
-      const pos = { lat: parseFloat("{{ trabajo.lat|escapejs }}".replace(',', '.')), lng: parseFloat("{{ trabajo.lng|escapejs }}".replace(',', '.')) };
       const mapDiv = document.getElementById('mapaDetalle');
       if (!mapDiv) return;
 
-      detalleMap = L.map('mapaDetalle').setView([pos.lat, pos.lng], 15);
+      if (typeof L === 'undefined') {
+        setTimeout(initDetalleMap, 150);
+        return;
+      }
+
+      let lat = parseFloat("{{ trabajo.lat|default:'13.6929'|escapejs }}".replace(',', '.'));
+      let lng = parseFloat("{{ trabajo.lng|default:'-89.2182'|escapejs }}".replace(',', '.'));
+      if (isNaN(lat)) lat = 13.6929;
+      if (isNaN(lng)) lng = -89.2182;
+
+      if (detalleMap) {
+        detalleMap.invalidateSize();
+        return;
+      }
+
+      detalleMap = L.map('mapaDetalle').setView([lat, lng], 15);
 
       detalleStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri &mdash; El Salvador',
@@ -143,8 +156,11 @@
         maxZoom: 19
       });
 
-      L.marker([pos.lat, pos.lng]).addTo(detalleMap).bindPopup("<strong>{{ trabajo.titulo }}</strong><br>{{ trabajo.ubicacion }}").openPopup();
-      L.circle([pos.lat, pos.lng], { radius: 400, color: '{{ trabajo.es_urgente|yesno:"#dc2626,#1FA35A" }}', fillColor: '{{ trabajo.es_urgente|yesno:"#ef4444,#10b981" }}', fillOpacity: 0.15 }).addTo(detalleMap);
+      L.marker([lat, lng]).addTo(detalleMap).bindPopup("<strong>{{ trabajo.titulo }}</strong><br>{{ trabajo.ubicacion }}").openPopup();
+      L.circle([lat, lng], { radius: 350, color: '{{ trabajo.es_urgente|yesno:"#dc2626,#1FA35A" }}', fillColor: '{{ trabajo.es_urgente|yesno:"#ef4444,#10b981" }}', fillOpacity: 0.15 }).addTo(detalleMap);
+
+      setTimeout(() => { if (detalleMap) detalleMap.invalidateSize(); }, 200);
+      setTimeout(() => { if (detalleMap) detalleMap.invalidateSize(); }, 600);
     }
 
     function cambiarCapaDetalle(tipo) {
@@ -154,19 +170,22 @@
       if (tipo === 'sat') {
         if (detalleMap.hasLayer(detalleStreetLayer)) detalleMap.removeLayer(detalleStreetLayer);
         detalleSatLayer.addTo(detalleMap);
-        if (btnSat) { btnSat.style.background = '#064e3b'; btnSat.style.color = '#fff'; btnSat.style.boxShadow = '0 1px 3px rgba(0,0,0,0.15)'; }
-        if (btnCalle) { btnCalle.style.background = 'transparent'; btnCalle.style.color = '#64748b'; btnCalle.style.boxShadow = 'none'; }
+        if (btnSat) { btnSat.style.background = '#064e3b'; btnSat.style.color = '#fff'; }
+        if (btnCalle) { btnCalle.style.background = 'transparent'; btnCalle.style.color = '#475569'; }
       } else {
         if (detalleMap.hasLayer(detalleSatLayer)) detalleMap.removeLayer(detalleSatLayer);
         detalleStreetLayer.addTo(detalleMap);
-        if (btnCalle) { btnCalle.style.background = '#fff'; btnCalle.style.color = '#0f172a'; btnCalle.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)'; }
-        if (btnSat) { btnSat.style.background = 'transparent'; btnSat.style.color = '#64748b'; btnSat.style.boxShadow = 'none'; }
+        if (btnCalle) { btnCalle.style.background = '#064e3b'; btnCalle.style.color = '#fff'; }
+        if (btnSat) { btnSat.style.background = 'transparent'; btnSat.style.color = '#475569'; }
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => setTimeout(initDetalleMap, 500));
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDetalleMap);
+    } else {
+      initDetalleMap();
+    }
     </script>
-    {% endif %}
   </div>
 
   <!-- Sidebar pago -->

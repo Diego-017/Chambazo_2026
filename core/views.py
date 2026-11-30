@@ -950,12 +950,18 @@ def publicar_trabajo(request):
             trabajo = form.save(commit=False)
             trabajo.contratista = request.user
             trabajo.habilidades_req = request.POST.getlist('habilidades_req')
-            lat = request.POST.get('lat', ''); lng = request.POST.get('lng', '')
+            lat = request.POST.get('lat', '').strip()
+            lng = request.POST.get('lng', '').strip()
             if lat and lng:
                 try:
-                    trabajo.lat = float(lat); trabajo.lng = float(lng)
+                    trabajo.lat = float(lat.replace(',', '.'))
+                    trabajo.lng = float(lng.replace(',', '.'))
                 except ValueError:
-                    pass
+                    trabajo.lat = 13.6929
+                    trabajo.lng = -89.2182
+            else:
+                trabajo.lat = 13.6929
+                trabajo.lng = -89.2182
             trabajo.calcular_tarifas()
             trabajo.pagado = True
             trabajo.activo = True
@@ -1053,12 +1059,18 @@ def editar_trabajo(request, pk):
         if form.is_valid():
             t = form.save(commit=False)
             t.habilidades_req = request.POST.getlist('habilidades_req')
-            lat = request.POST.get('lat', ''); lng = request.POST.get('lng', '')
+            lat = request.POST.get('lat', '').strip()
+            lng = request.POST.get('lng', '').strip()
             if lat and lng:
                 try:
-                    t.lat = float(lat); t.lng = float(lng)
+                    t.lat = float(lat.replace(',', '.'))
+                    t.lng = float(lng.replace(',', '.'))
                 except ValueError:
-                    pass
+                    t.lat = 13.6929
+                    t.lng = -89.2182
+            elif not t.lat or not t.lng:
+                t.lat = 13.6929
+                t.lng = -89.2182
             t.calcular_tarifas()
             t.save()
             messages.success(request, '✅ Vacante actualizada.')

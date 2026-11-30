@@ -156,17 +156,17 @@
           <i class="bi bi-geo-alt"></i> Haz clic o arrastra el marcador en el mapa para fijar el punto exacto donde se realizará el trabajo.
         </p>
         
-        <div class="map-wrap" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;">
-          <div class="map-search-overlay" style="position:absolute;top:10px;left:10px;z-index:1000;background:#fff;border-radius:8px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;gap:6px;width:55%;">
-            <i class="bi bi-search" style="color:var(--muted);"></i>
-            <input type="text" id="pickerSearch" placeholder="Buscar zona en El Salvador…" style="border:none;outline:none;width:100%;font-size:12px;">
+        <div class="map-wrap" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;background:#e2e8f0;">
+          <div class="map-search-overlay" style="position:absolute;top:10px;left:10px;z-index:1000;background:rgba(255,255,255,0.95);border-radius:8px;padding:6px 12px;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;gap:8px;width:55%;border:1px solid #cbd5e1;">
+            <i class="bi bi-search" style="color:#047857;font-size:13px;"></i>
+            <input type="text" id="pickerSearch" placeholder="Buscar zona en El Salvador…" style="border:none;outline:none;width:100%;font-size:12.5px;background:transparent;color:#0f172a;font-weight:600;">
           </div>
           <!-- Toggle Calles / Satélite -->
-          <div style="position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:3px;background:rgba(255,255,255,0.95);padding:3px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.15);border:1px solid #cbd5e1;">
-            <button type="button" id="btnPickerCalle" onclick="cambiarCapaPicker('calle')" style="border:none;background:#064e3b;color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;transition:.2s;">🗺️ Calles</button>
-            <button type="button" id="btnPickerSat" onclick="cambiarCapaPicker('sat')" style="border:none;background:transparent;color:#475569;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;transition:.2s;">🛰️ Satélite</button>
+          <div style="position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:3px;background:rgba(255,255,255,0.95);padding:3px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.25);border:1px solid #cbd5e1;">
+            <button type="button" id="btnPickerCalle" onclick="cambiarCapaPicker('calle')" style="border:none;background:#064e3b;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;cursor:pointer;transition:.2s;">🗺️ Calles</button>
+            <button type="button" id="btnPickerSat" onclick="cambiarCapaPicker('sat')" style="border:none;background:transparent;color:#334155;font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;cursor:pointer;transition:.2s;">🛰️ Satélite</button>
           </div>
-          <div id="mapPicker" class="gmap" style="height:280px;width:100%;"></div>
+          <div id="mapPicker" class="gmap" style="height:300px;width:100%;min-height:300px;background:#e2e8f0;"></div>
         </div>
 
         <div id="coordsDisplay" style="display:{% if form.instance.lat %}flex{% else %}none{% endif %};background:var(--green-light);border-radius:8px;padding:8px 12px;margin-top:8px;font-size:12px;color:var(--green-dark);align-items:center;gap:6px;">
@@ -351,18 +351,23 @@ function cambiarCapaPicker(tipo) {
     if (pickerMap.hasLayer(pickerStreetLayer)) pickerMap.removeLayer(pickerStreetLayer);
     pickerSatLayer.addTo(pickerMap);
     if (btnSat) { btnSat.style.background = '#064e3b'; btnSat.style.color = '#fff'; }
-    if (btnCalle) { btnCalle.style.background = 'transparent'; btnCalle.style.color = '#475569'; }
+    if (btnCalle) { btnCalle.style.background = 'transparent'; btnCalle.style.color = '#334155'; }
   } else {
     if (pickerMap.hasLayer(pickerSatLayer)) pickerMap.removeLayer(pickerSatLayer);
     pickerStreetLayer.addTo(pickerMap);
     if (btnCalle) { btnCalle.style.background = '#064e3b'; btnCalle.style.color = '#fff'; }
-    if (btnSat) { btnSat.style.background = 'transparent'; btnSat.style.color = '#475569'; }
+    if (btnSat) { btnSat.style.background = 'transparent'; btnSat.style.color = '#334155'; }
   }
 }
 
 function initMapPicker() {
   const mapDiv = document.getElementById('mapPicker');
   if (!mapDiv) return;
+
+  if (typeof L === 'undefined') {
+    setTimeout(initMapPicker, 150);
+    return;
+  }
 
   const latVal = document.getElementById('latInput')?.value;
   const lngVal = document.getElementById('lngInput')?.value;
@@ -386,9 +391,10 @@ function initMapPicker() {
     attribution: 'Tiles &copy; Esri &mdash; Satélite',
     maxZoom: 19
   });
-  }).addTo(pickerMap);
 
   pickerMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(pickerMap);
+  ponerPin(defaultLat, defaultLng);
+
   pickerMarker.on('dragend', function(e) {
     const coord = pickerMarker.getLatLng();
     ponerPin(coord.lat, coord.lng);
@@ -421,14 +427,11 @@ function initMapPicker() {
     });
   }
 
-  setTimeout(() => {
-    if (pickerMap) pickerMap.invalidateSize();
-  }, 250);
+  setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 200);
+  setTimeout(() => { if (pickerMap) pickerMap.invalidateSize(); }, 600);
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(initMapPicker, 300);
-
+function initJobFormExtras() {
   // Auto cuadrilla when vacantes >= 2
   const vacantesInput = document.getElementById('id_vacantes_input') || document.querySelector('input[name="vacantes_disponibles"]');
   const cuadrillaChk = document.getElementById('id_es_cuadrilla_chk');
@@ -459,7 +462,17 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initMapPicker();
+    initJobFormExtras();
+  });
+} else {
+  initMapPicker();
+  initJobFormExtras();
+}
 
 function abrirVistaPreviaTrabajador() {
   const modal = document.getElementById('modalVistaPrevia');
