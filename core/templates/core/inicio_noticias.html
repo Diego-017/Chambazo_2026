@@ -453,16 +453,19 @@
   <!-- Carrusel horizontal de mini cards -->
   <div class="en-obra-strip">
     {% for ob in en_obra_hoy %}
-    <div class="en-obra-card" onclick="showPushNotification('bi-building-check', '{{ ob.proyecto }}', '{{ ob.zona }} · {{ ob.qr }}', 0);">
-      <img src="{{ ob.imagen }}" alt="{{ ob.proyecto }}">
-      <div class="en-obra-overlay">
+    <div class="en-obra-card" style="background: {{ ob.gradiente }}; position: relative;" onclick="showPushNotification('bi-building-check', '{{ ob.proyecto }}', '{{ ob.zona }} · {{ ob.qr }}', 0);">
+      <img src="{{ ob.imagen }}" alt="" loading="lazy" onerror="this.style.display='none';" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:1;display:block;">
+      <div class="en-obra-overlay" style="z-index:2;position:relative;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:10px;font-weight:800;background:rgba(16,185,129,0.85);color:#fff;padding:2px 6px;border-radius:4px;">{{ ob.zona }}</span>
-          <span style="font-size:10px;font-weight:700;color:#a7f3d0;">{{ ob.qr }}</span>
+          <span style="font-size:10px;font-weight:800;background:rgba(16,185,129,0.9);color:#fff;padding:2px 7px;border-radius:4px;letter-spacing:0.3px;">{{ ob.zona }}</span>
+          <span style="font-size:10px;font-weight:700;color:#a7f3d0;background:rgba(0,0,0,0.5);padding:1px 6px;border-radius:10px;">{{ ob.qr }}</span>
         </div>
         <div>
-          <div style="font-size:11.5px;font-weight:800;line-height:1.2;">{{ ob.proyecto }}</div>
-          <div style="font-size:9.5px;color:#d1d5db;">{{ ob.tiempo }}</div>
+          <div style="font-size:11.5px;font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,0.85);">{{ ob.proyecto }}</div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;display:flex;justify-content:space-between;text-shadow:0 1px 2px rgba(0,0,0,0.8);">
+            <span>{{ ob.oficio }}</span>
+            <span>{{ ob.tiempo }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -472,9 +475,9 @@
   <!-- Tarjeta destacada de proyecto en curso -->
   <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--white);margin-bottom:14px;">
     <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:center;">
-      <div style="height:175px;border-radius:12px;overflow:hidden;position:relative;">
-        <img src="{{ featured_obra.imagen }}" style="width:100%;height:100%;object-fit:cover;display:block;">
-        <div style="position:absolute;bottom:8px;left:8px;background:rgba(6,78,59,0.85);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;backdrop-filter:blur(4px);">
+      <div style="height:175px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(135deg,#064e3b,#0f172a);">
+        <img src="{{ featured_obra.imagen }}" alt="" loading="lazy" onerror="this.style.display='none';" style="width:100%;height:100%;object-fit:cover;display:block;">
+        <div style="position:absolute;bottom:8px;left:8px;background:rgba(6,78,59,0.9);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;backdrop-filter:blur(4px);z-index:2;">
           Avance Real: {{ featured_obra.avance }}%
         </div>
       </div>
@@ -830,15 +833,15 @@
         </div>
       </div>
 
-      <!-- CASO 3: FOTO ESTÁNDAR / CONSEJO TÉCNICO -->
+      <!-- CASO 3: FOTO ESTÁNDAR / CONSEJO TÉCNICO / NOTICIA GREMIAL -->
       {% else %}
       {% if pub.imagen %}
-      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:340px;">
-        <img src="{{ pub.imagen.url }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:340px;background:var(--bg);">
+        <img src="{{ pub.imagen.url }}" alt="" loading="lazy" onerror="this.style.display='none';" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       {% elif pub.imagen_url %}
-      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:340px;">
-        <img src="{{ pub.imagen_url }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:340px;background:var(--bg);">
+        <img src="{{ pub.imagen_url }}" alt="" loading="lazy" onerror="this.style.display='none';" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       {% endif %}
       {% endif %}
@@ -971,49 +974,54 @@
   <!-- ==================== COLUMNA 3 (DERECHA - STICKY) ==================== -->
   <aside class="feed-col-right">
 
-    <!-- Chambazo Noticias SV -->
+    <!-- Chambazo Noticias SV (10 Noticias Oficiales con Filtro de Categoría) -->
     <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--white);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
         <span style="font-size:14px;font-weight:800;color:var(--dark);">Chambazo Noticias SV</span>
-        <i class="bi bi-graph-up-arrow" style="color:var(--green);"></i>
+        <span class="est-badge" style="background:#064e3b;color:#34d399;font-size:10px;font-weight:800;padding:2px 7px;">10 ACTIVAS</span>
       </div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">
-        Actualizaciones operativas y mercado de oficios
+        Actualizaciones operativas, tarifario oficial y convenios de oficios
       </div>
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
-          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
-            Transfer365 mantiene $0.00 en retiros locales
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-            Banca SV · Banco Agrícola, BAC y Cuscatlán
-          </div>
-        </div>
-        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
-          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
-            14 nuevas residenciales adoptan Pase QR en caseta
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-            Santa Tecla, Antiguo Cuscatlán y Escalón
-          </div>
-        </div>
-        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
-          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
-            Guía 2026 de tarifas mínimas sugeridas por oficio
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-            Electricidad, Plomería, HVAC y Soldadura
-          </div>
-        </div>
-        <div>
-          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
-            Cobertura de Responsabilidad Civil activa por QR
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-            Válida durante jornada registrada en obra
-          </div>
-        </div>
+
+      <!-- Filtros Rápidos de Noticias -->
+      <div style="display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;" id="news-filter-bar">
+        <button type="button" class="btn-xs news-filter-pill active" onclick="filterNewsCategory('todas', this)" style="border-radius:20px;font-size:10.5px;font-weight:700;padding:3px 9px;border:1px solid var(--green);background:rgba(16,185,129,0.12);color:var(--green);cursor:pointer;">Todas</button>
+        <button type="button" class="btn-xs news-filter-pill" onclick="filterNewsCategory('operativas', this)" style="border-radius:20px;font-size:10.5px;font-weight:700;padding:3px 9px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;">Operativas</button>
+        <button type="button" class="btn-xs news-filter-pill" onclick="filterNewsCategory('tarifas', this)" style="border-radius:20px;font-size:10.5px;font-weight:700;padding:3px 9px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;">Tarifas</button>
+        <button type="button" class="btn-xs news-filter-pill" onclick="filterNewsCategory('beneficios', this)" style="border-radius:20px;font-size:10.5px;font-weight:700;padding:3px 9px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;">Beneficios</button>
       </div>
+
+      <!-- Lista de 10 Noticias Oficiales -->
+      <div style="display:flex;flex-direction:column;gap:11px;" id="news-list-container">
+        {% for notif in chambazo_noticias %}
+        <div class="news-item-card" data-tipo="{{ notif.categoria_tipo }}" style="border-bottom:1px solid var(--border);padding-bottom:10px;{% if forloop.counter > 5 %}display:none;{% endif %}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+            <span style="font-size:9.5px;font-weight:800;background:rgba(16,185,129,0.12);color:#047857;padding:1px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:0.3px;">
+              {{ notif.categoria }}
+            </span>
+            <span style="font-size:10px;color:var(--muted);">{{ notif.tiempo }}</span>
+          </div>
+          <div style="font-weight:700;font-size:12.5px;color:var(--dark);line-height:1.35;margin-bottom:3px;">
+            {{ notif.titulo }}
+          </div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.35;margin-bottom:5px;">
+            {{ notif.resumen }}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;color:var(--muted);font-weight:600;">{{ notif.fuente }}</span>
+            <a href="{{ notif.url }}" style="font-size:11px;font-weight:800;color:var(--green);text-decoration:none;">
+              {{ notif.accion }} →
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Botón Ver Más Noticias -->
+      <button type="button" id="btn-toggle-news" onclick="toggleAllNews()" style="width:100%;margin-top:10px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;padding:7px;font-size:11.5px;font-weight:800;color:var(--green);cursor:pointer;transition:all .15s;">
+        + Ver 5 noticias más (10 en total)
+      </button>
     </div>
 
     <!-- Empresas Destacadas SV (Reales de BD) -->
@@ -1174,6 +1182,52 @@ function compartirPost(pk) {
   const url = window.location.origin + '/inicio/noticias/#post-' + pk;
   navigator.clipboard.writeText(url).then(() => {
     showPushNotification('bi-share-fill', 'Enlace copiado', 'Listo para compartir con tu gremio o en WhatsApp.', 0);
+  });
+}
+
+// Filtro interactivo de noticias SV en columna derecha
+let newsShowingAll = false;
+let activeNewsFilter = 'todas';
+
+function filterNewsCategory(tipo, btn) {
+  activeNewsFilter = tipo;
+  document.querySelectorAll('.news-filter-pill').forEach(b => {
+    b.style.borderColor = 'var(--border)';
+    b.style.background = 'var(--bg)';
+    b.style.color = 'var(--muted)';
+  });
+  btn.style.borderColor = 'var(--green)';
+  btn.style.background = 'rgba(16,185,129,0.12)';
+  btn.style.color = 'var(--green)';
+
+  applyNewsVisibility();
+}
+
+function toggleAllNews() {
+  newsShowingAll = !newsShowingAll;
+  const toggleBtn = document.getElementById('btn-toggle-news');
+  if (toggleBtn) {
+    toggleBtn.textContent = newsShowingAll ? '− Ver menos noticias' : '+ Ver 5 noticias más (10 en total)';
+  }
+  applyNewsVisibility();
+}
+
+function applyNewsVisibility() {
+  const cards = document.querySelectorAll('.news-item-card');
+  let visibleCount = 0;
+  cards.forEach(card => {
+    const cardTipo = card.getAttribute('data-tipo');
+    const matchesFilter = (activeNewsFilter === 'todas' || cardTipo === activeNewsFilter);
+    if (matchesFilter) {
+      if (newsShowingAll || visibleCount < 5) {
+        card.style.display = 'block';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    } else {
+      card.style.display = 'none';
+    }
   });
 }
 </script>

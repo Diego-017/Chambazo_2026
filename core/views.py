@@ -4108,8 +4108,6 @@ def api_notificaciones_en_vivo(request):
 
 # ── SEEDING DE PUBLICACIONES INICIALES CONGRUENTES CON EL PROYECTO ──────────
 def _asegurar_publicaciones_feed():
-    if PublicacionFeed.objects.exists():
-        return
     # Buscar usuarios reales o crear con datos salvadoreños
     usuario_elect = User.objects.filter(profile__rol='trabajador').first()
     usuario_empresa = User.objects.filter(profile__rol='contratista').first()
@@ -4119,57 +4117,121 @@ def _asegurar_publicaciones_feed():
 
     trabajo_ref = Trabajo.objects.filter(activo=True).first()
 
-    # Post 1: Obra Certificada de Electricista (Los Sueños)
-    PublicacionFeed.objects.create(
-        autor=usuario_elect,
-        categoria='obra',
-        zona='San Salvador - Escalón / Santa Tecla',
-        contenido='Entregamos tablero principal de 12 circuitos polarizado y balanceo de cargas en Residencial Los Sueños. El escaneo con Pase QR en caseta evitó dejar el DUI físico y el Pago Protegido se acreditó por Transfer365 en 12 minutos al cerrar el acta de conformidad.',
-        imagen_url='https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=80',
-        trabajo_relacionado=trabajo_ref,
-        etiqueta_operativa='Obra Liquidada con Escrow',
-        subtitulo_operativo='Tablero 220V y protección tierra física — $280.00 USD',
-        detalles_operativo='Garantía de mano de obra activa por 15 días · 0 incidencias en garita',
-        url_accion='/ganancias/',
-        texto_accion='Ver proyectos protegidos →',
-        monto_operativo=280.00,
-        recomendaciones_count=49,
-        compartidos_count=6
-    )
+    # Si no hay publicaciones base, crear las 3 principales
+    if not PublicacionFeed.objects.filter(categoria__in=['obra', 'vacante']).exists():
+        # Post 1: Obra Certificada de Electricista (Los Sueños)
+        PublicacionFeed.objects.create(
+            autor=usuario_elect,
+            categoria='obra',
+            zona='San Salvador - Escalón / Santa Tecla',
+            contenido='Entregamos tablero principal de 12 circuitos polarizado y balanceo de cargas en Residencial Los Sueños. El escaneo con Pase QR en caseta evitó dejar el DUI físico y el Pago Protegido se acreditó por Transfer365 en 12 minutos al cerrar el acta de conformidad.',
+            imagen_url='https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=80',
+            trabajo_relacionado=trabajo_ref,
+            etiqueta_operativa='Obra Liquidada con Escrow',
+            subtitulo_operativo='Tablero 220V y protección tierra física — $280.00 USD',
+            detalles_operativo='Garantía de mano de obra activa por 15 días · 0 incidencias en garita',
+            url_accion='/ganancias/',
+            texto_accion='Ver proyectos protegidos →',
+            monto_operativo=280.00,
+            recomendaciones_count=49,
+            compartidos_count=6
+        )
 
-    # Post 2: Convocatoria Urgente de Empresa Salpora SV
-    PublicacionFeed.objects.create(
-        autor=usuario_empresa,
-        categoria='vacante',
-        zona='Colonia Escalón, San Salvador',
-        contenido='Abrimos convocatoria urgente para cuadrilla nocturna en Torre Paseo General. Buscamos 2 fontaneros especializados en bomba hidroneumática y tubería PVC de presión. Presupuesto depositado en escrow antes de ingresar y acceso ágil por Portón Técnico 2.',
-        imagen_url='https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=80',
-        trabajo_relacionado=trabajo_ref,
-        etiqueta_operativa='Convocatoria Activa — Turno Nocturno (+20%)',
-        subtitulo_operativo='Instalación de tuberías y bomba hidroneumática — $500.00 USD',
-        detalles_operativo='2 vacantes disponibles · Parqueo interno incluido · Pago liberado al cierre',
-        url_accion=f'/trabajo/{trabajo_ref.pk}/' if trabajo_ref else '/inicio/',
-        texto_accion='Explorar vacante en vivo →',
-        monto_operativo=500.00,
-        recomendaciones_count=36,
-        compartidos_count=11
-    )
+        # Post 2: Convocatoria Urgente de Empresa Salpora SV
+        PublicacionFeed.objects.create(
+            autor=usuario_empresa,
+            categoria='vacante',
+            zona='Colonia Escalón, San Salvador',
+            contenido='Abrimos convocatoria urgente para cuadrilla nocturna en Torre Paseo General. Buscamos 2 fontaneros especializados en bomba hidroneumática y tubería PVC de presión. Presupuesto depositado en escrow antes de ingresar y acceso ágil por Portón Técnico 2.',
+            imagen_url='https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=80',
+            trabajo_relacionado=trabajo_ref,
+            etiqueta_operativa='Convocatoria Activa — Turno Nocturno (+20%)',
+            subtitulo_operativo='Instalación de tuberías y bomba hidroneumática — $500.00 USD',
+            detalles_operativo='2 vacantes disponibles · Parqueo interno incluido · Pago liberado al cierre',
+            url_accion=f'/trabajo/{trabajo_ref.pk}/' if trabajo_ref else '/inicio/',
+            texto_accion='Explorar vacante en vivo →',
+            monto_operativo=500.00,
+            recomendaciones_count=36,
+            compartidos_count=11
+        )
 
-    # Post 3: Consejo Técnico y Seguridad en Taller
-    PublicacionFeed.objects.create(
-        autor=usuario_elect,
-        categoria='consejo',
-        zona='Zona Industrial Plan de La Laguna',
-        contenido='Checklist rápido para soldadores y ayudantes antes de ingresar a planta industrial esta semana: verificar careta fotosensible calibrada, guantes de carnaza sin roturas y botas dieléctricas con puntera. Las garitas están auditando EPP completo en el check-in QR.',
-        imagen_url='https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?auto=format&fit=crop&w=1000&q=80',
-        etiqueta_operativa='Protocolo de Seguridad y Cuadrillas',
-        subtitulo_operativo='Modo Cuadrilla: arma equipos de 3 a 4 oficios en un solo contrato',
-        detalles_operativo='Reparto transparente de presupuesto y constancia laboral individual',
-        url_accion='/cuadrilla/',
-        texto_accion='Ver Pases QR y Cuadrillas →',
-        recomendaciones_count=41,
-        compartidos_count=9
-    )
+        # Post 3: Consejo Técnico y Seguridad en Taller
+        PublicacionFeed.objects.create(
+            autor=usuario_elect,
+            categoria='consejo',
+            zona='Zona Industrial Plan de La Laguna',
+            contenido='Checklist rápido para soldadores y ayudantes antes de ingresar a planta industrial esta semana: verificar careta fotosensible calibrada, guantes de carnaza sin roturas y botas dieléctricas con puntera. Las garitas están auditando EPP completo en el check-in QR.',
+            imagen_url='https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1000&q=80',
+            etiqueta_operativa='Protocolo de Seguridad y Cuadrillas',
+            subtitulo_operativo='Modo Cuadrilla: arma equipos de 3 a 4 oficios en un solo contrato',
+            detalles_operativo='Reparto transparente de presupuesto y constancia laboral individual',
+            url_accion='/modo-cuadrilla/',
+            texto_accion='Ver Pases QR y Cuadrillas →',
+            recomendaciones_count=41,
+            compartidos_count=9
+        )
+
+    # Asegurar noticias gremiales oficiales de la plataforma
+    if PublicacionFeed.objects.filter(categoria='noticia').count() < 3:
+        PublicacionFeed.objects.create(
+            autor=usuario_empresa or usuario_elect,
+            categoria='noticia',
+            zona='Nacional · El Salvador',
+            contenido='📢 Alianza Gremial Oficial: Técnicos verificados de Chambazo obtienen entre 8% y 15% de descuento directo en Ferreterías Freund, Vidrí y EPA a nivel nacional presentando el Carnet Digital y Pase QR en caja. El beneficio aplica en tuberías PVC, cableado eléctrico THHN, soldadura y discos de corte de alta durabilidad.',
+            imagen_url='https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=1000&q=80',
+            etiqueta_operativa='Beneficio Comercial Oficial',
+            subtitulo_operativo='Convenio Freund, Vidrí y EPA — Carnet Digital Chambazo',
+            detalles_operativo='Aplica en todas las sucursales del país · Válido para trabajadores con DUI verificado',
+            url_accion='/inicio/noticias/',
+            texto_accion='Ver beneficios gremiales →',
+            recomendaciones_count=58,
+            compartidos_count=19
+        )
+
+        PublicacionFeed.objects.create(
+            autor=usuario_empresa or usuario_elect,
+            categoria='noticia',
+            zona='Área Metropolitana de San Salvador (AMSS)',
+            contenido='📋 Actualización Tarifaria 2026 para Oficios: La mesa gremial técnica publicó la tabla de honorarios sugeridos para el primer semestre. Puntos eléctricos estándar fijados entre $18 y $25 USD, tableros 220V completos desde $240 USD, y metro lineal de impermeabilización con manto asfáltico en $14-$18 USD. Todas las cotizaciones con Pago Protegido Escrow se ajustan a estos parámetros de calidad.',
+            imagen_url='https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80',
+            etiqueta_operativa='Guía Salarial y Costos',
+            subtitulo_operativo='Tarifario Oficial Técnico 2026 — Mano de Obra Calificada',
+            detalles_operativo='Electricidad, Fontanería, Albañilería, Soldadura y Climatización',
+            url_accion='/inicio/noticias/',
+            texto_accion='Consultar tabla de tarifas →',
+            recomendaciones_count=73,
+            compartidos_count=24
+        )
+
+        PublicacionFeed.objects.create(
+            autor=usuario_empresa or usuario_elect,
+            categoria='noticia',
+            zona='Santa Tecla · Antiguo Cuscatlán · Escalón',
+            contenido='🛡️ Póliza de Protección en Obra Activa: Todo técnico que realice check-in en garita con su Pase QR de Chambazo cuenta con cobertura activa contra daños a terceros y accidentes laborales durante su jornada registrada. La constancia digital de cobertura se emite automáticamente a la administración del condominio o caseta sin costo extra.',
+            imagen_url='https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1000&q=80',
+            etiqueta_operativa='Seguro y Responsabilidad Civil',
+            subtitulo_operativo='Protección en Garita y Jornada Laboral — Cobertura $10,000 USD',
+            detalles_operativo='Sin costo adicional para el contratista ni el trabajador verificado',
+            url_accion='/pase-qr-caseta/',
+            texto_accion='Generar Pase QR con Seguro →',
+            recomendaciones_count=64,
+            compartidos_count=15
+        )
+
+        PublicacionFeed.objects.create(
+            autor=usuario_empresa or usuario_elect,
+            categoria='noticia',
+            zona='San Salvador · La Libertad · San Miguel',
+            contenido='💳 Cero Comisiones en Retiros Locales: Transfer365 opera 24/7 en la plataforma para liquidaciones inmediatas. Los fondos liberados de contratos Escrow completados se depositan en menos de 15 minutos en cuentas de Banco Agrícola, BAC, Cuscatlán, Davivienda y Promerica sin deducción bancaria local.',
+            imagen_url='https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=1000&q=80',
+            etiqueta_operativa='Finanzas y Pago Protegido',
+            subtitulo_operativo='Transfer365 Instantáneo — $0.00 Comisión Local',
+            detalles_operativo='Liquidación al cierre de acta de conformidad firmada con QR',
+            url_accion='/ganancias/',
+            texto_accion='Ir a Ganancias y Retiros →',
+            recomendaciones_count=82,
+            compartidos_count=31
+        )
 
     # Comentarios de ejemplo sobre post 1
     p1 = PublicacionFeed.objects.filter(categoria='obra').first()
@@ -4338,13 +4400,53 @@ def inicio_noticias(request):
         ('viaticos', 'Viáticos o ruta compartida entre cuadrillas AMSS', pct_op3, voto_usuario and voto_usuario.opcion == 'viaticos'),
     ]
 
-    # En Obra Hoy en El Salvador (mini cards de avance en tiempo real)
+    # En Obra Hoy en El Salvador (mini cards de avance en tiempo real con URLs verificadas y gradientes)
     en_obra_hoy = [
-        {'zona': 'Col. Escalón', 'proyecto': 'Torre Paseo · Bombeo', 'qr': '4 en QR', 'tiempo': 'hace 12 min', 'imagen': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80'},
-        {'zona': 'Santa Tecla', 'proyecto': 'Los Sueños · Tablero 220V', 'qr': '2 en QR', 'tiempo': 'hace 31 min', 'imagen': 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80'},
-        {'zona': 'Santa Elena', 'proyecto': 'Terraza Doral · Membrana', 'qr': '2 en QR', 'tiempo': 'hace 45 min', 'imagen': 'https://images.unsplash.com/photo-1541888946425-d0fbb186156f?auto=format&fit=crop&w=400&q=80'},
-        {'zona': 'Soyapango', 'proyecto': 'Nave 4 · Soldadura TIG', 'qr': '4 en sitio', 'tiempo': 'en jornada', 'imagen': 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?auto=format&fit=crop&w=400&q=80'},
-        {'zona': 'San Miguel', 'proyecto': 'Plaza Roosevelt · HVAC', 'qr': '3 en sitio', 'tiempo': 'en jornada', 'imagen': 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=400&q=80'},
+        {
+            'zona': 'Col. Escalón',
+            'proyecto': 'Torre Paseo · Bombeo',
+            'qr': '4 en QR',
+            'tiempo': 'hace 12 min',
+            'imagen': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80',
+            'gradiente': 'linear-gradient(135deg, #0c4a6e, #075985)',
+            'oficio': 'Hidráulica'
+        },
+        {
+            'zona': 'Santa Tecla',
+            'proyecto': 'Los Sueños · Tablero 220V',
+            'qr': '2 en QR',
+            'tiempo': 'hace 31 min',
+            'imagen': 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=500&q=80',
+            'gradiente': 'linear-gradient(135deg, #78350f, #b45309)',
+            'oficio': 'Electricidad'
+        },
+        {
+            'zona': 'Santa Elena',
+            'proyecto': 'Terraza Doral · Membrana',
+            'qr': '2 en QR',
+            'tiempo': 'hace 45 min',
+            'imagen': 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=500&q=80',
+            'gradiente': 'linear-gradient(135deg, #134e4a, #0f766e)',
+            'oficio': 'Impermeabilización'
+        },
+        {
+            'zona': 'Soyapango',
+            'proyecto': 'Nave 4 · Soldadura TIG',
+            'qr': '4 en sitio',
+            'tiempo': 'en jornada',
+            'imagen': 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=500&q=80',
+            'gradiente': 'linear-gradient(135deg, #1e1b4b, #312e81)',
+            'oficio': 'Soldadura'
+        },
+        {
+            'zona': 'San Miguel',
+            'proyecto': 'Plaza Roosevelt · HVAC',
+            'qr': '3 en sitio',
+            'tiempo': 'en jornada',
+            'imagen': 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=500&q=80',
+            'gradiente': 'linear-gradient(135deg, #064e3b, #047857)',
+            'oficio': 'Climatización'
+        },
     ]
 
     featured_obra = {
@@ -4357,6 +4459,120 @@ def inicio_noticias(request):
         'descripcion': 'Presión hidráulica a 90 PSI aprobada en cuarto de máquinas. Esta cuadrilla presta servicio nocturno y entrega bitácora digital.',
         'imagen': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=80',
     }
+
+    # 10 Noticias y Actualizaciones Oficiales de Chambazo SV
+    chambazo_noticias = [
+        {
+            'id': 1,
+            'categoria': 'Banca SV',
+            'categoria_tipo': 'operativas',
+            'titulo': 'Transfer365 mantiene $0.00 en retiros locales 24/7',
+            'fuente': 'Banca SV · Banco Agrícola, BAC, Cuscatlán y Davivienda',
+            'tiempo': 'Hoy, 09:15 AM',
+            'resumen': 'Acreditación inmediata de fondos de contratos Escrow completados. Disponibilidad fines de semana sin cobro de comisión interbancaria.',
+            'url': '/ganancias/',
+            'accion': 'Ver mis retiros'
+        },
+        {
+            'id': 2,
+            'categoria': 'Garitas QR',
+            'categoria_tipo': 'operativas',
+            'titulo': '48 residenciales de Santa Tecla y Escalón adoptan Pase QR',
+            'fuente': 'Seguridad Residencial · AMSS',
+            'tiempo': 'Hoy, 08:30 AM',
+            'resumen': 'Sustitución de la retención de DUI físico por escaneo de credencial digital autorizada con registro automático de entrada.',
+            'url': '/pase-qr-caseta/',
+            'accion': 'Abrir Pase QR'
+        },
+        {
+            'id': 3,
+            'categoria': 'Tarifario',
+            'categoria_tipo': 'tarifas',
+            'titulo': 'Guía 2026 de tarifas mínimas sugeridas por oficio',
+            'fuente': 'Mesa Gremial Técnica · El Salvador',
+            'tiempo': 'Ayer, 04:20 PM',
+            'resumen': 'Puntos de electricidad entre $18 y $25 USD, tableros 220V completos desde $240 USD y metro lineal de soldadura en $15 USD.',
+            'url': '/inicio/noticias/?cat=noticias',
+            'accion': 'Consultar tabla'
+        },
+        {
+            'id': 4,
+            'categoria': 'Seguros',
+            'categoria_tipo': 'operativas',
+            'titulo': 'Cobertura de Responsabilidad Civil activa durante el check-in',
+            'fuente': 'Póliza Técnica · Seguros Cuscatlán & Chambazo',
+            'tiempo': 'Ayer, 01:10 PM',
+            'resumen': 'Protección automática contra daños materiales a terceros y accidentes laborales mientras el trabajador permanece validado en garita.',
+            'url': '/pase-qr-caseta/',
+            'accion': 'Ver cobertura'
+        },
+        {
+            'id': 5,
+            'categoria': 'Beneficios',
+            'categoria_tipo': 'beneficios',
+            'titulo': 'Descuentos del 8% al 15% en Freund, Vidrí y EPA',
+            'fuente': 'Convenio Comercial Ferretero',
+            'tiempo': '28 Nov, 11:00 AM',
+            'resumen': 'Presenta tu carnet digital Chambazo en caja para obtener descuentos inmediatos en herramientas eléctricas, cables THHN y accesorios PVC.',
+            'url': '/inicio/noticias/?cat=noticias',
+            'accion': 'Ver ferreterías'
+        },
+        {
+            'id': 6,
+            'categoria': 'Certificación',
+            'categoria_tipo': 'beneficios',
+            'titulo': 'Homologación digital de diplomas INSAFORP e ITCA FEPADE',
+            'fuente': 'Capacitación y Competencias Técnicas',
+            'tiempo': '27 Nov, 03:45 PM',
+            'resumen': 'Los técnicos con diplomas cargados reciben el sello dorado de "Especialista Avalado", aumentando un 65% las contrataciones directas.',
+            'url': '/configuracion/',
+            'accion': 'Subir certificados'
+        },
+        {
+            'id': 7,
+            'categoria': 'Tributación',
+            'categoria_tipo': 'tarifas',
+            'titulo': 'Facturación Electrónica DTE simplificada para contratistas y técnicos',
+            'fuente': 'Ministerio de Hacienda · Guía DTE 2026',
+            'tiempo': '26 Nov, 02:15 PM',
+            'resumen': 'Emisión de Documentos Tributarios Electrónicos con retención del 1% para liquidaciones corporativas sin complicaciones contables.',
+            'url': '/inicio/noticias/?cat=noticias',
+            'accion': 'Leer guía DTE'
+        },
+        {
+            'id': 8,
+            'categoria': 'Herramientas',
+            'categoria_tipo': 'operativas',
+            'titulo': 'Declaración digital de herramienta pesada en garita',
+            'fuente': 'Protocolo de Condominios y Obras',
+            'tiempo': '25 Nov, 10:30 AM',
+            'resumen': 'Registra rotomartillos, andamios y plantas generadoras en tu app para evitar demoras o revisiones arbitrarias en caseta de seguridad.',
+            'url': '/herramientas/',
+            'accion': 'Declarar equipo'
+        },
+        {
+            'id': 9,
+            'categoria': 'Mercado SV',
+            'categoria_tipo': 'tarifas',
+            'titulo': 'Demanda de técnicos electricistas e hidráulicos sube 35% en Oriente',
+            'fuente': 'Pulso Laboral San Miguel y Usulután',
+            'tiempo': '24 Nov, 09:00 AM',
+            'resumen': 'Expansión de plazas comerciales y bodegas logísticas genera alta demanda de cuadrillas para turno diurno y nocturno con viáticos.',
+            'url': '/home-trabajador/?q=San+Miguel',
+            'accion': 'Ver plazas oriente'
+        },
+        {
+            'id': 10,
+            'categoria': 'Cuadrillas',
+            'categoria_tipo': 'beneficios',
+            'titulo': 'Modo Cuadrilla: 1 contratista puede armar brigadas de hasta 6 oficios',
+            'fuente': 'Innovación Operativa Chambazo',
+            'tiempo': '23 Nov, 04:15 PM',
+            'resumen': 'Coordina electricistas, fontaneros y ayudantes bajo un solo contrato matriz con dispersión automática de pago individual por Escrow.',
+            'url': '/modo-cuadrilla/',
+            'accion': 'Armar cuadrilla'
+        }
+    ]
 
     ctx = ctx_base(request)
     ctx.update({
@@ -4384,6 +4600,7 @@ def inicio_noticias(request):
         'avales_por_oficio': avales_por_oficio,
         'en_obra_hoy': en_obra_hoy,
         'featured_obra': featured_obra,
+        'chambazo_noticias': chambazo_noticias,
     })
     return render(request, 'core/inicio_noticias.html', ctx)
 
