@@ -6,6 +6,10 @@
     <span class="sidebar-brand-text">Chambazo</span>
   </div>
   <nav class="sidebar-nav">
+    <a href="{% url 'inicio_noticias' %}" class="sidebar-link {% if active == 'inicio_noticias' %}active{% endif %}">
+      <i class="bi bi-newspaper"></i><span class="link-text">Inicio y Noticias</span>
+      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Gremio</span>
+    </a>
     <a href="{% url 'home_trabajador' %}" class="sidebar-link {% if active == 'buscar' %}active{% endif %}">
       <i class="bi bi-search"></i><span class="link-text">Buscar empleos</span>
     </a>

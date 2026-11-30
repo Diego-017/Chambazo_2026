@@ -10,6 +10,10 @@
   </div>
   <nav class="sidebar-nav">
     <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;padding:8px 14px 2px;font-weight:800;">Operación Diaria</div>
+    <a href="{% url 'inicio_noticias' %}" class="sidebar-link {% if active == 'inicio_noticias' %}active{% endif %}">
+      <i class="bi bi-newspaper"></i><span class="link-text">Inicio y Noticias</span>
+      <span class="sidebar-badge" style="background:#38bdf8;color:#0f172a;font-weight:800;font-size:9px;">Gremio</span>
+    </a>
     <a href="{% url 'panel_admin' %}?tab=resumen" class="sidebar-link {% if not request.GET.tab or request.GET.tab == 'resumen' %}active{% endif %}">
       <i class="bi bi-grid-1x2-fill"></i><span class="link-text">Centro de Control</span>
     </a>

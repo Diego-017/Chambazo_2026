@@ -157,9 +157,14 @@
         </p>
         
         <div class="map-wrap" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;">
-          <div class="map-search-overlay" style="position:absolute;top:10px;left:10px;z-index:1000;background:#fff;border-radius:8px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;gap:6px;width:70%;">
+          <div class="map-search-overlay" style="position:absolute;top:10px;left:10px;z-index:1000;background:#fff;border-radius:8px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;gap:6px;width:55%;">
             <i class="bi bi-search" style="color:var(--muted);"></i>
             <input type="text" id="pickerSearch" placeholder="Buscar zona en El Salvador…" style="border:none;outline:none;width:100%;font-size:12px;">
+          </div>
+          <!-- Toggle Calles / Satélite -->
+          <div style="position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:3px;background:rgba(255,255,255,0.95);padding:3px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.15);border:1px solid #cbd5e1;">
+            <button type="button" id="btnPickerCalle" onclick="cambiarCapaPicker('calle')" style="border:none;background:#064e3b;color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;transition:.2s;">🗺️ Calles</button>
+            <button type="button" id="btnPickerSat" onclick="cambiarCapaPicker('sat')" style="border:none;background:transparent;color:#475569;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;transition:.2s;">🛰️ Satélite</button>
           </div>
           <div id="mapPicker" class="gmap" style="height:280px;width:100%;"></div>
         </div>
@@ -320,8 +325,8 @@ function actualizarCalculoTarifas() {
 document.getElementById('id_es_urgente_chk')?.addEventListener('change', actualizarCalculoTarifas);
 actualizarCalculoTarifas();
 
-// Inicialización de Mapa (Leaflet OpenStreetMap)
-let pickerMarker=null, pickerMap=null;
+// Inicialización de Mapa (Leaflet OpenStreetMap con soporte Satélite)
+let pickerMarker=null, pickerMap=null, pickerStreetLayer=null, pickerSatLayer=null;
 
 function ponerPin(lat, lng, address){
   const latEl = document.getElementById('latInput');
@@ -335,6 +340,23 @@ function ponerPin(lat, lng, address){
 
   if (address && document.getElementById('id_ubicacion_input') && !document.getElementById('id_ubicacion_input').value) {
     document.getElementById('id_ubicacion_input').value = address;
+  }
+}
+
+function cambiarCapaPicker(tipo) {
+  if (!pickerMap) return;
+  const btnCalle = document.getElementById('btnPickerCalle');
+  const btnSat = document.getElementById('btnPickerSat');
+  if (tipo === 'sat') {
+    if (pickerMap.hasLayer(pickerStreetLayer)) pickerMap.removeLayer(pickerStreetLayer);
+    pickerSatLayer.addTo(pickerMap);
+    if (btnSat) { btnSat.style.background = '#064e3b'; btnSat.style.color = '#fff'; }
+    if (btnCalle) { btnCalle.style.background = 'transparent'; btnCalle.style.color = '#475569'; }
+  } else {
+    if (pickerMap.hasLayer(pickerSatLayer)) pickerMap.removeLayer(pickerSatLayer);
+    pickerStreetLayer.addTo(pickerMap);
+    if (btnCalle) { btnCalle.style.background = '#064e3b'; btnCalle.style.color = '#fff'; }
+    if (btnSat) { btnSat.style.background = 'transparent'; btnSat.style.color = '#475569'; }
   }
 }
 
@@ -355,9 +377,15 @@ function initMapPicker() {
   }
 
   pickerMap = L.map('mapPicker').setView([defaultLat, defaultLng], 13);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+  pickerStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; El Salvador',
     maxZoom: 19
+  }).addTo(pickerMap);
+
+  pickerSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Satélite',
+    maxZoom: 19
+  });
   }).addTo(pickerMap);
 
   pickerMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(pickerMap);

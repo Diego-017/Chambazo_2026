@@ -1,0 +1,495 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}Inicio y Noticias del Gremio — Chambazo{% endblock %}
+
+{% block body %}
+{% if profile.rol == 'contratista' %}
+  {% include 'core/_sidebar_contratista.html' %}
+{% elif profile.rol == 'administrador' or user.is_staff %}
+  {% include 'core/_sidebar_admin.html' %}
+{% else %}
+  {% include 'core/_sidebar_trabajador.html' %}
+{% endif %}
+
+<!-- Header Superior -->
+<div class="page-hd" style="margin-bottom:18px;">
+  <div>
+    <div class="flex-c gap-8 mb-4">
+      <span class="est-badge" style="background:#064e3b; color:#34d399; font-weight:700; font-size:11px;">RED GREMIAL SALVADOREÑA</span>
+      <span class="t-xs t-muted font-mono">CHZ-FEED-2026</span>
+    </div>
+    <h1>📰 Inicio y Noticias</h1>
+    <p>Espacio profesional de trabajo, avances de obra certificados y pulso laboral técnico de El Salvador.</p>
+  </div>
+  <div class="flex-c gap-10">
+    <span class="badge" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-weight:700;padding:6px 12px;border-radius:99px;display:flex;align-items:center;gap:6px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+      Disponible hoy
+    </span>
+  </div>
+</div>
+
+<!-- Banner Cabecera Principal -->
+<div style="max-width:1240px;margin:0 auto 20px;">
+  <div class="card" style="border:1px solid var(--border);border-radius:16px;background:linear-gradient(135deg, rgba(6,78,59,0.06), rgba(16,185,129,0.03));padding:20px 24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+      <div>
+        <div style="font-size:11.5px;font-weight:800;color:var(--green);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;">
+          Red Profesional Chambazo · El Salvador
+        </div>
+        <h2 style="font-size:22px;font-weight:900;color:var(--dark);margin:0 0 4px 0;">
+          Inicio y Noticias del Gremio Técnico
+        </h2>
+        <div style="font-size:13px;color:var(--muted);">
+          Avances reales de obra, vacantes urgentes con Escrow, avisos de garitas QR y pulso del mercado laboral salvadoreño.
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <form method="GET" action="{% url 'inicio_noticias' %}" style="display:flex;gap:6px;margin:0;">
+          <input type="text" name="q" value="{{ query_search }}" placeholder="Buscar obras, empresas o zonas…" style="padding:9px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;outline:none;background:var(--white);color:var(--dark);width:230px;">
+          <button type="submit" class="btn btn-secondary btn-sm" style="font-weight:700;">🔍</button>
+        </form>
+        <a href="{% url 'home_trabajador' %}" class="btn btn-primary btn-sm" style="font-weight:800;background:#064e3b;border-color:#064e3b;padding:10px 16px;display:flex;align-items:center;gap:6px;">
+          <i class="bi bi-briefcase-fill"></i> Ver vacantes activas
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GRID DE 3 COLUMNAS -->
+<div style="max-width:1240px;margin:0 auto 48px;display:grid;grid-template-columns:280px 1fr 320px;gap:20px;align-items:start;">
+
+  <!-- ==================== COLUMNA 1 (IZQUIERDA) ==================== -->
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    
+    <!-- Tarjeta de Identidad Verificada -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;overflow:hidden;padding:0;background:var(--white);">
+      <!-- Banner decorativo superior -->
+      <div style="height:76px;background:linear-gradient(135deg, #064e3b, #0f766e, #0b1320);position:relative;">
+        <div style="position:absolute;bottom:-28px;left:20px;">
+          <div style="width:58px;height:58px;border-radius:14px;background:#064e3b;color:#fff;border:3px solid var(--white);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+            {% if profile.foto %}
+              <img src="{{ profile.foto.url }}" style="width:100%;height:100%;border-radius:11px;object-fit:cover;">
+            {% else %}
+              {{ user.first_name|default:user.username|slice:":1"|upper }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      
+      <div style="padding:36px 18px 18px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:16px;font-weight:800;color:var(--dark);">{{ user.get_full_name|default:user.username }}</span>
+          {% if profile.verificado %}
+          <span title="DUI Verificado" style="color:#10b981;font-size:14px;">✅</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;font-weight:600;">
+          {{ profile.titulo_profesional|default:profile.get_rol_display }} · DUI Verificado
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:4px;">
+          <i class="bi bi-geo-alt"></i> {{ profile.ubicacion|default:"San Salvador, El Salvador" }}
+        </div>
+
+        <div style="border-top:1px solid var(--border);margin:14px 0 12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+            <span style="color:var(--muted);">Obras cerradas</span>
+            <span style="font-weight:800;color:var(--dark);">{{ obras_cerradas }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+            <span style="color:var(--muted);">Reputación</span>
+            <span style="font-weight:800;color:#f59e0b;">{{ profile.calificacion|default:"4.9"|floatformat:1 }} ★</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+            <span style="color:var(--muted);">Conexiones red</span>
+            <span style="font-weight:800;color:var(--green);">{{ conexiones_red }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accesos Directos del Panel -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--white);">
+      <div style="font-size:13px;font-weight:800;color:var(--dark);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.4px;">
+        Accesos Directos del Panel
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="{% url 'inicio_noticias' %}?cat=guardados" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;font-size:13px;color:var(--dark);padding:6px 0;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <i class="bi bi-bookmark" style="color:var(--green);"></i> Publicaciones guardadas
+          </span>
+          <span style="font-weight:800;color:var(--muted);font-size:12px;">{{ guardados_count }}</span>
+        </a>
+        <a href="{% url 'pase_qr_caseta' %}" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;font-size:13px;color:var(--dark);padding:6px 0;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <i class="bi bi-qr-code" style="color:#0284c7;"></i> Pases QR y Cuadrillas
+          </span>
+          <span style="font-weight:700;color:var(--green);font-size:11.5px;">Abrir</span>
+        </a>
+        <a href="{% url 'ganancias' %}" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;font-size:13px;color:var(--dark);padding:6px 0;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <i class="bi bi-shield-check" style="color:#10b981;"></i> Pago Protegido Escrow
+          </span>
+          <span style="font-weight:700;color:var(--green);font-size:11.5px;">Abrir</span>
+        </a>
+        <a href="{% url 'mensajes' %}" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;font-size:13px;color:var(--dark);padding:6px 0;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <i class="bi bi-chat-dots" style="color:#8b5cf6;"></i> Mensajería directa
+          </span>
+          <span style="font-weight:700;color:var(--green);font-size:11.5px;">Abrir</span>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== COLUMNA 2 (CENTRAL - FEED) ==================== -->
+  <div style="display:flex;flex-direction:column;gap:18px;">
+
+    <!-- Publicador Interactivo -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px 20px;background:var(--white);">
+      <form method="POST" action="{% url 'inicio_noticias' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="crear_publicacion">
+        
+        <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;">
+          <div style="width:42px;height:42px;border-radius:10px;background:#064e3b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">
+            {{ user.first_name|default:user.username|slice:":1"|upper }}
+          </div>
+          <div style="flex:1;">
+            <textarea name="contenido" rows="2" placeholder="Comparte una obra terminada, disponibilidad hoy o consejo técnico del oficio…" style="width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;font-size:13.5px;outline:none;background:var(--white);color:var(--dark);resize:none;font-family:inherit;" required></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--border);">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select name="categoria" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:var(--white);color:var(--dark);font-weight:600;">
+              <option value="obra">Obra Certificada</option>
+              <option value="vacante">Vacante Urgente</option>
+              <option value="noticia">Noticia del Sector</option>
+              <option value="consejo">Consejo Técnico</option>
+            </select>
+            <select name="zona" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:var(--white);color:var(--dark);font-weight:600;">
+              <option value="San Salvador - Escalón">San Salvador - Escalón</option>
+              <option value="Santa Tecla, La Libertad">Santa Tecla, La Libertad</option>
+              <option value="Antiguo Cuscatlán">Antiguo Cuscatlán</option>
+              <option value="Soyapango - Industrial">Soyapango - Industrial</option>
+              <option value="Santa Ana">Santa Ana</option>
+              <option value="San Miguel">San Miguel</option>
+            </select>
+            <label style="cursor:pointer;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:8px;border:1px dashed var(--border);">
+              <i class="bi bi-camera"></i> Adjuntar foto
+              <input type="file" name="imagen" accept="image/*" style="display:none;" onchange="this.parentElement.style.color='#10b981';this.parentElement.style.borderColor='#10b981';">
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="font-weight:800;background:#064e3b;border-color:#064e3b;padding:8px 18px;border-radius:8px;">
+            🚀 Publicar en Inicio
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Pestañas de Filtro -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="{% url 'inicio_noticias' %}?cat=todos" class="btn btn-sm" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;text-decoration:none;{% if cat_filtro == 'todos' %}background:#064e3b;color:#fff;{% else %}background:var(--white);color:var(--dark);border:1px solid var(--border);{% endif %}">Todos</a>
+        <a href="{% url 'inicio_noticias' %}?cat=obras" class="btn btn-sm" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;text-decoration:none;{% if cat_filtro == 'obras' %}background:#064e3b;color:#fff;{% else %}background:var(--white);color:var(--dark);border:1px solid var(--border);{% endif %}">Obras</a>
+        <a href="{% url 'inicio_noticias' %}?cat=vacantes" class="btn btn-sm" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;text-decoration:none;{% if cat_filtro == 'vacantes' %}background:#064e3b;color:#fff;{% else %}background:var(--white);color:var(--dark);border:1px solid var(--border);{% endif %}">Vacantes</a>
+        <a href="{% url 'inicio_noticias' %}?cat=noticias" class="btn btn-sm" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;text-decoration:none;{% if cat_filtro == 'noticias' %}background:#064e3b;color:#fff;{% else %}background:var(--white);color:var(--dark);border:1px solid var(--border);{% endif %}">Noticias</a>
+        <a href="{% url 'inicio_noticias' %}?cat=guardados" class="btn btn-sm" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;text-decoration:none;{% if cat_filtro == 'guardados' %}background:#064e3b;color:#fff;{% else %}background:var(--white);color:var(--dark);border:1px solid var(--border);{% endif %}">Guardados</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+        <span>Ordenar:</span>
+        <a href="{% url 'inicio_noticias' %}?cat={{ cat_filtro }}&orden=recientes" style="text-decoration:none;font-weight:700;color:{% if orden == 'recientes' %}var(--green){% else %}var(--muted){% endif %};">Más recientes</a>
+        <span>·</span>
+        <a href="{% url 'inicio_noticias' %}?cat={{ cat_filtro }}&orden=recomendados" style="text-decoration:none;font-weight:700;color:{% if orden == 'recomendados' %}var(--green){% else %}var(--muted){% endif %};">Más recomendados</a>
+      </div>
+    </div>
+
+    <!-- Muro de Publicaciones -->
+    {% for pub in publicaciones %}
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:20px;background:var(--white);">
+      <!-- Encabezado del Post -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div style="width:44px;height:44px;border-radius:10px;background:#064e3b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;overflow:hidden;flex-shrink:0;">
+            {% if pub.autor.profile.foto %}
+              <img src="{{ pub.autor.profile.foto.url }}" style="width:100%;height:100%;object-fit:cover;">
+            {% else %}
+              {{ pub.autor.first_name|default:pub.autor.username|slice:":1"|upper }}
+            {% endif %}
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-weight:800;font-size:14px;color:var(--dark);">{{ pub.autor.get_full_name|default:pub.autor.username }}</span>
+              {% if pub.autor.profile.verificado %}<span style="color:#10b981;font-size:12px;">✅</span>{% endif %}
+              <span class="est-badge" style="font-size:10px;padding:2px 8px;border-radius:99px;background:rgba(16,185,129,0.12);color:#047857;font-weight:700;">
+                {{ pub.get_categoria_display }}
+              </span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:1px;">
+              {{ pub.autor.profile.titulo_profesional|default:pub.autor.profile.get_rol_display }} · {{ pub.zona }} · {{ pub.creado|timesince }}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-xs" onclick="this.textContent = (this.textContent.includes('Siguiendo') ? '+ Seguir' : '✓ Siguiendo'); this.style.borderColor = '#10b981'; this.style.color = '#10b981';" style="font-weight:700;font-size:11px;border-radius:20px;padding:3px 10px;">
+          + Seguir
+        </button>
+      </div>
+
+      <!-- Contenido del Post -->
+      <div style="font-size:13.5px;color:var(--dark);line-height:1.55;margin-bottom:14px;word-break:break-word;">
+        {{ pub.contenido }}
+      </div>
+
+      <!-- Imagen adjunta -->
+      {% if pub.imagen %}
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:380px;">
+        <img src="{{ pub.imagen.url }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+      </div>
+      {% elif pub.imagen_url %}
+      <div style="border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--border);max-height:380px;">
+        <img src="{{ pub.imagen_url }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+      </div>
+      {% endif %}
+
+      <!-- Tarjeta Operativa Interna (Escrow / Convocatoria / Cuadrilla) -->
+      {% if pub.etiqueta_operativa %}
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.4px;">
+            {{ pub.etiqueta_operativa }}
+          </div>
+          <div style="font-size:13px;font-weight:800;color:var(--dark);margin-top:2px;">
+            {{ pub.subtitulo_operativo }}
+          </div>
+          {% if pub.detalles_operativo %}
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            {{ pub.detalles_operativo }}
+          </div>
+          {% endif %}
+        </div>
+        {% if pub.url_accion %}
+        <a href="{{ pub.url_accion }}" class="btn btn-outline btn-xs" style="font-weight:800;color:var(--green);border-color:var(--green);border-radius:8px;padding:6px 12px;text-decoration:none;">
+          {{ pub.texto_accion|default:"Ver proyecto →" }}
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Contador de interacciones -->
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:8px;">
+        <span><strong style="color:var(--dark);">{{ pub.recomendaciones_count }}</strong> recomendaciones · <strong style="color:var(--dark);">{{ pub.total_comentarios }}</strong> comentarios</span>
+        <span>{{ pub.compartidos_count }} compartidos</span>
+      </div>
+
+      <!-- Barra de Botones de Acción -->
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <a href="{% url 'feed_recomendar' pub.pk %}" class="btn btn-sm btn-ghost" style="flex:1;text-align:center;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;{% if pub.id in mis_recomendaciones %}color:#10b981;font-weight:800;{% else %}color:var(--dark);{% endif %}" onclick="event.preventDefault(); fetch(this.href, {headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(d=>{ if(d.status==='ok') location.reload(); });">
+          <i class="bi bi-hand-thumbs-up{% if pub.id in mis_recomendaciones %}-fill{% endif %}"></i> Recomendar
+        </a>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('comments-{{ pub.pk }}').style.display = (document.getElementById('comments-{{ pub.pk }}').style.display==='none'?'block':'none');" style="flex:1;text-align:center;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--dark);">
+          <i class="bi bi-chat-left-text"></i> Comentar
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="navigator.clipboard.writeText(window.location.origin + '{% url 'inicio_noticias' %}#post-{{ pub.pk }}'); showPushNotification('bi-share', 'Enlace copiado', 'Listo para compartir con tu gremio.', 0);" style="flex:1;text-align:center;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--dark);">
+          <i class="bi bi-share"></i> Compartir
+        </button>
+        <a href="{% url 'feed_guardar' pub.pk %}" class="btn btn-sm btn-ghost" style="flex:1;text-align:center;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;{% if pub.id in mis_guardados %}color:#10b981;{% else %}color:var(--dark);{% endif %}" onclick="event.preventDefault(); fetch(this.href, {headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(d=>{ if(d.status==='ok') location.reload(); });">
+          <i class="bi bi-bookmark{% if pub.id in mis_guardados %}-fill{% endif %}"></i> Guardar
+        </a>
+      </div>
+
+      <!-- Sección de Comentarios Desplegable -->
+      <div id="comments-{{ pub.pk }}" style="display:{% if pub.total_comentarios > 0 %}block{% else %}none{% endif %};margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <!-- Formulario nuevo comentario -->
+        <form method="POST" action="{% url 'feed_comentar' pub.pk %}" style="display:flex;gap:8px;margin-bottom:12px;">
+          {% csrf_token %}
+          <input type="text" name="texto" placeholder="Escribe una consulta técnica o recomendación…" style="flex:1;border:1px solid var(--border);border-radius:20px;padding:8px 14px;font-size:12.5px;outline:none;background:var(--white);color:var(--dark);" required>
+          <button type="submit" class="btn btn-primary btn-sm" style="background:#064e3b;border-color:#064e3b;font-weight:700;border-radius:20px;padding:6px 16px;">
+            Enviar
+          </button>
+        </form>
+
+        <!-- Lista de comentarios -->
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          {% for com in pub.comentarios.all %}
+          <div style="background:var(--bg);padding:10px 12px;border-radius:10px;font-size:12.5px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+              <span style="font-weight:800;color:var(--dark);">{{ com.autor.get_full_name|default:com.autor.username }}</span>
+              <span style="font-size:11px;color:var(--muted);">{{ com.creado|timesince }}</span>
+            </div>
+            <div style="color:var(--dark);line-height:1.4;">{{ com.texto }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Encuesta Interactiva del Gremio -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:20px;background:var(--white);">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+        <div style="width:40px;height:40px;border-radius:10px;background:#0f172a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0;">
+          RC
+        </div>
+        <div>
+          <div style="font-weight:800;font-size:14px;color:var(--dark);display:flex;align-items:center;gap:6px;">
+            Red Chambazo El Salvador <span style="color:#10b981;">✅</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">
+            Boletín Operativo del Sector Construcción y Servicios · Encuesta Semanal
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:13.5px;color:var(--dark);font-weight:700;margin-bottom:14px;line-height:1.4;">
+        ¿Qué respaldo valoras más al aceptar una obra nueva fuera de tu municipio?
+      </div>
+
+      <form method="POST" action="{% url 'feed_votar_encuesta' %}" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+        {% csrf_token %}
+        <!-- Opción 1 -->
+        <button type="submit" name="opcion" value="escrow" style="text-align:left;border:1.5px solid {% if voto_usuario and voto_usuario.opcion == 'escrow' %}#10b981{% else %}var(--border){% endif %};border-radius:12px;padding:12px 14px;background:var(--white);cursor:pointer;position:relative;overflow:hidden;transition:.2s;">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:{{ pct_op1 }}%;background:rgba(16,185,129,0.12);z-index:1;"></div>
+          <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:700;color:var(--dark);">Pago Protegido depositado antes de iniciar (Escrow)</span>
+            <span style="font-size:13px;font-weight:800;color:#059669;">{{ pct_op1 }}%</span>
+          </div>
+        </button>
+
+        <!-- Opción 2 -->
+        <button type="submit" name="opcion" value="qr" style="text-align:left;border:1.5px solid {% if voto_usuario and voto_usuario.opcion == 'qr' %}#10b981{% else %}var(--border){% endif %};border-radius:12px;padding:12px 14px;background:var(--white);cursor:pointer;position:relative;overflow:hidden;transition:.2s;">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:{{ pct_op2 }}%;background:rgba(16,185,129,0.12);z-index:1;"></div>
+          <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:700;color:var(--dark);">Pase QR directo en garita sin retener DUI físico</span>
+            <span style="font-size:13px;font-weight:800;color:#059669;">{{ pct_op2 }}%</span>
+          </div>
+        </button>
+
+        <!-- Opción 3 -->
+        <button type="submit" name="opcion" value="viaticos" style="text-align:left;border:1.5px solid {% if voto_usuario and voto_usuario.opcion == 'viaticos' %}#10b981{% else %}var(--border){% endif %};border-radius:12px;padding:12px 14px;background:var(--white);cursor:pointer;position:relative;overflow:hidden;transition:.2s;">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:{{ pct_op3 }}%;background:rgba(16,185,129,0.12);z-index:1;"></div>
+          <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:700;color:var(--dark);">Viáticos o ruta compartida entre cuadrillas AMSS</span>
+            <span style="font-size:13px;font-weight:800;color:#059669;">{{ pct_op3 }}%</span>
+          </div>
+        </button>
+      </form>
+
+      <div style="font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;">
+        <span>{{ total_encuesta }} votos verificados esta semana</span>
+        {% if voto_usuario %}
+        <span style="color:#059669;font-weight:700;">✓ Tu voto fue registrado</span>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== COLUMNA 3 (DERECHA - NOTICIAS & PULSO) ==================== -->
+  <div style="display:flex;flex-direction:column;gap:18px;">
+
+    <!-- Chambazo Noticias SV -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--white);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span style="font-size:14px;font-weight:800;color:var(--dark);">Chambazo Noticias SV</span>
+        <i class="bi bi-graph-up-arrow" style="color:var(--green);"></i>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:-8px;margin-bottom:12px;">
+        Actualizaciones operativas y mercado de oficios
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
+            Transfer365 mantiene $0.00 en retiros locales
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            Banca SV · Banco Agrícola, BAC y Cuscatlán
+          </div>
+        </div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
+            14 nuevas residenciales adoptan Pase QR en caseta
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            Santa Tecla, Antiguo Cuscatlán y Escalón
+          </div>
+        </div>
+        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
+            Guía 2026 de tarifas mínimas sugeridas por oficio
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            Electricidad, Plomería, HVAC y Soldadura
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:13px;color:var(--dark);line-height:1.35;">
+            Cobertura de Responsabilidad Civil activa por QR
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            Válida durante jornada registrada en obra
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empresas Destacadas SV (Reales de BD) -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--white);">
+      <div style="font-size:14px;font-weight:800;color:var(--dark);margin-bottom:12px;">
+        Empresas Destacadas SV
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for emp in empresas_destacadas %}
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;min-width:0;">
+            <div style="width:34px;height:34px;border-radius:8px;background:#064e3b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0;">
+              {{ emp.nombre_display|slice:":2"|upper }}
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:700;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ emp.nombre_display }}
+              </div>
+              <div style="font-size:11px;color:var(--muted);">
+                Contratista Verificado
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-xs" onclick="this.textContent = (this.textContent.includes('Siguiendo') ? '+ Seguir' : '✓'); this.style.borderColor='#10b981';" style="font-size:11px;font-weight:700;border-radius:14px;padding:3px 8px;margin-left:6px;flex-shrink:0;">
+            + Seguir
+          </button>
+        </div>
+        {% empty %}
+        <div style="font-size:12px;color:var(--muted);">Empresas registradas en verificación.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Pulso por Departamento (Reales de BD) -->
+    <div class="card" style="border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--white);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span style="font-size:14px;font-weight:800;color:var(--dark);">Pulso por Departamento</span>
+        <i class="bi bi-geo-alt" style="color:var(--green);"></i>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for dept in dept_stats %}
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
+            <span style="font-weight:700;color:var(--dark);">{{ dept.nombre }}</span>
+            <span style="font-weight:800;color:var(--green);">{{ dept.total }} obras</span>
+          </div>
+          <div style="height:6px;background:var(--border);border-radius:99px;overflow:hidden;">
+            <div style="height:6px;background:#10b981;border-radius:99px;width:{{ dept.pct }}%;"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+{% include 'core/_sidebar_close.html' %}
+{% endblock %}

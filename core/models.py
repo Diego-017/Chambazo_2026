@@ -1033,3 +1033,85 @@ class ActaGarantia(models.Model):
         return f"Garantía {self.titulo_obra} ({self.dias_cobertura} días) - {self.estado}"
 
 
+
+
+# ── Red Profesional & Feed Inicio y Noticias (LinkedIn de Oficios SV) ───────
+class PublicacionFeed(models.Model):
+    CATEGORIAS = [
+        ('obra', 'Obra Certificada'),
+        ('vacante', 'Vacante Urgente'),
+        ('noticia', 'Noticia de Sector'),
+        ('consejo', 'Consejo Técnico'),
+    ]
+    autor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='publicaciones_feed')
+    categoria = models.CharField(max_length=40, choices=CATEGORIAS, default='obra')
+    zona = models.CharField(max_length=120, default='San Salvador - Escalón')
+    contenido = models.TextField()
+    imagen = models.ImageField(upload_to='feed/', blank=True, null=True)
+    imagen_url = models.CharField(max_length=500, blank=True, default='')
+    
+    # Tarjeta operativa interna
+    trabajo_relacionado = models.ForeignKey('Trabajo', on_delete=models.SET_NULL, null=True, blank=True)
+    solicitud_relacionada = models.ForeignKey('Solicitud', on_delete=models.SET_NULL, null=True, blank=True)
+    etiqueta_operativa = models.CharField(max_length=150, blank=True, default='')
+    subtitulo_operativo = models.CharField(max_length=200, blank=True, default='')
+    detalles_operativo = models.CharField(max_length=250, blank=True, default='')
+    url_accion = models.CharField(max_length=250, blank=True, default='')
+    texto_accion = models.CharField(max_length=100, blank=True, default='')
+    monto_operativo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    
+    recomendaciones_count = models.PositiveIntegerField(default=0)
+    compartidos_count = models.PositiveIntegerField(default=0)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f"{self.autor.username} [{self.categoria}] - {self.contenido[:40]}"
+
+    @property
+    def total_comentarios(self):
+        return self.comentarios.count()
+
+
+class ComentarioFeed(models.Model):
+    publicacion = models.ForeignKey(PublicacionFeed, on_delete=models.CASCADE, related_name='comentarios')
+    autor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='comentarios_feed')
+    texto = models.TextField()
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['creado']
+
+    def __str__(self):
+        return f"Comentario de {self.autor.username} en post #{self.publicacion.id}"
+
+
+class InteraccionFeed(models.Model):
+    TIPOS = [
+        ('recomendar', 'Recomendar'),
+        ('guardar', 'Guardar'),
+    ]
+    publicacion = models.ForeignKey(PublicacionFeed, on_delete=models.CASCADE, related_name='interacciones')
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='interacciones_feed')
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('publicacion', 'usuario', 'tipo')
+
+    def __str__(self):
+        return f"{self.usuario.username} -> {self.tipo} -> post #{self.publicacion.id}"
+
+
+class VotoEncuestaFeed(models.Model):
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='votos_encuesta')
+    opcion = models.CharField(max_length=80)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('usuario',)
+
+    def __str__(self):
+        return f"{self.usuario.username} voto {self.opcion}"

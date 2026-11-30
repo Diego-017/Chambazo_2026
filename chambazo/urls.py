@@ -137,6 +137,12 @@ urlpatterns = [
     path('preferencias/notificaciones/', views.preferencias_notificaciones, name='preferencias_notificaciones'),
     path('configuracion/', views.configuracion_sistema, name='configuracion_sistema'),
     path('api/notificaciones/en-vivo/', views.api_notificaciones_en_vivo, name='api_notificaciones_en_vivo'),
+    # Feed Profesional: Inicio y Noticias del Gremio SV
+    path('inicio/noticias/', views.inicio_noticias, name='inicio_noticias'),
+    path('feed/recomendar/<int:pk>/', views.feed_recomendar, name='feed_recomendar'),
+    path('feed/guardar/<int:pk>/', views.feed_guardar, name='feed_guardar'),
+    path('feed/comentar/<int:pk>/', views.feed_comentar, name='feed_comentar'),
+    path('feed/votar-encuesta/', views.feed_votar_encuesta, name='feed_votar_encuesta'),
     path('onboarding/completar/', views.completar_onboarding, name='completar_onboarding'),
     path('resena/<int:resena_pk>/reportar/', views.reportar_resena, name='reportar_resena'),
     # Planes de Suscripción
