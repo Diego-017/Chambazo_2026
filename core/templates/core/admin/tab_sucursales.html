@@ -1,0 +1,15 @@
+<div class="adm-card" data-tour="sedes">
+  <div class="adm-card-hd"><div><h2>Sedes registradas</h2><p>Sucursales de las empresas, con su encargado en sitio.</p></div><span class="adm-tag info">{{ sedes.paginator.count }} sede{{ sedes.paginator.count|pluralize }}</span></div>
+  <div class="adm-list">
+    {% for sede in sedes %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">{{ sede.nombre_sede }} · {{ sede.ubicacion }}</div>
+        <div class="adm-s">Empresa: {{ sede.empresa.profile.empresa|default:sede.empresa.get_full_name|default:sede.empresa.username }} · Encargado: {{ sede.encargado_nombre }}{% if sede.encargado_contacto %} ({{ sede.encargado_contacto }}){% endif %}</div>
+      </div></div>
+      <div class="adm-actions"><span class="adm-tag {% if sede.epp_obligatorio %}info{% endif %}">{% if sede.epp_obligatorio %}Exige equipo de protección{% else %}Sin exigir protección{% endif %}</span><span class="adm-tag {% if sede.activa %}ok{% else %}bad{% endif %}">{% if sede.activa %}Activa{% else %}Inactiva{% endif %}</span></div>
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin sedes</b>Cuando una empresa registre una sucursal, la verás aquí.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=sedes %}
+</div>

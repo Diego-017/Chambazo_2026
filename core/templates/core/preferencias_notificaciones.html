@@ -1,5 +1,8 @@
 {% extends 'core/base.html' %}
+{% load static %}
 {% block title %}Preferencias de Notificación{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preferencias.css' %}?v=1">{% endblock %}
 
 {% block body %}
 {% if profile.rol == 'contratista' %}
@@ -11,97 +14,54 @@
 <div class="page-hd">
   <div>
     <h1>🔔 Preferencias de Notificación</h1>
-    <p>Configura qué tipo de alertas y avisos deseas recibir en tu cuenta (HU041)</p>
+    <p>Elige qué alertas quieres recibir y por dónde. Puedes cambiarlo cuando quieras.</p>
   </div>
 </div>
 
-<div class="layout-2col">
-  <div>
-    <div class="card">
-      <div class="card-body">
-        <h3 class="t-h3 mb-16"><i class="bi bi-sliders"></i> Canales y Tipos de Notificación</h3>
-        
-        <form method="post">
-          {% csrf_token %}
-          
-          <!-- Modo Oscuro / Apariencia -->
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
-            <div style="max-width:80%;">
-              <div class="fw-700 t-body"><i class="bi bi-moon-stars-fill" style="color:#6366f1; font-size:1.1rem; margin-right:6px;"></i> Modo Oscuro (Alto Contraste)</div>
-              <div class="t-xs t-muted mt-4">Invierte la paleta de colores para reducir la fatiga visual en entornos de poca luz en todos tus paneles.</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" id="theme_dark_checkbox" onchange="toggleDarkMode()">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
+<form method="post" class="pref-wrap" data-tour="pref-form">
+  {% csrf_token %}
 
-          <!-- Notificaciones por Correo -->
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
-            <div style="max-width:80%;">
-              <div class="fw-700 t-body"><i class="bi bi-envelope-at t-green" style="font-size:1.1rem; margin-right:6px;"></i> Notificaciones por Correo Electrónico</div>
-              <div class="t-xs t-muted mt-4">Recibe confirmaciones de postulación, cambios de estado en tus ofertas y comprobantes de pago en <strong>{{ request.user.email }}</strong>.</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" name="notif_email" value="1" {% if profile.notif_email %}checked{% endif %}>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
+  <div class="pref-nota"><i class="bi bi-shield-check"></i> Solo te avisamos lo esencial para tu trabajo, sin saturarte de alertas.</div>
 
-          <!-- Notificaciones Push / En Plataforma -->
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
-            <div style="max-width:80%;">
-              <div class="fw-700 t-body"><i class="bi bi-bell-fill t-yellow" style="font-size:1.1rem; margin-right:6px;"></i> Notificaciones en Vivo / En Plataforma</div>
-              <div class="t-xs t-muted mt-4">Muestra alertas inmediatas y badges de novedades dentro de la barra de navegación de Chambazo.</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" name="notif_sistema" value="1" {% if profile.notif_sistema %}checked{% endif %}>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <!-- Recordatorios de Citas y Entrevistas -->
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid #f1f5f9;">
-            <div style="max-width:80%;">
-              <div class="fw-700 t-body"><i class="bi bi-calendar-event-fill" style="color:#3b82f6; font-size:1.1rem; margin-right:6px;"></i> Recordatorios de Entrevistas y Eventos (HU042)</div>
-              <div class="t-xs t-muted mt-4">Envía una alerta automática 24 horas antes del inicio de un trabajo o cita técnica agendada.</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" name="notif_recordatorios" value="1" {% if profile.notif_recordatorios %}checked{% endif %}>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <!-- Alertas de Mensajes de Chat -->
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; margin-bottom:20px;">
-            <div style="max-width:80%;">
-              <div class="fw-700 t-body"><i class="bi bi-chat-dots-fill" style="color:#8b5cf6; font-size:1.1rem; margin-right:6px;"></i> Mensajes Nuevos en el Chat</div>
-              <div class="t-xs t-muted mt-4">Avisarte cuando un empleador o trabajador te envíe un mensaje de texto, audio o documento.</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" name="notif_mensajes" value="1" {% if profile.notif_mensajes %}checked{% endif %}>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <button type="submit" class="btn btn-g btn-full btn-lg">
-            <i class="bi bi-check-circle-fill"></i> Guardar Preferencias
-          </button>
-        </form>
-
-      </div>
-    </div>
+  <div class="pref-sec">Apariencia</div>
+  <div class="pref-card">
+      <label class="pref-row">
+        <span class="pref-ic" style="--c:#818cf8"><i class="bi bi-moon-stars-fill"></i></span>
+        <span class="pref-tx"><b>Modo oscuro</b><small>Reduce la fatiga visual en lugares con poca luz. Se aplica a todos tus paneles.</small></span>
+        <span class="toggle-switch"><input type="checkbox" id="theme_dark_checkbox" onchange="toggleDarkMode()"><span class="toggle-slider"></span></span>
+      </label>
   </div>
 
-  <div>
-    <div class="filter-card" style="background:#f0fdf4; border:1px solid #bbf7d0;">
-      <h4 style="color:#065f46;"><i class="bi bi-shield-check"></i> Control y Privacidad</h4>
-      <p class="t-xs" style="color:#065f46; line-height:1.5;">
-        En Chambazo respetamos tu tiempo. Puedes modificar estas preferencias en cualquier momento para evitar la saturación de alertas y mantener solo los avisos esenciales para tu trabajo.
-      </p>
-    </div>
+  <div class="pref-sec">Canales</div>
+  <div class="pref-card">
+      <label class="pref-row">
+        <span class="pref-ic" style="--c:#34d399"><i class="bi bi-envelope-at"></i></span>
+        <span class="pref-tx"><b>Correo electrónico</b><small>Confirmaciones de postulación, cambios de estado y comprobantes de pago en <strong>{{ request.user.email }}</strong>.</small></span>
+        <span class="toggle-switch"><input type="checkbox" name="notif_email" value="1" {% if profile.notif_email %}checked{% endif %}><span class="toggle-slider"></span></span>
+      </label>
+      <label class="pref-row">
+        <span class="pref-ic" style="--c:#fbbf24"><i class="bi bi-bell-fill"></i></span>
+        <span class="pref-tx"><b>En la plataforma</b><small>Alertas inmediatas y avisos de novedades dentro de la barra de navegación.</small></span>
+        <span class="toggle-switch"><input type="checkbox" name="notif_sistema" value="1" {% if profile.notif_sistema %}checked{% endif %}><span class="toggle-slider"></span></span>
+      </label>
   </div>
-</div>
+
+  <div class="pref-sec">Avisos</div>
+  <div class="pref-card">
+      <label class="pref-row">
+        <span class="pref-ic" style="--c:#60a5fa"><i class="bi bi-calendar-event-fill"></i></span>
+        <span class="pref-tx"><b>Recordatorios de citas y eventos</b><small>Una alerta 24 horas antes del inicio de un trabajo o cita técnica agendada.</small></span>
+        <span class="toggle-switch"><input type="checkbox" name="notif_recordatorios" value="1" {% if profile.notif_recordatorios %}checked{% endif %}><span class="toggle-slider"></span></span>
+      </label>
+      <label class="pref-row">
+        <span class="pref-ic" style="--c:#a78bfa"><i class="bi bi-chat-dots-fill"></i></span>
+        <span class="pref-tx"><b>Mensajes nuevos en el chat</b><small>Cuando alguien te envíe un mensaje de texto, audio o documento.</small></span>
+        <span class="toggle-switch"><input type="checkbox" name="notif_mensajes" value="1" {% if profile.notif_mensajes %}checked{% endif %}><span class="toggle-slider"></span></span>
+      </label>
+  </div>
+
+  <button type="submit" class="btn btn-g btn-lg pref-save"><i class="bi bi-check-circle-fill"></i> Guardar preferencias</button>
+</form>
 
 {% include 'core/_sidebar_close.html' %}
 {% endblock %}

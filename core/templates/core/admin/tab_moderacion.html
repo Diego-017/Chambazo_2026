@@ -1,0 +1,36 @@
+<div class="adm-card" data-tour="pendientes">
+  <div class="adm-card-hd"><div><h2>Esperando tu aprobación</h2><p>Lee la oferta y decide. Si es una oferta normal, apruébala.</p></div>
+    <span class="adm-tag {% if ofertas_moderacion.paginator.count %}warn{% else %}ok{% endif %}">{{ ofertas_moderacion.paginator.count }} pendiente{{ ofertas_moderacion.paginator.count|pluralize }}</span></div>
+  <div class="adm-list">
+    {% for trab in ofertas_moderacion %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">{{ trab.titulo }}</div>
+        <div class="adm-s">Por {{ trab.contratista.get_full_name|default:trab.contratista.username }}{% if trab.contratista.profile.empresa %} · {{ trab.contratista.profile.empresa }}{% endif %} · {{ trab.ubicacion }} · <b>${{ trab.presupuesto|floatformat:2 }}</b></div>
+      </div></div>
+      <div class="adm-actions">
+        <form class="adm-form" method="POST" action="{% url 'admin_moderar_trabajo' trab.id 'aprobar' %}">{% csrf_token %}<button class="adm-btn adm-btn-ok" type="submit">Aprobar</button></form>
+        <form class="adm-form" method="POST" action="{% url 'admin_moderar_trabajo' trab.id 'rechazar' %}" data-confirm="La oferta “{{ trab.titulo|truncatechars:50 }}” dejará de verse y no se podrá aplicar a ella." data-confirm-title="¿Rechazar esta oferta?" data-confirm-ok="Sí, rechazar" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-danger" type="submit">Rechazar</button></form>
+      </div>
+      <div class="adm-note">{{ trab.descripcion|truncatewords:40 }}</div>
+    </div>
+    {% empty %}
+    <div class="adm-empty"><b>No hay ofertas esperando revisión</b>Cuando algo necesite tu aprobación aparecerá aquí.</div>
+    {% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=ofertas_moderacion %}
+</div>
+
+<div class="adm-card" data-tour="publicadas">
+  <div class="adm-card-hd"><div><h2>Últimas ofertas publicadas</h2><p>Ya están visibles. Si alguna no es correcta, puedes retirarla.</p></div></div>
+  <div class="adm-list">
+    {% for trab in ofertas_recientes %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div><div class="adm-t">{{ trab.titulo }}</div>
+        <div class="adm-s">{{ trab.contratista.get_full_name|default:trab.contratista.username }} · {{ trab.ubicacion }} · {{ trab.creado|date:"d/m/Y" }}</div></div></div>
+      <form class="adm-form" method="POST" action="{% url 'admin_moderar_trabajo' trab.id 'rechazar' %}" data-confirm="La oferta “{{ trab.titulo|truncatechars:50 }}” dejará de verse." data-confirm-title="¿Retirar esta oferta?" data-confirm-ok="Sí, retirar" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-danger" type="submit">Retirar oferta</button></form>
+    </div>
+    {% empty %}<div class="adm-empty">Aún no hay ofertas publicadas.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=ofertas_recientes %}
+</div>

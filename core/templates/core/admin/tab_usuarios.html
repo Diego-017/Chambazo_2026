@@ -1,0 +1,38 @@
+<div class="adm-chips" style="margin-bottom:14px;">
+  <span class="adm-chip">{{ total_trabajadores }} trabajadores</span>
+  <span class="adm-chip">{{ total_contratistas }} contratistas</span>
+  <a class="adm-chip" href="?tab=usuarios&estado=suspendido">{{ usuarios_suspendidos }} suspendidos</a>
+</div>
+<div class="adm-card" data-tour="personas">
+  <form method="GET" class="adm-filters" role="search">
+    <input type="hidden" name="tab" value="usuarios">
+    <div class="adm-field adm-search"><label for="fQ">Buscar persona</label><input id="fQ" type="search" name="q" value="{{ f_q }}" placeholder="Nombre, correo, usuario o DUI…"></div>
+    <div class="adm-field"><label for="fRol">Tipo</label><select id="fRol" name="rol"><option value="">Todos</option><option value="trabajador" {% if f_rol == 'trabajador' %}selected{% endif %}>Trabajadores</option><option value="contratista" {% if f_rol == 'contratista' %}selected{% endif %}>Contratistas</option></select></div>
+    <div class="adm-field"><label for="fEst">Estado</label><select id="fEst" name="estado"><option value="">Todos</option><option value="strikes" {% if f_estado == 'strikes' %}selected{% endif %}>Con strikes</option><option value="suspendido" {% if f_estado == 'suspendido' %}selected{% endif %}>Suspendidos</option></select></div>
+    <button class="adm-btn adm-btn-ok" type="submit">Buscar</button>
+    {% if f_q or f_rol or f_estado %}<a class="adm-btn" href="?tab=usuarios">Quitar filtros</a>{% endif %}
+    <a class="adm-btn" href="{% url 'admin_exportar' 'usuarios' %}"><i class="bi bi-download"></i> Descargar Excel</a>
+  </form>
+  <p class="adm-s" style="margin:0 0 12px;">Un <b>strike</b> es una falta. Con <b>3 strikes</b> la cuenta se suspende sola.</p>
+  <div class="adm-list">
+    {% for prof in usuarios %}
+    {% with n=prof.user.get_full_name|default:prof.user.username %}
+    <div class="adm-row">
+      <div class="adm-row-main">
+        <div class="adm-av" aria-hidden="true">{{ n|slice:":1"|upper }}</div>
+        <div>
+          <div class="adm-t"><a class="adm-lnk" href="{% url 'admin_persona' prof.user.id %}">{{ n }}</a> <span class="adm-tag info">{{ prof.rol|capfirst }}</span>{% if not prof.user.is_active %} <span class="adm-tag bad">Suspendido</span>{% endif %}{% if prof.verificado %} <span class="adm-tag ok">Verificado</span>{% endif %}</div>
+          <div class="adm-s">{{ prof.user.email|default:"sin correo" }} · {{ prof.ubicacion|default:"sin ubicación" }}</div>
+          <div class="adm-s">Strikes: <b>{{ prof.strikes }} de 3</b></div>
+        </div>
+      </div>
+      <div class="adm-actions">
+        <form class="adm-form" method="POST" action="{% url 'admin_aplicar_strike' prof.user.id %}" data-confirm="{{ n }} tendrá {{ prof.strikes|add:1 }} de 3 strikes.{% if prof.strikes >= 2 %} Con este strike su cuenta se SUSPENDERÁ.{% endif %}" data-confirm-title="¿Ponerle un strike?" data-confirm-ok="Sí, poner strike" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-warn" type="submit">+ Strike</button></form>
+        <form class="adm-form" method="POST" action="{% url 'admin_toggle_usuario_activo' prof.user.id %}" data-confirm="{% if prof.user.is_active %}{{ n }} no podrá entrar a su cuenta hasta que la reactives.{% else %}{{ n }} podrá volver a entrar a su cuenta.{% endif %}" data-confirm-title="{% if prof.user.is_active %}¿Suspender esta cuenta?{% else %}¿Reactivar esta cuenta?{% endif %}" data-confirm-ok="{% if prof.user.is_active %}Sí, suspender{% else %}Sí, reactivar{% endif %}" {% if prof.user.is_active %}data-tone="danger"{% endif %}>{% csrf_token %}<button class="adm-btn {% if prof.user.is_active %}adm-btn-danger{% else %}adm-btn-ok{% endif %}" type="submit">{% if prof.user.is_active %}Suspender{% else %}Reactivar{% endif %}</button></form>
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}<div class="adm-empty"><b>No encontramos a nadie</b>Prueba con otro nombre o quita los filtros.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=usuarios %}
+</div>

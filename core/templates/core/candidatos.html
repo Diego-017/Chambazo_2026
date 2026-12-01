@@ -106,20 +106,20 @@
           </div>
         </div>
       </td>
-      <td>
+      <td data-label="Habilidades">
         {% for h in sol.trabajador.profile.habilidades|slice:":2" %}
           <span class="skill-tag" style="margin-right:3px;">{{ h }}</span>
         {% empty %}
           <span class="t-xxs t-muted">—</span>
         {% endfor %}
       </td>
-      <td>
+      <td data-label="Calificación">
         <span class="stars" style="font-size:11px;">★</span> {{ sol.trabajador.profile.calificacion|default:"5.0" }}
         <div class="t-xxs t-muted">({{ sol.trabajador.profile.total_trabajos }} chambas)</div>
       </td>
-      <td>{{ sol.trabajador.profile.get_nivel_educativo_display|default:"Media / Bachillerato" }}</td>
-      <td class="fw-700 t-green">{% if sol.tarifa_propuesta %}${{ sol.tarifa_propuesta }}{% else %}${{ sol.trabajo.presupuesto }}{% endif %}</td>
-      <td>
+      <td data-label="Educación">{{ sol.trabajador.profile.get_nivel_educativo_display|default:"Media / Bachillerato" }}</td>
+      <td data-label="Tarifa" class="fw-700 t-green">{% if sol.tarifa_propuesta %}${{ sol.tarifa_propuesta }}{% else %}${{ sol.trabajo.presupuesto }}{% endif %}</td>
+      <td data-label="Afinidad">
         {% with score=sol.trabajador.profile.match_score %}
           {% if score > 0 %}
             <span class="match-badge {% if score >= 80 %}match-hi{% elif score >= 50 %}match-md{% else %}match-lo{% endif %}">{{ score }}%</span>
@@ -128,7 +128,7 @@
           {% endif %}
         {% endwith %}
       </td>
-      <td>
+      <td data-label="Estado">
         <span class="est-badge est-{{ sol.estado }}">{{ sol.estado_label }}</span>
         {% if sol.motivo_descarte %}
           <div class="t-xxs t-muted mt-2" style="max-width:140px; white-space:normal;" title="{{ sol.motivo_descarte }}">
@@ -136,7 +136,7 @@
           </div>
         {% endif %}
       </td>
-      <td>
+      <td data-label="Acciones">
         <div class="flex-c gap-4">
           <!-- Botón directo de descarga de CV en PDF (HU033) -->
           <a href="{% url 'descargar_cv_candidato' sol.trabajador.pk %}" class="btn-icon-circle" style="background:#fef2f2; color:#dc2626;" title="Descargar CV en PDF (HU033)">
@@ -150,9 +150,7 @@
                 <i class="bi bi-exclamation-triangle"></i>
               </button>
             {% else %}
-              <a href="{% url 'cambiar_estado_solicitud' sol.pk 'aceptado' %}?next={{ request.path }}" class="btn-icon-circle" style="background:var(--green-light);color:var(--green-dark);" title="Pre-Aceptar (HU032)">
-                <i class="bi bi-check-lg"></i>
-              </a>
+              <form method="post" action="{% url 'cambiar_estado_solicitud' sol.pk 'aceptado' %}" style="display:inline;">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="btn-icon-circle" style="background:var(--green-light);color:var(--green-dark);;border:none;cursor:pointer;" title="Pre-Aceptar (HU032)"><i class="bi bi-check-lg"></i></button></form>
             {% endif %}
             
             <!-- Botón Descartar con Modal (HU034) -->
@@ -167,9 +165,7 @@
               <i class="bi bi-chat-dots"></i>
             </a>
           {% elif sol.estado == 'contratado' or sol.estado == 'en_progreso' %}
-            <a href="{% url 'cambiar_estado_solicitud' sol.pk 'completado' %}?next={{ request.path }}" class="btn btn-xs" style="background:#10b981;color:#fff;border:none;padding:4px 8px;font-size:11px;" title="Marcar como Finalizado y Liberar Fondos">
-              ✅ Finalizar
-            </a>
+            <form method="post" action="{% url 'cambiar_estado_solicitud' sol.pk 'completado' %}" style="display:inline;">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="btn btn-xs" style="background:#10b981;color:#fff;border:none;padding:4px 8px;font-size:11px;;cursor:pointer;" title="Marcar como Finalizado y Liberar Fondos">✅ Finalizar</button></form>
             <a href="{% url 'mensajes_chat' sol.pk %}" class="btn-icon-circle" style="background:#e0f2fe;color:#0369a1;" title="Chat con Trabajador">
               <i class="bi bi-chat-dots"></i>
             </a>

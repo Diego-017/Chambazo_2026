@@ -8,9 +8,33 @@ load_dotenv(BASE_DIR / '.env')
 # SECRET_KEY se lee de la variable de entorno DJANGO_SECRET_KEY (ver .env).
 # El valor por defecto solo sirve para que el proyecto no truene si alguien
 # olvida crear el .env, pero NUNCA debe usarse en producción real.
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-chambazo-sprint2-2026')
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+_CLAVE_INSEGURA = 'django-insecure-chambazo-sprint2-2026'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _CLAVE_INSEGURA)
+
+# DEBUG: en tu computadora déjalo en 1 (valor por defecto). En el servidor real pon DJANGO_DEBUG=0.
+DEBUG = os.environ.get('DJANGO_DEBUG', '1').strip().lower() in ('1', 'true', 'yes', 'si')
+
+# Dominios permitidos, separados por coma. Ejemplo en producción: DJANGO_ALLOWED_HOSTS=chambazo.sv,www.chambazo.sv
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
+    'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1],testserver').split(',') if h.strip()]
+
+if not DEBUG:
+    if SECRET_KEY == _CLAVE_INSEGURA or SECRET_KEY.startswith('django-insecure'):
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured('Con DJANGO_DEBUG=0 debes definir una DJANGO_SECRET_KEY real y larga en el .env.')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+X_FRAME_OPTIONS = 'DENY'
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -29,6 +53,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'core.middleware.MenuLateralMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 ROOT_URLCONF = 'chambazo.urls'
@@ -49,7 +74,11 @@ DATABASES = {'default': {
     'ENGINE': 'django.db.backends.sqlite3',
     'NAME': BASE_DIR / 'db.sqlite3',
 }}
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
 LANGUAGE_CODE = 'es-sv'
 TIME_ZONE = 'America/El_Salvador'
 USE_I18N = True
@@ -63,7 +92,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 # Sprint 2 — Google Maps
-GOOGLE_MAPS_API_KEY = 'AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNQ8'
+# La clave va en el .env (GOOGLE_MAPS_API_KEY=...). Restríngela por dominio en Google Cloud.
+GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', '')
 
 # Ubicaciones reales de El Salvador
 SV_LOCATIONS = [
@@ -103,3 +133,9 @@ EMAIL_USE_TLS      = True
 EMAIL_HOST_USER    = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '')
 DEFAULT_FROM_EMAIL = f'Chambazo SV <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER else 'Chambazo SV <chambazosv@gmail.com>'
+
+# API REST: por defecto todo exige sesión; los permisos abiertos se declaran vista por vista.
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticatedOrReadOnly'],
+    'DEFAULT_THROTTLE_RATES': {'otp': '12/min', 'anon': '120/min'},
+}

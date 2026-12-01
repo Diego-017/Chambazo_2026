@@ -1,0 +1,25 @@
+<div class="adm-card" data-tour="casos">
+  <div class="adm-card-hd"><div><h2>Casos de disputa</h2><p>Abre el expediente para escuchar a las dos partes y decidir a quién se le entrega el dinero.</p></div>
+    <span class="adm-tag {% if badge_disputas %}warn{% else %}ok{% endif %}">{{ badge_disputas }} abierta{{ badge_disputas|pluralize }}</span></div>
+  <div class="adm-chips" style="margin-bottom:12px;">
+    <a class="adm-chip" href="?tab=disputas">Todas</a><a class="adm-chip" href="?tab=disputas&d_estado=abiertas">Abiertas</a><a class="adm-chip" href="?tab=disputas&d_estado=cerradas">Resueltas</a>
+  </div>
+  <div class="adm-list">
+    {% for d in disputas_lista %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">Caso #{{ d.id }}{% if d.solicitud %} · {{ d.solicitud.trabajo.titulo }}{% endif %}</div>
+        <div class="adm-s">Lo abrió {{ d.creado_por.get_full_name|default:d.creado_por.username }} el {{ d.creado|date:"d/m/Y" }}</div>
+      </div></div>
+      <div class="adm-actions">
+        <span class="adm-tag {% if d.estado == 'abierta' or d.estado == 'en_revision' %}warn{% else %}ok{% endif %}">{{ d.get_estado_display }}</span>
+        <a class="adm-btn" href="{% url 'mediacion_soporte' %}">Ver expediente</a>
+      </div>
+      <div class="adm-note">{{ d.motivo|truncatewords:35 }}</div>
+    </div>
+    {% empty %}
+    <div class="adm-empty"><b>No hay disputas</b>Todo va bien entre contratistas y trabajadores.</div>
+    {% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=disputas_lista %}
+</div>

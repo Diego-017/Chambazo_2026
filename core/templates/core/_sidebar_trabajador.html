@@ -1,120 +1,95 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/sidebar_rol.css' %}?v=7">
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()" role="button" tabindex="-1" aria-label="Cerrar menú"></div>
 <div class="app-shell">
-<aside class="app-sidebar" id="appSidebar">
-  <div class="sidebar-brand" onclick="toggleSidebarCollapse()" onkeypress="if(event.key==='Enter'||event.key===' ')toggleSidebarCollapse()" role="button" tabindex="0" style="cursor:pointer;" title="Colapsar/expandir menú">
+<aside class="app-sidebar sb-rol" id="appSidebar">
+  <div class="sidebar-brand" onclick="toggleSidebarCollapse()" onkeypress="if(event.key==='Enter'||event.key===' ')toggleSidebarCollapse()" role="button" tabindex="0" style="cursor:pointer;" title="Colapsar o expandir el menú">
     <div class="brand-icon"><i class="bi bi-briefcase-fill"></i></div>
-    <span class="sidebar-brand-text">Chambazo</span>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="{% url 'inicio_noticias' %}" class="sidebar-link {% if active == 'inicio_noticias' %}active{% endif %}">
-      <i class="bi bi-newspaper"></i><span class="link-text">Inicio y Noticias</span>
-      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Gremio</span>
-    </a>
-    <a href="{% url 'home_trabajador' %}" class="sidebar-link {% if active == 'buscar' %}active{% endif %}">
-      <i class="bi bi-search"></i><span class="link-text">Buscar empleos</span>
-    </a>
-    <a href="{% url 'trabajos_urgentes' %}" class="sidebar-link {% if active == 'urgentes' %}active{% endif %}">
-      <i class="bi bi-lightning-charge"></i><span class="link-text">Urgentes</span>
-      {% if urgentes_count > 0 %}<span class="sidebar-badge">{{ urgentes_count }}</span>{% endif %}
-    </a>
-    <a href="{% url 'mis_solicitudes' %}" class="sidebar-link {% if active == 'solicitudes' %}active{% endif %}">
-      <i class="bi bi-card-checklist"></i><span class="link-text">Mis solicitudes</span>
-      {% if solicitudes_pend_count > 0 %}<span class="sidebar-badge">{{ solicitudes_pend_count }}</span>{% endif %}
-    </a>
-    <a href="{% url 'pase_qr_caseta' %}" class="sidebar-link {% if active == 'pase_qr' %}active{% endif %}">
-      <i class="bi bi-qr-code-scan"></i><span class="link-text">Pase QR en Caseta</span>
-      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
-    </a>
-    <a href="{% url 'modo_cuadrilla' %}" class="sidebar-link {% if active == 'cuadrilla' %}active{% endif %}">
-      <i class="bi bi-people-fill"></i><span class="link-text">Modo Cuadrilla</span>
-      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
-    </a>
-    <a href="{% url 'constancia_digital' %}" class="sidebar-link {% if active == 'constancia' %}active{% endif %}">
-      <i class="bi bi-patch-check-fill"></i><span class="link-text">Constancia Digital</span>
-    </a>
-    <a href="{% url 'guardados' %}" class="sidebar-link {% if active == 'guardados' %}active{% endif %}">
-      <i class="bi bi-heart"></i><span class="link-text">Guardados</span>
-    </a>
-    <a href="{% url 'mensajes' %}" class="sidebar-link {% if active == 'mensajes' %}active{% endif %}">
-      <i class="bi bi-chat-dots"></i><span class="link-text">Mensajes</span>
-    </a>
-    <a href="{% url 'ganancias' %}" class="sidebar-link {% if active == 'ganancias' %}active{% endif %}">
-      <i class="bi bi-wallet2"></i><span class="link-text">Ganancias y Resguardo</span>
-    </a>
-    <a href="{% url 'herramientas_obra' %}" class="sidebar-link {% if active == 'herramientas' %}active{% endif %}">
-      <i class="bi bi-tools"></i><span class="link-text">Herramientas de Obra</span>
-      <span class="sidebar-badge" style="background:#10b981;font-size:9px;">Nuevo</span>
-    </a>
-    <a href="{% url 'mi_agenda' %}" class="sidebar-link {% if active == 'agenda' %}active{% endif %}">
-      <i class="bi bi-calendar3"></i><span class="link-text">Mi Agenda</span>
-    </a>
-      <div class="sidebar-divider"></div>
-    <a href="{% url 'planes' %}" class="sidebar-link {% if active == 'planes' %}active{% endif %}" style="{% if active == 'planes' %}background:linear-gradient(135deg,#8b5cf6,#7c3aed);{% endif %}">
-      <i class="bi bi-gem"></i><span class="link-text">Mi Plan</span>
-      {% if user.suscripcion.plan.tipo != 'basico' %}
-        <span class="sidebar-badge" style="background:{% if user.suscripcion.plan.tipo == 'premium' %}#8b5cf6{% else %}#f59e0b{% endif %};">{{ user.suscripcion.plan.tipo|upper }}</span>
-      {% endif %}
-    </a>
-  </nav>
-  <div class="sidebar-divider"></div>
-  
-    <!-- Mini Widget de Plan Activo -->
-    <div class="sidebar-plan-widget anim-fade-up">
-      <div class="spw-header">
-        <span class="spw-title">
-          <span>{{ user.suscripcion.plan.icono|default:"🆓" }}</span>
-          <span>{{ user.suscripcion.plan.nombre|default:"Plan Básico" }}</span>
-        </span>
-        <span class="badge-plan {{ user.suscripcion.plan.tipo|default:"basico" }}">
-          {{ user.suscripcion.plan.tipo|default:"BÁSICO"|upper }}
-        </span>
-      </div>
-      <div class="spw-bar">
-        <div class="spw-bar-fill" style="width:{{ user.suscripcion.porcentaje_uso|default:0 }}%;"></div>
-      </div>
-      <div class="spw-text">
-        <span>Aplicaciones usadas</span>
-        <span>{{ user.suscripcion.usos_este_mes|default:0 }}/{% if user.suscripcion.plan.es_ilimitado %}∞{% else %}{{ user.suscripcion.plan.cupo_mensual|default:2 }}{% endif %}</span>
-      </div>
-      <a href="{% url 'planes' %}" class="spw-upgrade-btn">
-        <i class="bi bi-arrow-up-circle-fill"></i> Gestionar Plan
-      </a>
+    <div>
+      <span class="sidebar-brand-text">Chambazo</span>
+      <div class="sb-sub link-text">Mi espacio</div>
     </div>
-    
-  <div class="sidebar-bottom">
-    <a href="{% url 'asistente' %}" class="sidebar-link {% if active == 'asistente' %}active{% endif %}">
-      <i class="bi bi-robot"></i><span class="link-text">Asistente IA</span>
+  </div>
+
+  <a href="{% url 'perfil_trabajador' %}" class="sb-user" data-tour="menu-perfil-card" title="Ver mi perfil">
+    <span class="av">{% if user.profile.foto %}<img src="{{ user.profile.foto.url }}" alt="">{% else %}{{ user.first_name|default:user.username|slice:":1"|upper }}{% endif %}</span>
+    <span class="link-text" style="min-width:0;">
+      <span class="nm" style="display:block;">{{ user.get_full_name|default:user.username }}</span>
+      {% if user.profile.verificado %}<span class="st ok"><i class="bi bi-patch-check-fill"></i> Verificado</span>{% else %}<span class="st no"><i class="bi bi-exclamation-circle-fill"></i> Falta verificar</span>{% endif %}
+    </span>
+  </a>
+
+  <nav class="sidebar-nav" aria-label="Menú del trabajador">
+    <a href="{% url 'inicio_noticias' %}" class="sidebar-link {% if active == 'inicio_noticias' %}active{% endif %}" data-tour="menu-inicio">
+      <i class="bi bi-newspaper"></i><span class="link-text">Inicio y noticias</span>
     </a>
-    <a href="{% url 'perfil_trabajador' %}" class="sidebar-link {% if active == 'perfil' %}active{% endif %}">
-      <i class="bi bi-person"></i><span class="link-text">Mi perfil</span>
+    <a href="{% url 'notificaciones' %}" class="sidebar-link {% if active == 'notif' %}active{% endif %}" data-tour="menu-avisos">
+      <i class="bi bi-bell"></i><span class="link-text">Avisos</span>
+      {% if notif_count > 0 %}<span class="sidebar-badge pend">{{ notif_count }}</span>{% endif %}
     </a>
-    <a href="{% url 'galeria_gestionar' %}" class="sidebar-link {% if active == 'portafolio' %}active{% endif %}">
-      <i class="bi bi-images"></i><span class="link-text">Mi portafolio</span>
-    </a>
-    <a href="{% url 'solicitar_verificacion' %}" class="sidebar-link {% if active == 'verificar_kyc' %}active{% endif %}">
-      <i class="bi bi-shield-check"></i><span class="link-text">Verificar Identidad (KYC)</span>
-    </a>
-    <a href="{% url 'notificaciones' %}" class="sidebar-link {% if active == 'notif' %}active{% endif %}">
-      <i class="bi bi-bell"></i><span class="link-text">Notificaciones</span>
-      {% if notif_count > 0 %}<span class="sidebar-badge">{{ notif_count }}</span>{% endif %}
-    </a>
-    <a href="{% url 'preferencias_notificaciones' %}" class="sidebar-link {% if active == 'preferencias_notif' %}active{% endif %}">
-      <i class="bi bi-sliders"></i><span class="link-text">Ajustes de Alertas</span>
-    </a>
-    <a href="{% url 'ajustes_privacidad' %}" class="sidebar-link {% if active == 'privacidad' %}active{% endif %}">
-      <i class="bi bi-shield-lock"></i><span class="link-text">Privacidad y 2FA</span>
-    </a>
-    <a href="{% url 'configuracion_sistema' %}" class="sidebar-link {% if active == 'configuracion' %}active{% endif %}">
-      <i class="bi bi-gear-fill"></i><span class="link-text">Configuración</span>
-    </a>
-    <a href="{% url 'centro_ayuda' %}" class="sidebar-link {% if active == 'ayuda' %}active{% endif %}">
-      <i class="bi bi-question-circle"></i><span class="link-text">Centro de Ayuda</span>
-    </a>
-    <button onclick="toggleDarkMode()" class="sidebar-link theme-toggle-btn" style="background:transparent;border:none;width:100%;text-align:left;cursor:pointer;color:#aab4c4;font-size:13.5px;display:flex;align-items:center;gap:11px;">
-      <i class="bi bi-moon-stars-fill theme-toggle-icon" data-theme-icon></i>
-      <span class="link-text theme-toggle-text" data-theme-text>Modo Oscuro</span>
-    </button>
-    <a href="{% url 'logout' %}" class="sidebar-link"><i class="bi bi-box-arrow-right"></i><span class="link-text">Salir</span></a>
+
+    <div class="sb-lbl">Explorar</div>
+    <details class="sb-grp {% if active == 'buscar' or active == 'urgentes' or active == 'guardados' or active == 'cuadrilla' %}tiene-activo{% endif %}" data-grp="buscar" {% if active == 'buscar' or active == 'urgentes' or active == 'guardados' or active == 'cuadrilla' %}open{% endif %}>
+      <summary class="sidebar-link" data-tour="menu-buscar"><i class="bi bi-search"></i><span class="link-text">Buscar trabajo</span>{% if urgentes_count > 0 %}<span class="sidebar-badge pend">{{ urgentes_count }}</span>{% endif %}<i class="bi bi-chevron-right chev"></i></summary>
+      <a href="{% url 'home_trabajador' %}" class="sidebar-link sub {% if active == 'buscar' %}active{% endif %}"><span class="link-text">Buscar empleos</span></a>
+      <a href="{% url 'trabajos_urgentes' %}" class="sidebar-link sub {% if active == 'urgentes' %}active{% endif %}"><span class="link-text">Urgentes</span>{% if urgentes_count > 0 %}<span class="sidebar-badge pend">{{ urgentes_count }}</span>{% endif %}</a>
+      <a href="{% url 'guardados' %}" class="sidebar-link sub {% if active == 'guardados' %}active{% endif %}"><span class="link-text">Guardados</span></a>
+      <a href="{% url 'modo_cuadrilla' %}" class="sidebar-link sub {% if active == 'cuadrilla' %}active{% endif %}"><span class="link-text">Modo cuadrilla</span><span class="sidebar-badge nuevo">Nuevo</span></a>
+    </details>
+
+    <div class="sb-lbl">Mi trabajo</div>
+    <details class="sb-grp {% if active == 'solicitudes' or active == 'mensajes' or active == 'agenda' or active == 'pase_qr' or active == 'herramientas' %}tiene-activo{% endif %}" data-grp="chambas" {% if active == 'solicitudes' or active == 'mensajes' or active == 'agenda' or active == 'pase_qr' or active == 'herramientas' %}open{% endif %}>
+      <summary class="sidebar-link" data-tour="menu-chambas"><i class="bi bi-card-checklist"></i><span class="link-text">Mis chambas</span>{% if solicitudes_pend_count > 0 %}<span class="sidebar-badge pend">{{ solicitudes_pend_count }}</span>{% endif %}<i class="bi bi-chevron-right chev"></i></summary>
+      <a href="{% url 'mis_solicitudes' %}" class="sidebar-link sub {% if active == 'solicitudes' %}active{% endif %}"><span class="link-text">Mis solicitudes</span>{% if solicitudes_pend_count > 0 %}<span class="sidebar-badge pend">{{ solicitudes_pend_count }}</span>{% endif %}</a>
+      <a href="{% url 'mensajes' %}" class="sidebar-link sub {% if active == 'mensajes' %}active{% endif %}"><span class="link-text">Mensajes</span></a>
+      <a href="{% url 'mi_agenda' %}" class="sidebar-link sub {% if active == 'agenda' %}active{% endif %}"><span class="link-text">Mi agenda</span></a>
+      <a href="{% url 'pase_qr_caseta' %}" class="sidebar-link sub {% if active == 'pase_qr' %}active{% endif %}"><span class="link-text">Pase QR en caseta</span><span class="sidebar-badge nuevo">Nuevo</span></a>
+      <a href="{% url 'herramientas_obra' %}" class="sidebar-link sub {% if active == 'herramientas' %}active{% endif %}"><span class="link-text">Herramientas de obra</span></a>
+    </details>
+
+    <details class="sb-grp {% if active == 'ganancias' or active == 'planes' %}tiene-activo{% endif %}" data-grp="dinero" {% if active == 'ganancias' or active == 'planes' %}open{% endif %}>
+      <summary class="sidebar-link" data-tour="menu-dinero"><i class="bi bi-wallet2"></i><span class="link-text">Dinero</span><i class="bi bi-chevron-right chev"></i></summary>
+      <a href="{% url 'ganancias' %}" class="sidebar-link sub {% if active == 'ganancias' %}active{% endif %}"><span class="link-text">Ganancias y resguardo</span></a>
+      <a href="{% url 'planes' %}" class="sidebar-link sub {% if active == 'planes' %}active{% endif %}"><span class="link-text">Mi plan</span>{% if user.suscripcion.plan.tipo and user.suscripcion.plan.tipo != 'basico' %}<span class="sidebar-badge plan">{{ user.suscripcion.plan.tipo|upper }}</span>{% endif %}</a>
+    </details>
+
+    <div class="sb-lbl">Mi cuenta</div>
+    <details class="sb-grp {% if active == 'perfil' or active == 'portafolio' or active == 'constancia' or active == 'verificar_kyc' %}tiene-activo{% endif %}" data-grp="perfil" {% if active == 'perfil' or active == 'portafolio' or active == 'constancia' or active == 'verificar_kyc' %}open{% endif %}>
+      <summary class="sidebar-link" data-tour="menu-perfil"><i class="bi bi-person-badge"></i><span class="link-text">Mi perfil</span>{% if not user.profile.verificado %}<span class="sidebar-badge pend">!</span>{% endif %}<i class="bi bi-chevron-right chev"></i></summary>
+      <a href="{% url 'perfil_trabajador' %}" class="sidebar-link sub {% if active == 'perfil' %}active{% endif %}"><span class="link-text">Mi perfil</span></a>
+      <a href="{% url 'galeria_gestionar' %}" class="sidebar-link sub {% if active == 'portafolio' %}active{% endif %}"><span class="link-text">Mi portafolio</span></a>
+      <a href="{% url 'constancia_digital' %}" class="sidebar-link sub {% if active == 'constancia' %}active{% endif %}"><span class="link-text">Constancia digital</span></a>
+      <a href="{% url 'solicitar_verificacion' %}" class="sidebar-link sub {% if active == 'verificar_kyc' %}active{% endif %}"><span class="link-text">Verificar identidad</span>{% if not user.profile.verificado %}<span class="sidebar-badge pend">!</span>{% endif %}</a>
+    </details>
+
+    <details class="sb-grp {% if active == 'preferencias_notif' or active == 'privacidad' or active == 'configuracion' or active == 'asistente' or active == 'ayuda' %}tiene-activo{% endif %}" data-grp="ajustes" {% if active == 'preferencias_notif' or active == 'privacidad' or active == 'configuracion' or active == 'asistente' or active == 'ayuda' %}open{% endif %}>
+      <summary class="sidebar-link" data-tour="menu-ajustes"><i class="bi bi-sliders"></i><span class="link-text">Ajustes y ayuda</span><i class="bi bi-chevron-right chev"></i></summary>
+      <a href="{% url 'asistente' %}" class="sidebar-link sub {% if active == 'asistente' %}active{% endif %}"><span class="link-text">Asistente IA</span></a>
+      <a href="{% url 'centro_ayuda' %}" class="sidebar-link sub {% if active == 'ayuda' %}active{% endif %}"><span class="link-text">Centro de ayuda</span></a>
+      <a href="{% url 'preferencias_notificaciones' %}" class="sidebar-link sub {% if active == 'preferencias_notif' %}active{% endif %}"><span class="link-text">Ajustes de alertas</span></a>
+      <a href="{% url 'ajustes_privacidad' %}" class="sidebar-link sub {% if active == 'privacidad' %}active{% endif %}"><span class="link-text">Privacidad y 2FA</span></a>
+      <a href="{% url 'configuracion_sistema' %}" class="sidebar-link sub {% if active == 'configuracion' %}active{% endif %}"><span class="link-text">Configuración</span></a>
+    </details>
+
+  <div class="sidebar-plan-widget anim-fade-up" data-tour="menu-plan">
+    <div class="spw-header">
+      <span class="spw-title"><span>{{ user.suscripcion.plan.icono|default:"🆓" }}</span><span>{{ user.suscripcion.plan.nombre|default:"Plan Básico" }}</span></span>
+      <span class="badge-plan {{ user.suscripcion.plan.tipo|default:"basico" }}">{{ user.suscripcion.plan.tipo|default:"BÁSICO"|upper }}</span>
+    </div>
+    <div class="spw-bar"><div class="spw-bar-fill" style="width:{{ user.suscripcion.porcentaje_uso|default:0 }}%;"></div></div>
+    <div class="spw-text">
+      <span>Postulaciones usadas</span>
+      <span>{{ user.suscripcion.usos_este_mes|default:0 }}/{% if user.suscripcion.plan.es_ilimitado %}∞{% else %}{{ user.suscripcion.plan.cupo_mensual|default:2 }}{% endif %}</span>
+    </div>
+    <a href="{% url 'planes' %}" class="spw-upgrade-btn"><i class="bi bi-arrow-up-circle-fill"></i> Gestionar plan</a>
+  </div>
+  </nav>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-bottom sb-actions">
+    {% if tour_data %}<button type="button" class="sb-act sb-guia" onclick="ChzTour && ChzTour.menu()" data-tour="menu-guia" title="¿Cómo se usa esta página?"><i class="bi bi-question-circle"></i><span>Guía</span></button>{% endif %}
+    <button type="button" onclick="toggleDarkMode()" class="sb-act theme-toggle-btn" title="Cambiar entre modo claro y oscuro"><i class="bi bi-moon-stars theme-toggle-icon" data-theme-icon></i><span>Tema</span><span class="theme-toggle-text" data-theme-text hidden>Modo oscuro</span></button>
+    <form method="post" action="{% url 'logout' %}" style="display:contents;">{% csrf_token %}<button type="submit" class="sb-act" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i><span>Salir</span></button></form>
   </div>
 </aside>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;">

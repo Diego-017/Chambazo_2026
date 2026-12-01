@@ -1,0 +1,25 @@
+<p><a class="adm-lnk" href="?tab=radar">← Volver a reportes y avisos</a></p>
+<div class="adm-card" data-tour="bandeja">
+  <div class="adm-chips" style="margin-bottom:14px;">
+    <a class="adm-chip" href="?estado=pendiente">Pendientes</a><a class="adm-chip" href="?estado=resuelto">Resueltos</a><a class="adm-chip" href="?estado=desestimado">Desestimados</a><a class="adm-chip" href="?estado=todos">Todos</a>
+  </div>
+  <div class="adm-list">
+    {% for r in reportes %}
+    <div class="adm-row" style="align-items:flex-start;">
+      <div class="adm-row-main" style="flex:1 1 320px;"><div>
+        <div class="adm-t">{{ r.reportante.get_full_name|default:r.reportante.username }} reportó a <a class="adm-lnk" href="{% url 'admin_persona' r.reportado.pk %}">{{ r.reportado.get_full_name|default:r.reportado.username }}</a></div>
+        <div class="adm-s">{{ r.get_motivo_display }} · {{ r.creado|date:"d/m/Y H:i" }}</div>
+        {% if r.descripcion %}<div class="adm-note" style="margin-top:8px;">{{ r.descripcion }}</div>{% endif %}
+        {% if r.estado == 'resuelto' or r.estado == 'desestimado' %}<div class="adm-s" style="margin-top:6px;">{{ r.get_estado_display }} por {{ r.resuelto_por.get_full_name|default:r.resuelto_por.username|default:"el equipo" }}{% if r.resolucion_comentario %} — «{{ r.resolucion_comentario }}»{% endif %}</div>{% endif %}
+      </div></div>
+      {% if r.estado == 'pendiente' or r.estado == 'en_revision' %}
+      <form class="adm-editform" method="POST" action="{% url 'admin_resolver_reporte' r.pk %}" style="flex:1 1 260px;">{% csrf_token %}
+        <div class="adm-field"><label>Comentario (opcional)</label><textarea name="comentario" rows="2" maxlength="500"></textarea></div>
+        <div class="adm-actions"><button class="adm-btn adm-btn-ok" type="submit" name="accion" value="resuelto">Marcar resuelto</button><button class="adm-btn" type="submit" name="accion" value="desestimado">Desestimar</button></div>
+      </form>
+      {% else %}<span class="adm-tag {% if r.estado == 'resuelto' %}ok{% else %}info{% endif %}">{{ r.get_estado_display }}</span>{% endif %}
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin reportes aquí</b>Todo tranquilo por ahora.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=reportes %}
+</div>

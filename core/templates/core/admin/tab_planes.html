@@ -1,0 +1,19 @@
+<div class="adm-grid g3">
+  <div class="adm-stat c-green"><div class="adm-stat-l">Plan Pro Trabajador</div><div class="adm-stat-v">{{ plan_pro_trab_count }}</div><div class="adm-stat-h">Suscripciones activas</div></div>
+  <div class="adm-stat c-blue"><div class="adm-stat-l">Plan Pro Empresa</div><div class="adm-stat-v">{{ plan_pro_emp_count }}</div><div class="adm-stat-h">Suscripciones activas</div></div>
+  <div class="adm-stat c-amber"><div class="adm-stat-l">Ingreso mensual por planes</div><div class="adm-stat-v">${{ mrr|floatformat:2 }}</div><div class="adm-stat-h">Suma de planes activos</div></div>
+</div>
+<div class="adm-card" data-tour="suscripciones">
+  <div class="adm-card-hd"><div><h2>Suscripciones</h2><p>Quién tiene plan y desde cuándo.</p></div></div>
+  <div class="adm-list">
+    {% for sub in suscripciones %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div class="adm-av" aria-hidden="true">{{ sub.usuario.username|slice:":1"|upper }}</div><div>
+        <div class="adm-t">{{ sub.usuario.get_full_name|default:sub.usuario.username }}</div>
+        <div class="adm-s">Plan {{ sub.plan.nombre|default:"sin plan" }} · desde {{ sub.fecha_inicio|date:"d/m/Y" }} · usos este mes: {{ sub.usos_este_mes }}</div></div></div>
+      <div class="adm-actions"><span class="adm-money">${{ sub.plan.precio_mensual|default:0|floatformat:2 }}/mes</span><span class="adm-tag {% if sub.activa %}ok{% else %}bad{% endif %}">{% if sub.activa %}Activa{% else %}Inactiva{% endif %}</span></div>
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin suscripciones</b>Cuando alguien tome un plan, aparecerá aquí.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=suscripciones %}
+</div>

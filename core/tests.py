@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from core.models import (
     UserProfile, Trabajo, Solicitud, Resena, GaleriaItem, Mensaje, Logro, LogroObtenido, TrabajoGuardado,
-    PreguntaFrecuente, TicketSoporte, SolicitudBajaCuenta
+    PreguntaFrecuente, TicketSoporte, SolicitudBajaCuenta, RetiroBancario
 )
 
 
@@ -224,6 +224,8 @@ class ChambazoAPITests(TestCase):
 
     def test_api_listar_perfiles(self):
         """Valida el endpoint público de directorio de perfiles /api/v1/perfiles/."""
+        self.assertIn(self.client.get('/api/v1/perfiles/').status_code, (401, 403))  # ya no es público
+        self.client.force_login(User.objects.first())
         response = self.client.get('/api/v1/perfiles/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -317,7 +319,7 @@ class ChambazoSprint3Tests(TestCase):
         self.client.login(username='empleador3', password='password123')
         with patch("django.core.mail.EmailMultiAlternatives.send", side_effect=_smtp_simulado_lento):
             inicio = time.perf_counter()
-            response = self.client.get(
+            response = self.client.post(
                 reverse('cambiar_estado_solicitud', args=[self.solicitud.pk, 'aceptado'])
             )
             duracion = time.perf_counter() - inicio
@@ -535,6 +537,8 @@ class Sprint4QualityAndSecurityTests(TestCase):
 
     def test_hu059_2fa_api_generate_y_verify_exitoso(self):
         """HU059 Positivo: Generación y verificación exitosa de código 2FA via API (Postman / JMeter)."""
+        from django.core.cache import cache; cache.clear()
+        self.api_client.force_authenticate(self.user_trab)
         # 1. Generar OTP
         gen_resp = self.api_client.post(reverse('api_2fa_generate'), {'user_id': self.user_trab.id})
         self.assertEqual(gen_resp.status_code, status.HTTP_200_OK)
@@ -554,6 +558,8 @@ class Sprint4QualityAndSecurityTests(TestCase):
 
     def test_hu059_2fa_api_negativo_codigo_invalido_y_rate_limit(self):
         """HU059 Negativo: Código erróneo y bloqueo tras 3 intentos (Rate Limiting)."""
+        from django.core.cache import cache; cache.clear()
+        self.api_client.force_authenticate(self.user_trab)
         self.api_client.post(reverse('api_2fa_generate'), {'user_id': self.user_trab.id})
 
         # Intentos 1 y 2 con código incorrecto
@@ -578,12 +584,40 @@ class Sprint4QualityAndSecurityTests(TestCase):
         })
         self.assertEqual(resp4.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
+    def test_2fa_api_exige_sesion_y_solo_cuenta_propia(self):
+        """Seguridad: sin sesión no se puede pedir/validar OTP, ni el de otra persona."""
+        from django.core.cache import cache; cache.clear()
+        anon = APIClient()
+        self.assertIn(anon.post(reverse('api_2fa_generate'), {'user_id': self.user_trab.id}).status_code, (401, 403))
+        self.assertIn(anon.post(reverse('api_2fa_verify'), {'user_id': self.user_trab.id, 'otp_code': '123456'}).status_code, (401, 403))
+        self.api_client.force_authenticate(self.user_trab)
+        otro = User.objects.exclude(pk=self.user_trab.pk).first()
+        r = self.api_client.post(reverse('api_2fa_generate'), {'user_id': otro.id})
+        self.assertEqual(r.status_code, 403)
+
+    def test_trabajador_no_puede_aceptarse_a_si_mismo(self):
+        """Seguridad: el trabajador no cambia su propia postulación a aceptado/completado y solo se acepta por POST."""
+        c = self.client
+        c.login(username='trabajador_s4', password='Password123!')
+        from core.models import Solicitud
+        sol = Solicitud.objects.filter(trabajador=self.user_trab).first()
+        if sol is None:
+            return
+        url = reverse('cambiar_estado_solicitud', args=[sol.pk, 'completado'])
+        self.assertEqual(c.get(url).status_code, 405)
+        c.post(url)
+        sol.refresh_from_db()
+        self.assertNotEqual(sol.estado, 'completado')
+
     def test_hu061_cierre_sesion_seguro(self):
         """HU061: Logout seguro invalida la sesión y previene almacenamiento en caché."""
         self.client.login(username='trabajador_s4', password='Password123!')
-        resp = self.client.get(reverse('logout'))
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)   # por GET no cierra sesión
+        self.assertIn('_auth_user_id', self.client.session)
+        resp = self.client.post(reverse('logout'))
         self.assertEqual(resp.status_code, 302)
         self.assertIn('no-cache', resp.headers.get('Cache-Control', ''))
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_hu060_solicitud_baja_cuenta(self):
         """HU060: Solicitud de baja programa eliminación con 30 días de gracia."""
@@ -598,3 +632,551 @@ class Sprint4QualityAndSecurityTests(TestCase):
         self.assertIsNotNone(baja)
         self.assertFalse(baja.cancelada)
 
+
+
+class PanelAdminFaseATests(TestCase):
+    """Fase A: el panel de administrador debe hacer lo que dice, sin datos de relleno."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_a', 'a@x.com', 'Password123!', is_staff=True)
+        UserProfile.objects.create(user=self.admin, rol='administrador')
+        self.trab = User.objects.create_user('trab_a', 't@x.com', 'Password123!', first_name='Luis')
+        UserProfile.objects.create(user=self.trab, rol='trabajador', verificacion_estado='pendiente')
+        self.client.login(username='adm_a', password='Password123!')
+
+    def test_kyc_aprobar_desde_panel(self):
+        self.client.post(reverse('admin_moderar_kyc', args=[self.trab.id, 'aprobar']))
+        self.trab.profile.refresh_from_db()
+        self.assertTrue(self.trab.profile.verificado)
+        self.assertEqual(self.trab.profile.verificacion_estado, 'aprobado')
+
+    def test_kyc_pedir_correccion_guarda_motivo(self):
+        self.client.post(reverse('admin_moderar_kyc', args=[self.trab.id, 'rechazar']), {'motivo': 'Foto borrosa'})
+        self.trab.profile.refresh_from_db()
+        self.assertEqual(self.trab.profile.verificacion_estado, 'rechazado')
+        self.assertEqual(self.trab.profile.comentario_verificacion, 'Foto borrosa')
+
+    def test_acciones_admin_rechazan_get(self):
+        r = self.client.get(reverse('admin_moderar_kyc', args=[self.trab.id, 'aprobar']))
+        self.assertEqual(r.status_code, 405)
+        self.trab.profile.refresh_from_db()
+        self.assertFalse(self.trab.profile.verificado)
+
+    def test_confirmar_retiro_cambia_estado(self):
+        ret = RetiroBancario.objects.create(usuario=self.trab, monto=25, cuenta_destino='123')
+        self.client.post(reverse('admin_confirmar_retiro', args=[ret.id]))
+        ret.refresh_from_db()
+        self.assertEqual(ret.estado, 'completado')
+
+    def test_cola_kyc_sin_relleno(self):
+        self.trab.profile.verificacion_estado = 'no_iniciado'
+        self.trab.profile.save()
+        r = self.client.get(reverse('panel_admin') + '?tab=kyc')
+        self.assertEqual(len(r.context['kyc_pendientes']), 0)
+
+    def test_badges_reales(self):
+        r = self.client.get(reverse('panel_admin'))
+        self.assertEqual(r.context['badge_kyc'], 1)
+
+    def test_constancia_valida_e_invalida(self):
+        self.trab.profile.codigo_constancia = 'CHZ-TEST-1'
+        self.trab.profile.save()
+        ok = self.client.get(reverse('admin_validar_constancia_api'), {'codigo': 'CHZ-TEST-1'}).json()
+        no = self.client.get(reverse('admin_validar_constancia_api'), {'codigo': 'NOEXISTE'}).json()
+        self.assertTrue(ok['valida'])
+        self.assertFalse(no['valida'])
+
+    def test_constancia_requiere_admin(self):
+        self.client.logout()
+        self.client.login(username='trab_a', password='Password123!')
+        r = self.client.get(reverse('admin_validar_constancia_api'), {'codigo': 'x'})
+        self.assertNotEqual(r.status_code, 200)
+
+    def test_pestanas_renderizan(self):
+        from core.views import ADMIN_TABS
+        for tab in ADMIN_TABS:
+            r = self.client.get(reverse('panel_admin') + '?tab=' + tab)
+            self.assertEqual(r.status_code, 200, tab)
+
+
+class TutorialAyudaFaseCTests(TestCase):
+    """Fase C: tutorial por rol, ayuda de cada pantalla y primeros pasos con datos reales."""
+
+    def _usuario(self, nombre, rol, **extra):
+        u = User.objects.create_user(nombre, f'{nombre}@x.com', 'Password123!', first_name=nombre.title())
+        UserProfile.objects.create(user=u, rol=rol, **extra)
+        return u
+
+    def test_tutorial_distinto_por_rol(self):
+        from core.ayuda import TUTORIAL
+        self.assertEqual(set(TUTORIAL), {'trabajador', 'contratista', 'administrador'})
+        titulos = {r: [p['titulo'] for p in pasos] for r, pasos in TUTORIAL.items()}
+        self.assertNotEqual(titulos['trabajador'], titulos['contratista'])
+        self.assertNotEqual(titulos['administrador'], titulos['trabajador'])
+
+    def test_admin_ya_no_ve_tutorial_de_trabajador(self):
+        self._usuario('adm_c', 'administrador')
+        self.client.login(username='adm_c', password='Password123!')
+        r = self.client.get(reverse('configuracion_sistema'))
+        self.assertContains(r, 'Bienvenido, administrador')
+        self.assertNotContains(r, 'Busca una chamba')
+
+    def test_tutorial_se_abre_solo_la_primera_vez(self):
+        u = self._usuario('trab_c', 'trabajador')
+        self.client.login(username='trab_c', password='Password123!')
+        self.assertTrue(self.client.get(reverse('configuracion_sistema')).context['tutorial_auto'])
+        self.client.post(reverse('completar_tutorial'))
+        u.profile.refresh_from_db()
+        self.assertTrue(u.profile.onboarding_completado)
+        self.assertFalse(self.client.get(reverse('configuracion_sistema')).context['tutorial_auto'])
+
+    def test_boton_ayuda_siempre_disponible_tras_completar(self):
+        self._usuario('trab_d', 'trabajador', onboarding_completado=True)
+        self.client.login(username='trab_d', password='Password123!')
+        r = self.client.get(reverse('configuracion_sistema'))
+        self.assertContains(r, 'id="ayudaBtn"')
+        self.assertContains(r, 'Ver el tutorial otra vez')
+
+    def test_ayuda_cambia_por_pantalla_y_por_pestana_admin(self):
+        self._usuario('adm_d', 'administrador', onboarding_completado=True)
+        self.client.login(username='adm_d', password='Password123!')
+        r = self.client.get(reverse('panel_admin') + '?tab=kyc')
+        self.assertEqual(r.context['ayuda_titulo'], 'Verificar identidades')
+        r = self.client.get(reverse('configuracion_sistema'))
+        self.assertEqual(r.context['ayuda_titulo'], 'Configuración')
+
+    def test_primeros_pasos_reflejan_datos_reales(self):
+        from core.ayuda import primeros_pasos
+        u = self._usuario('trab_e', 'trabajador')
+        pasos, avance = primeros_pasos(u)
+        self.assertEqual(avance, 0)
+        u.profile.verificado = True
+        u.profile.save()
+        pasos, avance = primeros_pasos(u)
+        self.assertTrue(next(p for p in pasos if 'identidad' in p['texto'])['hecho'])
+        self.assertGreater(avance, 0)
+
+    def test_checklist_visible_en_inicio_trabajador_y_contratista(self):
+        self._usuario('trab_f', 'trabajador', onboarding_completado=True)
+        self._usuario('con_f', 'contratista', onboarding_completado=True)
+        self.client.login(username='trab_f', password='Password123!')
+        self.assertContains(self.client.get(reverse('home_trabajador')), 'Primeros pasos')
+        self.client.logout()
+        self.client.login(username='con_f', password='Password123!')
+        self.assertContains(self.client.get(reverse('panel_contratista')), 'Primeros pasos')
+
+    def test_sin_sesion_no_hay_ayuda(self):
+        r = self.client.get(reverse('login'))
+        self.assertNotContains(r, 'id="ayudaBtn"')
+
+
+class PanelContratistaRealTests(TestCase):
+    def test_contratista_nuevo_no_rompe_ni_ve_datos_ajenos(self):
+        otro = User.objects.create_user('otro_c', 'o@x.com', 'Password123!')
+        UserProfile.objects.create(user=otro, rol='contratista')
+        Trabajo.objects.create(contratista=otro, titulo='Oferta ajena', descripcion='x', presupuesto=100, categoria='electricidad', ubicacion='SS')
+        nuevo = User.objects.create_user('nuevo_c', 'n@x.com', 'Password123!')
+        UserProfile.objects.create(user=nuevo, rol='contratista', onboarding_completado=True)
+        self.client.login(username='nuevo_c', password='Password123!')
+        r = self.client.get(reverse('panel_contratista'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['stats']['activas'], 0)
+        self.assertEqual(r.context['stats']['candidatos'], 0)
+        self.assertIsNone(r.context['entrega_pendiente'])
+        self.assertNotContains(r, 'Oferta ajena')
+        self.assertNotContains(r, 'Carlos Ernesto')
+
+
+class PanelAdminRediseñoTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_r', 'r@x.com', 'Password123!', is_staff=True)
+        UserProfile.objects.create(user=self.admin, rol='administrador', onboarding_completado=True)
+        for i in range(30):
+            u = User.objects.create_user(f'u{i}', f'u{i}@x.com', 'Password123!', first_name=f'Persona{i}')
+            UserProfile.objects.create(user=u, rol='trabajador' if i % 2 else 'contratista')
+        self.client.login(username='adm_r', password='Password123!')
+
+    def test_tab_invalida_cae_en_resumen(self):
+        r = self.client.get(reverse('panel_admin') + '?tab=../../etc/passwd')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['tab_activa'], 'resumen')
+
+    def test_usuarios_pagina_y_filtra(self):
+        r = self.client.get(reverse('panel_admin') + '?tab=usuarios')
+        self.assertEqual(len(r.context['usuarios']), 12)
+        self.assertEqual(r.context['usuarios'].paginator.num_pages, 3)
+        r = self.client.get(reverse('panel_admin') + '?tab=usuarios&q=Persona7')
+        self.assertEqual(r.context['usuarios'].paginator.count, 1)
+        r = self.client.get(reverse('panel_admin') + '?tab=usuarios&rol=trabajador&p_usr=2')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'p_usr=')
+
+    def test_resumen_muestra_todo_al_dia_o_pendientes(self):
+        r = self.client.get(reverse('panel_admin'))
+        self.assertContains(r, 'Todo al día')
+        t = User.objects.get(username='u1')
+        t.profile.verificacion_estado = 'pendiente'
+        t.profile.save()
+        r = self.client.get(reverse('panel_admin'))
+        self.assertNotContains(r, 'Todo al día')
+        self.assertEqual(r.context['atencion_total'], 1)
+
+    def test_retiros_pendientes_primero(self):
+        t = User.objects.get(username='u1')
+        RetiroBancario.objects.create(usuario=t, monto=5, cuenta_destino='A', estado='completado')
+        RetiroBancario.objects.create(usuario=t, monto=7, cuenta_destino='B', estado='pendiente')
+        r = self.client.get(reverse('panel_admin') + '?tab=escrow')
+        self.assertEqual(list(r.context['retiros'])[0].estado, 'pendiente')
+
+    def test_acciones_destructivas_piden_confirmacion(self):
+        r = self.client.get(reverse('panel_admin') + '?tab=usuarios')
+        self.assertContains(r, 'data-confirm=')
+
+
+class DashboardResumenTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_dash', 'a@a.com', 'x', is_staff=True)
+        UserProfile.objects.create(user=self.admin, rol='administrador')
+        self.client.login(username='adm_dash', password='x')
+
+    def test_periodos_y_graficas(self):
+        for d in ('7', '30', '90', 'raro'):
+            r = self.client.get(reverse('panel_admin') + f'?tab=resumen&dias={d}')
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'Actividad diaria')
+            self.assertContains(r, 'Por mes, últimos 6 meses')
+        self.assertEqual(self.client.get(reverse('panel_admin') + '?tab=resumen&dias=raro').context['dash_dias'], 30)
+
+
+class TutorialesGuiadosTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_tour', 'a@a.com', 'x', is_staff=True)
+        UserProfile.objects.create(user=self.admin, rol='administrador')
+        self.client.login(username='adm_tour', password='x')
+
+    def test_cada_pagina_tiene_recorrido(self):
+        from core.ayuda_admin import TOURS, GUIAS
+        from core.views import ADMIN_TABS
+        for tab in ADMIN_TABS:
+            self.assertTrue(TOURS.get(tab), f'Falta el recorrido de {tab}')
+        for gid, g in GUIAS.items():
+            self.assertIn(g['tab'], ADMIN_TABS, gid)
+            self.assertTrue(g['pasos'], gid)
+
+    def test_pagina_incluye_datos_y_boton(self):
+        r = self.client.get(reverse('panel_admin') + '?tab=kyc')
+        self.assertContains(r, 'id="tour-data"')
+        self.assertContains(r, '¿Cómo se usa?')
+        self.assertEqual(r.context['tour_data']['tab'], 'kyc')
+        self.assertTrue(r.context['tour_data']['guias'])
+
+
+class PanelAdminFaseJTests(TestCase):
+    """Auditoría, exportar CSV, catálogo editable, ficha de persona y respaldo."""
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_j', 'a@a.com', 'x', is_staff=True, is_superuser=True, first_name='Ana', last_name='Admin')
+        UserProfile.objects.create(user=self.admin, rol='administrador')
+        self.pers = User.objects.create_user('pepe', 'pepe@a.com', 'x', first_name='Pepe')
+        UserProfile.objects.create(user=self.pers, rol='trabajador', ubicacion='Gotera')
+        self.client.login(username='adm_j', password='x')
+
+    def test_strike_queda_en_el_registro(self):
+        from core.models import AccionAdmin
+        self.client.post(reverse('admin_aplicar_strike', args=[self.pers.pk]))
+        a = AccionAdmin.objects.get(accion='strike')
+        self.assertEqual(a.admin, self.admin)
+        self.assertIn(f'(id {self.pers.pk})', a.objeto)
+        r = self.client.get(reverse('panel_admin') + '?tab=auditoria')
+        self.assertContains(r, 'Puso un strike')
+
+    def test_exportar_csv_y_se_audita(self):
+        from core.models import AccionAdmin
+        r = self.client.get(reverse('admin_exportar', args=['usuarios']))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('text/csv', r['Content-Type'])
+        self.assertIn('pepe', r.content.decode('utf-8-sig'))
+        self.assertNotIn('dui', r.content.decode('utf-8').lower().split('\n')[0])
+        self.assertTrue(AccionAdmin.objects.filter(accion='exportacion').exists())
+        self.assertEqual(self.client.get(reverse('admin_exportar', args=['nada'])).status_code, 302)
+
+    def test_csv_no_ejecuta_formulas(self):
+        from core.views import _celda
+        self.assertEqual(_celda('=1+1'), "'=1+1")
+        self.assertEqual(_celda('hola'), 'hola')
+
+    def test_exportar_exige_ser_admin(self):
+        c = Client()
+        self.assertEqual(c.get(reverse('admin_exportar', args=['usuarios'])).status_code, 302)
+
+    def test_catalogo_crear_editar_borrar(self):
+        from core.models import TarifaOficio
+        self.assertTrue(TarifaOficio.objects.exists())  # sembrado por la migración
+        self.client.post(reverse('admin_catalogo_guardar', args=['tarifa']), {'oficio': 'Soldador', 'minimo': '30', 'maximo': '55'})
+        t = TarifaOficio.objects.get(oficio='Soldador')
+        self.client.post(reverse('admin_catalogo_guardar', args=['tarifa']), {'pk': t.pk, 'oficio': 'Soldador', 'minimo': '31,5', 'maximo': '60'})
+        t.refresh_from_db(); self.assertEqual(str(t.minimo), '31.50')
+        # mínimo mayor que máximo se rechaza
+        self.client.post(reverse('admin_catalogo_guardar', args=['tarifa']), {'pk': t.pk, 'oficio': 'X', 'minimo': '90', 'maximo': '10'})
+        t.refresh_from_db(); self.assertEqual(t.oficio, 'Soldador')
+        self.client.post(reverse('admin_catalogo_borrar', args=['tarifa', t.pk]))
+        self.assertFalse(TarifaOficio.objects.filter(pk=t.pk).exists())
+
+    def test_catalogo_renderiza_editable(self):
+        for tab in ('catalogo', 'ferreterias', 'seguridad', 'auditoria'):
+            self.assertEqual(self.client.get(reverse('panel_admin') + f'?tab={tab}').status_code, 200, tab)
+
+    def test_ficha_de_persona(self):
+        r = self.client.get(reverse('admin_persona', args=[self.pers.pk]))
+        self.assertContains(r, 'Pepe')
+        self.assertContains(r, 'Gotera')
+        self.assertEqual(r.context['tour_data']['tab'], 'persona')
+
+    def test_respaldo_crea_archivo(self):
+        import tempfile, shutil
+        from pathlib import Path
+        from django.test import override_settings
+        from core import respaldo
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            with override_settings(BASE_DIR=tmp, DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(tmp / 'o.sqlite3')}}):
+                import sqlite3
+                c = sqlite3.connect(str(tmp / 'o.sqlite3')); c.execute('create table t(x)'); c.commit(); c.close()
+                ruta = respaldo.crear_respaldo(conservar=2)
+                self.assertTrue(ruta.exists())
+                self.assertEqual(len(respaldo.listar()), 1)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_no_superusuario_no_hace_respaldo(self):
+        self.admin.is_superuser = False; self.admin.save()
+        r = self.client.post(reverse('admin_respaldar'))
+        self.assertEqual(r.status_code, 302)
+
+    def test_filtros_de_retiros(self):
+        r = self.client.get(reverse('panel_admin') + '?tab=escrow&r_q=nadie&r_estado=pendiente')
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get(reverse('panel_admin') + '?tab=disputas&d_estado=abiertas')
+        self.assertEqual(r.status_code, 200)
+
+
+class PanelAdminFaseJ2Tests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user('adm_k', 'a@a.com', 'x', is_staff=True)
+        UserProfile.objects.create(user=self.admin, rol='administrador')
+        self.client.login(username='adm_k', password='x')
+
+    def test_paginas_viejas_se_integran_al_panel(self):
+        for nombre, tab in (('admin_usuarios', 'usuarios'), ('consola_verificacion_admin', 'kyc')):
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.status_code, 302)
+            self.assertIn(f'tab={tab}', r['Location'])
+        for nombre in ('admin_reportes', 'mediacion_soporte'):
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'adm-hd')
+
+    def test_disputa_no_se_resuelve_dos_veces(self):
+        from core.models import Disputa, Trabajo, Solicitud
+        emp = User.objects.create_user('emp_k', 'e@a.com', 'x'); UserProfile.objects.create(user=emp, rol='contratista')
+        trab = User.objects.create_user('trab_k', 't@a.com', 'x'); UserProfile.objects.create(user=trab, rol='trabajador')
+        t = Trabajo.objects.create(contratista=emp, titulo='Obra', descripcion='d', categoria='plomeria', presupuesto=100, ubicacion='SS')
+        sol = Solicitud.objects.create(trabajo=t, trabajador=trab, estado='en_progreso')
+        d = Disputa.objects.create(solicitud=sol, creado_por=trab, motivo='no pagó')
+        url = reverse('resolver_disputa', args=[d.pk])
+        self.client.post(url, {'resolucion': 'reembolso', 'resolucion_comentario': 'ok'})
+        d.refresh_from_db(); self.assertEqual(d.estado, 'resuelta_reembolso')
+        self.client.post(url, {'resolucion': 'liberar', 'resolucion_comentario': 'otra vez'})
+        d.refresh_from_db(); self.assertEqual(d.estado, 'resuelta_reembolso')  # no cambió
+        from core.models import AccionAdmin
+        self.assertEqual(AccionAdmin.objects.filter(accion='disputa_reembolso').count(), 1)
+        self.assertFalse(AccionAdmin.objects.filter(accion='disputa_pago').exists())
+
+    def test_tour_en_paginas_de_trabajador(self):
+        from core.ayuda_roles import datos_tour_rol, TOURS_ROL
+        for k in TOURS_ROL:
+            self.assertTrue(datos_tour_rol(k)['pagina'])
+        self.assertIsNone(datos_tour_rol('no_existe'))
+
+
+class PanelTrabajadorFaseKTests(TestCase):
+    """Menú agrupado, recorridos en todas las pantallas del trabajador y arreglos de móvil/rendimiento."""
+
+    URLS = ['home_trabajador', 'mis_solicitudes', 'ganancias', 'inicio_noticias', 'trabajos_urgentes', 'guardados',
+            'mensajes', 'mi_agenda', 'pase_qr_caseta', 'modo_cuadrilla', 'constancia_digital', 'herramientas_obra',
+            'planes', 'perfil_trabajador', 'editar_perfil', 'galeria_gestionar', 'solicitar_verificacion',
+            'notificaciones', 'preferencias_notificaciones', 'ajustes_privacidad', 'configuracion_sistema',
+            'asistente', 'centro_ayuda']
+
+    def setUp(self):
+        self.u = User.objects.create_user('trab_fk', 't@a.com', 'x')
+        UserProfile.objects.create(user=self.u, rol='trabajador', tutorial_inicial_visto=True, onboarding_completado=True)
+        self.client.login(username='trab_fk', password='x')
+
+    def test_todas_las_pantallas_tienen_recorrido_y_menu_agrupado(self):
+        for nombre in self.URLS:
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.status_code, 200, nombre)
+            self.assertIn('tour_data', r.context, nombre)
+            self.assertTrue(r.context['tour_data']['pagina'], nombre)
+            self.assertEqual(len(r.context['tour_data']['general']), 11, nombre)
+            self.assertContains(r, 'class="sb-grp', msg_prefix=nombre)
+            self.assertContains(r, 'data-tour="menu-guia"', msg_prefix=nombre)
+
+    def test_cada_paso_del_menu_tiene_su_elemento_en_el_menu(self):
+        from core.ayuda_roles import MENU_TRABAJADOR
+        r = self.client.get(reverse('home_trabajador'))
+        html = r.content.decode()
+        for paso in MENU_TRABAJADOR:
+            sel = paso['sel']
+            if sel.startswith('[data-tour='):
+                self.assertIn(sel[1:-1].replace('"', '"'), html, sel)
+
+    def test_grupo_de_la_pagina_actual_viene_abierto(self):
+        r = self.client.get(reverse('ganancias'))
+        self.assertRegex(r.content.decode(), r'data-grp="dinero"\s+open')
+
+    def test_coordenadas_del_mapa_usan_punto_decimal(self):
+        from core.models import Trabajo
+        emp = User.objects.create_user('emp_fk', 'e@a.com', 'x'); UserProfile.objects.create(user=emp, rol='contratista')
+        Trabajo.objects.create(contratista=emp, titulo='Obra', descripcion='d', categoria='plomeria', presupuesto=100,
+                               ubicacion='SS', lat=13.69, lng=-89.19, activo=True)
+        r = self.client.get(reverse('home_trabajador'))
+        self.assertContains(r, 'lat:13.69')
+        self.assertNotContains(r, 'lat:13,69')
+
+    def test_muro_paginado_con_ver_mas(self):
+        from core.models import PublicacionFeed
+        for i in range(20):
+            PublicacionFeed.objects.create(autor=self.u, categoria='obra', contenido=f'pub {i}')
+        r = self.client.get(reverse('inicio_noticias'))
+        self.assertTrue(r.context['hay_mas_pubs'])
+        self.assertLessEqual(len(r.context['publicaciones']), 15)
+        r2 = self.client.get(reverse('inicio_noticias') + '?n=30')
+        self.assertGreater(len(r2.context['publicaciones']), 15)
+        self.client.get(reverse('inicio_noticias') + '?n=abc')  # no debe fallar
+
+
+class MenuLateralAdminTests(TestCase):
+    """Un administrador no debe ver el menú cambiar solo al pasar por pantallas compartidas."""
+
+    def setUp(self):
+        self.a = User.objects.create_user('adm_menu', 'a@a.com', 'x', is_staff=True)
+        UserProfile.objects.create(user=self.a, rol='administrador', tutorial_inicial_visto=True, onboarding_completado=True)
+        self.client.login(username='adm_menu', password='x')
+
+    def test_por_defecto_el_admin_ve_su_menu_en_pantallas_compartidas(self):
+        for n in ('inicio_noticias', 'planes', 'centro_ayuda', 'configuracion_sistema', 'ajustes_privacidad'):
+            r = self.client.get(reverse(n))
+            self.assertContains(r, 'Menú del administrador', msg_prefix=n)
+
+    def test_si_viene_de_pantalla_de_trabajador_conserva_menu_de_trabajador(self):
+        self.client.get(reverse('perfil_trabajador'))
+        for n in ('inicio_noticias', 'planes', 'centro_ayuda', 'configuracion_sistema', 'ajustes_privacidad'):
+            r = self.client.get(reverse(n))
+            self.assertContains(r, 'Menú del trabajador', msg_prefix=n)
+            self.assertNotContains(r, 'Menú del administrador', msg_prefix=n)
+        self.assertNotContains(self.client.get(reverse('planes')), 'Volver al panel')
+
+    def test_al_volver_al_panel_regresa_el_menu_de_admin(self):
+        self.client.get(reverse('perfil_trabajador'))
+        self.client.get(reverse('panel_admin'))
+        self.assertContains(self.client.get(reverse('inicio_noticias')), 'Menú del administrador')
+
+    def test_trabajador_normal_no_ve_enlace_al_panel(self):
+        u = User.objects.create_user('trab_menu', 't@a.com', 'x')
+        UserProfile.objects.create(user=u, rol='trabajador', tutorial_inicial_visto=True, onboarding_completado=True)
+        self.client.login(username='trab_menu', password='x')
+        r = self.client.get(reverse('inicio_noticias'))
+        self.assertContains(r, 'Menú del trabajador')
+        self.assertNotContains(r, 'Volver al panel')
+
+
+class PanelEmpresaFaseLTests(TestCase):
+    """Menú agrupado y recorridos en todas las pantallas de la empresa (contratista)."""
+
+    URLS = ['panel_contratista', 'publicar_trabajo', 'candidatos_general', 'buscar_trabajadores', 'talento_favorito',
+            'asistencia_obra', 'contratista_pases_qr', 'sucursales_permisos', 'contratista_pago_protegido',
+            'presupuestos_dte', 'estadisticas', 'mi_empresa', 'garantias_soporte', 'mensajes', 'mi_agenda',
+            'planes', 'solicitar_verificacion', 'inicio_noticias', 'notificaciones', 'preferencias_notificaciones',
+            'ajustes_privacidad', 'configuracion_sistema', 'centro_ayuda', 'asistente']
+
+    def setUp(self):
+        self.u = User.objects.create_user('emp_fl', 'e@a.com', 'x')
+        UserProfile.objects.create(user=self.u, rol='contratista', empresa='Constructora Prueba', tipo_empresa='formal',
+                                   tutorial_inicial_visto=True, onboarding_completado=True)
+        self.client.login(username='emp_fl', password='x')
+
+    def test_todas_las_pantallas_tienen_recorrido_y_menu_de_empresa(self):
+        for nombre in self.URLS:
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.status_code, 200, nombre)
+            self.assertIn('tour_data', r.context, nombre)
+            self.assertTrue(r.context['tour_data']['pagina'], nombre)
+            self.assertEqual(len(r.context['tour_data']['general']), 11, nombre)
+            self.assertTrue(r.context['tour_data']['tab'].startswith('emp_'), nombre)
+            self.assertContains(r, 'Menú de la empresa', msg_prefix=nombre)
+            self.assertContains(r, 'class="sb-grp', msg_prefix=nombre)
+            self.assertContains(r, 'data-tour="menu-guia"', msg_prefix=nombre)
+            self.assertNotContains(r, 'Volver al panel', msg_prefix=nombre)
+
+    def test_el_menu_muestra_el_nombre_de_la_empresa(self):
+        self.assertContains(self.client.get(reverse('panel_contratista')), 'Constructora Prueba')
+
+    def test_cada_paso_del_menu_tiene_su_elemento(self):
+        from core.ayuda_roles import MENU_EMPRESA
+        html = self.client.get(reverse('panel_contratista')).content.decode()
+        for paso in MENU_EMPRESA:
+            if paso['sel'].startswith('[data-tour='):
+                self.assertIn(paso['sel'][1:-1], html, paso['sel'])
+
+    def test_grupo_de_la_pagina_actual_viene_abierto(self):
+        self.assertRegex(self.client.get(reverse('contratista_pases_qr')).content.decode(), r'data-grp="obra"\s+open')
+        self.assertRegex(self.client.get(reverse('presupuestos_dte')).content.decode(), r'data-grp="dinero"\s+open')
+
+    def test_contador_de_candidatos_pendientes(self):
+        from core.models import Trabajo, Solicitud
+        t = Trabajo.objects.create(contratista=self.u, titulo='Obra', descripcion='d', categoria='plomeria',
+                                   presupuesto=100, ubicacion='SS', activo=True)
+        w = User.objects.create_user('w_fl', 'w@a.com', 'x'); UserProfile.objects.create(user=w, rol='trabajador')
+        Solicitud.objects.create(trabajo=t, trabajador=w, estado='pendiente')
+        r = self.client.get(reverse('panel_contratista'))
+        self.assertEqual(r.context['candidatos_pend_count'], 1)
+
+    def test_recorrido_depende_del_rol(self):
+        from core.ayuda_roles import datos_tour_rol
+        self.assertIsNone(datos_tour_rol('home_trabajador', 'contratista'))
+        self.assertTrue(datos_tour_rol('mensajes', 'contratista')['tab'].startswith('emp_'))
+        self.assertTrue(datos_tour_rol('mensajes', 'trabajador')['tab'].startswith('rol_'))
+
+
+class CorreccionesQAFaseMTests(TestCase):
+    """Arreglos tras la prueba de QA: número de avisos, cerrar sesión solo por POST, archivos de contraste."""
+
+    def setUp(self):
+        self.u = User.objects.create_user('emp_qa', 'e@a.com', 'x')
+        UserProfile.objects.create(user=self.u, rol='contratista', tutorial_inicial_visto=True, onboarding_completado=True)
+        self.client.login(username='emp_qa', password='x')
+
+    def test_numero_de_avisos_se_ve_como_numero_y_no_como_llaves(self):
+        from core.models import Notificacion
+        Notificacion.objects.create(usuario=self.u, tipo='sistema', titulo='t', mensaje='m')
+        r = self.client.get(reverse('panel_contratista'))
+        self.assertNotContains(r, '{ notif_count }')
+        self.assertContains(r, 'sidebar-badge pend">1<')
+
+    def test_sin_avisos_no_hay_insignia(self):
+        r = self.client.get(reverse('panel_contratista'))
+        self.assertNotContains(r, 'class="sidebar-badge pend">0')
+
+    def test_logout_solo_por_post_y_el_menu_usa_formulario(self):
+        r = self.client.get(reverse('panel_contratista'))
+        self.assertContains(r, 'method="post" action="%s"' % reverse('logout'))
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        self.assertIn('_auth_user_id', self.client.session)
+        self.assertEqual(self.client.post(reverse('logout')).status_code, 302)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_base_carga_los_estilos_de_contraste(self):
+        r = self.client.get(reverse('panel_contratista'))
+        for f in ('contraste.css', 'tema_fix.css', 'espacios.css'):
+            self.assertContains(r, f)

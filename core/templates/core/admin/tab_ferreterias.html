@@ -1,0 +1,40 @@
+<div class="adm-2col">
+  <div class="adm-card" data-tour="ferreterias"><div class="adm-card-hd"><div><h2>Ferreterías aliadas</h2><p>Descuentos para técnicos verificados.</p></div>
+    <details class="adm-edit adm-edit-add"><summary class="adm-btn adm-btn-ok"><i class="bi bi-plus-lg"></i> Agregar</summary>
+      <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'ferreteria' %}">{% csrf_token %}
+        <div class="adm-field"><label>Nombre</label><input name="nombre" required maxlength="120"></div>
+        <div class="adm-field"><label>Beneficio</label><input name="beneficio" maxlength="200" placeholder="Ej: 10% en herramientas"></div>
+        <button class="adm-btn adm-btn-ok" type="submit">Guardar</button></form></details></div>
+    <div class="adm-list">
+      {% for f in ferreterias_lista %}
+      <div class="adm-row"><div><div class="adm-t">{{ f.nombre }}</div><div class="adm-s">{{ f.beneficio }}</div></div>
+        <div class="adm-actions"><span class="adm-tag {% if f.activa %}ok{% else %}bad{% endif %}">{% if f.activa %}Convenio{% else %}Inactiva{% endif %}</span>
+          <details class="adm-edit"><summary class="adm-btn">Editar</summary>
+            <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'ferreteria' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ f.pk }}">
+              <div class="adm-field"><label>Nombre</label><input name="nombre" required maxlength="120" value="{{ f.nombre }}"></div>
+              <div class="adm-field"><label>Beneficio</label><input name="beneficio" maxlength="200" value="{{ f.beneficio }}"></div>
+              <label class="adm-check"><input type="checkbox" name="activa" {% if f.activa %}checked{% endif %}> Convenio activo</label>
+              <button class="adm-btn adm-btn-ok" type="submit">Guardar cambios</button></form>
+            <form class="adm-form" method="POST" action="{% url 'admin_catalogo_borrar' 'ferreteria' f.pk %}" data-confirm="Se quitará «{{ f.nombre }}»." data-confirm-title="¿Eliminar esta ferretería?" data-confirm-ok="Sí, eliminar" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-danger" type="submit">Eliminar</button></form>
+          </details></div></div>
+      {% empty %}<div class="adm-empty"><b>Sin ferreterías</b>Agrega la primera.</div>{% endfor %}
+    </div></div>
+  <div class="adm-card" data-tour="rutas"><div class="adm-card-hd"><div><h2>Rutas sugeridas (AMSS)</h2><p>Horarios para llegar temprano a las obras.</p></div>
+    <details class="adm-edit adm-edit-add"><summary class="adm-btn adm-btn-ok"><i class="bi bi-plus-lg"></i> Agregar</summary>
+      <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'ruta' %}">{% csrf_token %}
+        <div class="adm-field"><label>Recorrido</label><input name="titulo" required maxlength="140" placeholder="Ej: Norte: Apopa → San Salvador"></div>
+        <div class="adm-field"><label>Horario y detalle</label><input name="detalle" maxlength="200" placeholder="05:30 – 06:30 · Pick-up compartido"></div>
+        <button class="adm-btn adm-btn-ok" type="submit">Guardar</button></form></details></div>
+    <div class="adm-list">
+      {% for r in rutas_lista %}
+      <div class="adm-row"><div><div class="adm-t">{{ r.titulo }}</div><div class="adm-s">{{ r.detalle }}</div></div>
+        <div class="adm-actions"><details class="adm-edit"><summary class="adm-btn">Editar</summary>
+            <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'ruta' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+              <div class="adm-field"><label>Recorrido</label><input name="titulo" required maxlength="140" value="{{ r.titulo }}"></div>
+              <div class="adm-field"><label>Horario y detalle</label><input name="detalle" maxlength="200" value="{{ r.detalle }}"></div>
+              <button class="adm-btn adm-btn-ok" type="submit">Guardar cambios</button></form>
+            <form class="adm-form" method="POST" action="{% url 'admin_catalogo_borrar' 'ruta' r.pk %}" data-confirm="Se quitará esta ruta." data-confirm-title="¿Eliminar esta ruta?" data-confirm-ok="Sí, eliminar" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-danger" type="submit">Eliminar</button></form>
+          </details></div></div>
+      {% empty %}<div class="adm-empty"><b>Sin rutas</b>Agrega la primera.</div>{% endfor %}
+    </div></div>
+</div>

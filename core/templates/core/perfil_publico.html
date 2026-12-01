@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% block title %}Perfil de {{ profile.nombre_display }}{% endblock %}
 {% block body %}
-{% if request.user.profile.rol == 'administrador' %}{% include 'core/_sidebar_admin.html' %}{% elif request.user.profile.rol == 'contratista' %}{% include 'core/_sidebar_contratista.html' %}{% else %}{% include 'core/_sidebar_trabajador.html' %}{% endif %}
+{% include 'core/_sidebar_dinamico.html' %}
 
 <div class="page-hd"><div><h1>{{ profile.nombre_display }}</h1><p>Perfil público</p></div>
   <a href="javascript:history.back()" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>

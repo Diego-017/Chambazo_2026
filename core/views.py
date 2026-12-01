@@ -8,6 +8,8 @@ from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 
 # Control de acceso temporal para vistas de administrador (mediación y KYC).
 # Usa el campo is_staff de Django mientras no exista un rol formal de
@@ -20,7 +22,7 @@ from django.db import transaction
 from django.db.models import Q, Count, Avg, Sum
 from django.utils import timezone
 from django.conf import settings
-from django.http import JsonResponse, HttpResponseForbidden
+from django.http import JsonResponse, HttpResponseForbidden, HttpResponse
 from datetime import timedelta
 
 from .models import (
@@ -73,6 +75,14 @@ def ctx_base(request):
         except Exception:
             pass
     ctx = {}
+    try:
+        from .ayuda_roles import datos_tour_rol
+        rol_tour = request.user.profile.rol if request.user.is_authenticated else 'trabajador'
+        td = datos_tour_rol(request.resolver_match.url_name, rol_tour) if request.resolver_match else None
+        if td:
+            ctx['tour_data'] = td
+    except Exception:
+        pass
     if request.user.is_authenticated:
         ctx['notif_count'] = Notificacion.objects.filter(usuario=request.user, leida=False).count()
         if request.user.profile.rol == 'trabajador':
@@ -81,9 +91,19 @@ def ctx_base(request):
                 trabajador=request.user, estado__in=['pendiente', 'en_revision']).count()
         elif request.user.profile.rol == 'contratista':
             ctx['es_formal'] = request.user.profile.tipo_empresa != 'independiente'
-        if request.user.is_staff:
+            ctx['candidatos_pend_count'] = Solicitud.objects.filter(
+                trabajo__contratista=request.user, estado__in=['pendiente', 'en_revision']).count()
+        if request.user.is_staff or request.user.profile.rol == 'administrador':
             from .models import ReporteUsuario
             ctx['reportes_pendientes_count'] = ReporteUsuario.objects.filter(estado__in=['pendiente', 'en_revision']).count()
+            # Contadores reales para los avisos (badges) del menú del administrador
+            ctx['badge_moderacion'] = Trabajo.objects.filter(aprobado_moderacion=False, activo=True).count()
+            ctx['badge_kyc'] = UserProfile.objects.filter(verificacion_estado='pendiente').count()
+            ctx['badge_disputas'] = Disputa.objects.filter(estado__in=['abierta', 'en_revision']).count()
+            ctx['badge_retiros'] = RetiroBancario.objects.filter(estado='pendiente').count()
+            ctx['badge_strikes'] = UserProfile.objects.filter(strikes__gt=0, user__is_active=True).count()
+            ctx['badge_revisar'] = (ctx['badge_moderacion'] + ctx['badge_kyc'] + ctx['badge_disputas']
+                                    + ctx['reportes_pendientes_count'])
     ctx['suscripcion'] = suscripcion_ctx
     return ctx
 
@@ -246,8 +266,10 @@ def login_2fa_view(request):
     return render(request, 'core/login_2fa.html', {'user': user, 'error': error, 'bloqueado': False})
 
 
+@require_POST
 def logout_view(request):
-    """HU061: Cierre de sesión seguro con invalidación de sesión y cabeceras anticaché."""
+    """HU061: Cierre de sesión seguro con invalidación de sesión y cabeceras anticaché.
+    Solo por POST (con token CSRF): así un enlace o imagen en otra página no puede cerrarle la sesión a nadie."""
     request.session.flush()
     logout(request)
     messages.success(request, 'Has cerrado sesión de forma segura.')
@@ -866,66 +888,51 @@ def logros(request):
 def panel_contratista(request):
     if request.user.profile.rol != 'contratista' and not request.user.is_staff:
         return redirect('home_trabajador')
+    # Solo las ofertas de este contratista (antes mostraba las de otros y datos inventados).
     trabajos = Trabajo.objects.filter(contratista=request.user)
-    if not trabajos.exists():
-        # Para visualización institucional mostrar publicaciones activas del sistema
-        trabajos = Trabajo.objects.filter(activo=True)[:8]
 
     candidatos_count = Solicitud.objects.filter(trabajo__in=trabajos).count()
-    tarifa_avg = trabajos.aggregate(a=Avg('presupuesto'))['a'] or 450
-    reputacion = request.user.profile.calificacion or 5.0
+    tarifa_avg = trabajos.aggregate(a=Avg('presupuesto'))['a'] or 0
+    reputacion = request.user.profile.calificacion or 0
 
     stats = {
-        'activas': trabajos.filter(activo=True).count() or 3,
-        'candidatos': candidatos_count or 3,
+        'activas': trabajos.filter(activo=True).count(),
+        'candidatos': candidatos_count,
         'tarifa_prom': tarifa_avg,
         'reputacion': reputacion,
     }
 
-    # 1. Función nueva: Lista de ferretería pendiente
-    materiales_pend = HerramientaMaterial.objects.filter(comprado=False)
-    mat_count = materiales_pend.count() or 3
-    primer_mat = materiales_pend.first()
-    trabajador_mat = primer_mat.trabajador.get_full_name() if primer_mat and primer_mat.trabajador.get_full_name() else "Carlos Ernesto Mejía"
-    ferreteria_pendiente = {
-        'trabajador': trabajador_mat,
-        'cantidad_insumos': mat_count,
-        'obra': 'tablero 220V',
-        'ubicacion': 'Santa Tecla',
-        'tiene_items': True
-    }
+    # 1. Lista de ferretería pendiente (solo la de mis obras)
+    materiales_pend = HerramientaMaterial.objects.filter(contratista=request.user, comprado=False)
+    primer_mat = materiales_pend.select_related('trabajador').first()
+    ferreteria_pendiente = None
+    if primer_mat:
+        ferreteria_pendiente = {
+            'trabajador': primer_mat.trabajador.get_full_name() or primer_mat.trabajador.username,
+            'cantidad_insumos': materiales_pend.count(),
+        }
 
-    # 2. Función nueva: Entrega lista para liberar pago
+    # 2. Entrega lista para liberar pago (solo de mis ofertas)
     sol_entrega = Solicitud.objects.filter(
-        estado__in=['en_progreso', 'completado']
-    ).select_related('trabajo', 'trabajador').first()
-    
+        trabajo__contratista=request.user, estado__in=['en_progreso', 'completado']
+    ).select_related('trabajo', 'trabajador').order_by('-id').first()
+    entrega_pendiente = None
     if sol_entrega:
         entrega_pendiente = {
             'sol_id': sol_entrega.id,
             'titulo': sol_entrega.trabajo.titulo,
             'monto': sol_entrega.trabajo.presupuesto,
-            'descripcion': 'El trabajador subió fotografía de cierre y pruebas de voltaje.',
-            'trabajador': sol_entrega.trabajador.get_full_name() or sol_entrega.trabajador.username
-        }
-    else:
-        entrega_pendiente = {
-            'sol_id': 1,
-            'titulo': 'Tablero eléctrico 220V',
-            'monto': 380.00,
-            'descripcion': 'El trabajador subió fotografía de cierre y pruebas de voltaje.',
-            'trabajador': 'Carlos Ernesto Mejía'
+            'trabajador': sol_entrega.trabajador.get_full_name() or sol_entrega.trabajador.username,
         }
 
-    es_formal = True
     ctx = ctx_base(request)
     ctx.update({
-        'trabajos': trabajos[:8],
+        'trabajos': trabajos.order_by('-creado')[:8],
         'stats': stats,
         'ferreteria_pendiente': ferreteria_pendiente,
         'entrega_pendiente': entrega_pendiente,
         'active': 'panel',
-        'es_formal': es_formal
+        'es_formal': True,
     })
     return render(request, 'core/panel_contratista.html', ctx)
 
@@ -1111,14 +1118,20 @@ def candidatos(request, pk):
 
 
 @login_required
+@require_POST
 def cambiar_estado_solicitud(request, sol_pk, nuevo_estado):
-    # Puede ser cambiado por el contratista o en caso de avance a en_progreso/completado también por el trabajador asignado
+    # El contratista de la oferta decide cualquier estado. El trabajador solo puede
+    # avanzar a "en progreso" cuando ya fue contratado (no puede aceptarse ni completarse solo).
     sol = get_object_or_404(Solicitud, pk=sol_pk)
-    if sol.trabajo.contratista != request.user and sol.trabajador != request.user:
+    es_contratista = sol.trabajo.contratista == request.user
+    if not es_contratista and sol.trabajador != request.user:
         messages.error(request, 'No tienes permiso para modificar esta solicitud.')
         return redirect('home')
 
     estados_validos = ['pendiente', 'en_revision', 'aceptado', 'rechazado', 'contratado', 'en_progreso', 'completado']
+    if not es_contratista and not (nuevo_estado == 'en_progreso' and sol.estado == 'contratado'):
+        messages.error(request, 'Solo quien publicó la oferta puede cambiar ese estado.')
+        return redirect('mis_solicitudes')
     if nuevo_estado in estados_validos:
         sol.estado = nuevo_estado
         sol.save()
@@ -1140,8 +1153,8 @@ def cambiar_estado_solicitud(request, sol_pk, nuevo_estado):
             verificar_logros(sol.trabajador)
         messages.success(request, f'Estado actualizado a: {sol.get_estado_display()}')
 
-    nxt = request.GET.get('next')
-    if nxt:
+    nxt = request.POST.get('next') or request.GET.get('next')
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(nxt)
     if request.user == sol.trabajo.contratista:
         return redirect('candidatos', pk=sol.trabajo.pk)
@@ -1933,7 +1946,13 @@ def resolver_disputa(request, disputa_pk):
     if request.method == 'POST':
         resolucion = request.POST.get('resolucion')
         comentario = request.POST.get('resolucion_comentario', '')
-        
+        if resolucion not in ('reembolso', 'liberar'):
+            messages.error(request, 'Elige si se reembolsa al contratista o se libera al trabajador.')
+            return redirect('mediacion_soporte')
+        if disputa.estado not in ('abierta', 'en_revision'):
+            messages.info(request, 'Esa disputa ya estaba resuelta; no se movió dinero otra vez.')
+            return redirect('mediacion_soporte')
+
         disputa.resolucion_comentario = comentario
 
         # El cambio de estado de la disputa + el escrow + la solicitud debe
@@ -1965,149 +1984,246 @@ def resolver_disputa(request, disputa_pk):
             crear_notif(solicitud.trabajador, 'sistema', '💸 Pago de Disputa Liberado', f'Se ha resuelto a tu favor. Se liberó el pago de {solicitud.trabajo.titulo} a tu cuenta.', '/inicio/')
             crear_notif(solicitud.trabajo.contratista, 'sistema', '⚠️ Disputa Resuelta (Liberado)', f'El soporte de Chambazo liberó los fondos a favor del trabajador.', '/contratista/estadisticas/')
 
+        _auditar(request, 'disputa_reembolso' if resolucion == 'reembolso' else 'disputa_pago',
+                 f'Disputa #{disputa.pk} · {solicitud.trabajo.titulo}', comentario)
         messages.success(request, '⚖️ Disputa resuelta de forma exitosa y notificaciones enviadas.')
         return redirect('mediacion_soporte')
         
     return redirect('mediacion_soporte')
 
 
+# Pestañas del panel: clave -> (icono, título, explicación en palabras simples)
+ADMIN_TABS = {
+    'resumen': ('bi-grid-1x2', 'Centro de control', 'Lo más importante de hoy, en un solo lugar.'),
+    'moderacion': ('bi-shield-check', 'Ofertas por revisar', 'Aprueba o rechaza las ofertas nuevas.'),
+    'kyc': ('bi-person-vcard', 'Verificar identidades', 'Compara el DUI con la selfie y aprueba a la persona.'),
+    'disputas': ('bi-hammer', 'Disputas', 'Casos donde contratista y trabajador no se ponen de acuerdo.'),
+    'escrow': ('bi-wallet2', 'Dinero y retiros', 'Dinero guardado en Chambazo y retiros que debes transferir.'),
+    'comisiones': ('bi-receipt', 'Comisiones y facturas', 'Lo que gana Chambazo y los comprobantes DTE emitidos.'),
+    'planes': ('bi-gem', 'Planes y suscripciones', 'Quién tiene plan de pago y cuánto ingresa por mes.'),
+    'usuarios': ('bi-people', 'Usuarios y strikes', 'Busca personas, ponles strike o suspende cuentas.'),
+    'sucursales': ('bi-building', 'Sucursales', 'Sedes de las empresas registradas.'),
+    'qr-cuadrillas': ('bi-qr-code', 'Pases QR y constancias', 'Accesos a obras y validación de constancias laborales.'),
+    'ferreterias': ('bi-shop', 'Ferreterías y rutas', 'Convenios y rutas de referencia para técnicos.'),
+    'radar': ('bi-megaphone', 'Reportes y avisos', 'Reportes de usuarios y envío de avisos por correo.'),
+    'catalogo': ('bi-tags', 'Tarifas por oficio', 'Pagos sugeridos por jornada en El Salvador.'),
+    'destacados': ('bi-star', 'Destacados de portada', 'Cifras que se muestran en la página principal.'),
+    'equipo': ('bi-person-badge', 'Equipo administrador', 'Quiénes tienen acceso de administración.'),
+    'seguridad': ('bi-lock', 'Seguridad', 'Estado de la seguridad de tu cuenta, y respaldos.'),
+    'auditoria': ('bi-journal-check', 'Registro de acciones', 'Quién del equipo hizo qué y cuándo.'),
+}
+
+
+def _auditar(request, accion, objeto='', detalle=''):
+    """Deja constancia de una acción del equipo administrador (quién, qué, cuándo y desde dónde)."""
+    from .models import AccionAdmin
+    try:
+        ip = (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR') or None)
+        AccionAdmin.objects.create(
+            admin=request.user, admin_nombre=(request.user.get_full_name() or request.user.username)[:150],
+            accion=accion, objeto=str(objeto)[:200], detalle=str(detalle)[:2000], ip=ip)
+    except Exception:
+        pass  # la auditoría nunca debe tumbar la acción principal
+
+
+def _ctx_pagina_admin(request, tab, plantilla, titulo, icono, explicacion):
+    """Contexto para páginas sueltas que se muestran dentro del panel (misma barra lateral y estilo)."""
+    from .ayuda_admin import datos_tour
+    ctx = ctx_base(request)
+    ctx.update({
+        'active': 'dashboard', 'tab_activa': tab, 'tab_icono': icono, 'tab_titulo': titulo,
+        'tab_explicacion': explicacion, 'tab_plantilla': plantilla,
+        'admin_2fa_activo': bool(getattr(request.user.profile, 'two_factor_enabled', False)),
+        'tour_data': datos_tour(plantilla.split('/')[-1].replace('.html', ''), {k: v[1] for k, v in ADMIN_TABS.items()}),
+    })
+    return ctx
+
+
+def _pagina(request, qs, clave, por_pagina=10):
+    """Pagina un queryset con el parámetro ?p_<clave>=N y deja listos los enlaces."""
+    from django.core.paginator import Paginator
+    page = Paginator(qs, por_pagina).get_page(request.GET.get('p_' + clave))
+    params = request.GET.copy()
+    params.pop('p_' + clave, None)
+    page.clave = clave
+    page.base = (params.urlencode() + '&') if params else ''
+    return page
+
+
 @login_required
 @staff_required
 def panel_admin(request):
-    """Dashboard y Consola Integral de Administración de Chambazo (16 módulos operativos con datos 100% reales)."""
-    from .models import ReporteUsuario, TransaccionEscrow, DTERecibo
+    """Consola de administración. Cada pestaña consulta solo lo que necesita."""
+    from .models import TransaccionEscrow, DTERecibo
     tab = request.GET.get('tab', 'resumen')
-
-    # ── Métricas reales de base de datos ──
-    total_trabajadores = UserProfile.objects.filter(rol='trabajador').count()
-    total_contratistas = UserProfile.objects.filter(rol='contratista').count()
-    trabajos_activos = Trabajo.objects.filter(activo=True).count()
-    trabajos_completados = Solicitud.objects.filter(estado='completado').count()
-
-    escrow_agg = TransaccionEscrow.objects.aggregate(
-        retenido=Sum('monto', filter=Q(estado='retenido')),
-        liberado=Sum('monto', filter=Q(estado='liberado')),
-    )
-    escrow_retenido = escrow_agg['retenido'] or Decimal('0.00')
-    escrow_liberado = escrow_agg['liberado'] or Decimal('0.00')
-
-    # Comisión de servicio: 5% del escrow retenido
-    comision_retenida = round(escrow_retenido * Decimal('0.05'), 2)
-
-    disputas_count = Disputa.objects.filter(estado__in=['abierta', 'en_revision']).count()
-    verificaciones_count = UserProfile.objects.filter(verificacion_estado='pendiente').count()
-    reportes_count = ReporteUsuario.objects.filter(estado__in=['pendiente', 'en_revision']).count()
-    suspendidos_count = User.objects.filter(is_active=False).count()
-    pases_qr_count = PaseQR.objects.count()
-    sedes_count = SucursalEmpresa.objects.count()
-
-    # Ingresos mensuales reales (escrow liberado este mes)
-    hoy = timezone.now()
-    inicio_mes = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    ingresos_mes = TransaccionEscrow.objects.filter(
-        estado='liberado', creado__gte=inicio_mes
-    ).aggregate(s=Sum('monto'))['s'] or Decimal('0.00')
-
-    # ── Datos para cada pestaña (lazy, solo carga lo necesario) ──
-    ofertas_moderacion = Trabajo.objects.filter(aprobado_moderacion=False).select_related('contratista__profile').order_by('-creado')[:10]
-    if not ofertas_moderacion.exists():
-        ofertas_moderacion = Trabajo.objects.all().select_related('contratista__profile').order_by('-creado')[:5]
-
-    kyc_pendientes = UserProfile.objects.filter(verificacion_estado='pendiente').select_related('user')
-    if not kyc_pendientes.exists():
-        kyc_pendientes = UserProfile.objects.exclude(dui='').exclude(dui__isnull=True).select_related('user')[:5]
-    if not kyc_pendientes.exists():
-        kyc_pendientes = UserProfile.objects.all().select_related('user')[:5]
-
-    disputas_activas = Disputa.objects.all().select_related('solicitud__trabajo', 'solicitud__trabajador', 'creado_por').order_by('-creado')[:10]
-    retiros_escrow = RetiroBancario.objects.all().select_related('usuario__profile').order_by('-creado')[:10]
-    pases_qr_lista = PaseQR.objects.all().select_related('trabajador__profile', 'contratista', 'trabajo').order_by('-creado')[:10]
-    sucursales_lista = SucursalEmpresa.objects.all().select_related('empresa').order_by('-creado')[:10]
-    usuarios_lista = UserProfile.objects.select_related('user').order_by('-user__date_joined')[:20]
-
-    # Comisiones y DTE (tab comisiones)
-    dte_recibos = DTERecibo.objects.all().order_by('-creado')[:10]
-    comisiones_totales = TransaccionEscrow.objects.filter(estado='liberado').aggregate(s=Sum('monto'))['s'] or Decimal('0.00')
-    comision_5pct = round(comisiones_totales * Decimal('0.05'), 2)
-
-    # Planes Pro
-    suscripciones_pro = SuscripcionUsuario.objects.select_related('usuario__profile', 'plan').order_by('-fecha_inicio')[:10]
-    plan_pro_trab_count = SuscripcionUsuario.objects.filter(plan__tipo='pro_trabajador', activa=True).count()
-    plan_pro_emp_count = SuscripcionUsuario.objects.filter(plan__tipo='pro_empresa', activa=True).count()
-    mrr = SuscripcionUsuario.objects.filter(activa=True).aggregate(s=Sum('plan__precio_mensual'))['s'] or Decimal('0.00')
-
-    # Staff para RBAC
-    staff_users = User.objects.filter(is_staff=True).select_related('profile').order_by('-date_joined')
-
-    # Escrow ledger completo
-    escrow_ledger = TransaccionEscrow.objects.all().select_related('solicitud__trabajo', 'solicitud__trabajador').order_by('-creado')[:15]
-
-    # Asistencias recientes para QR
-    asistencias_recientes = AsistenciaObra.objects.all().select_related('trabajador__profile', 'contratista').order_by('-creado')[:10]
+    if tab not in ADMIN_TABS:
+        tab = 'resumen'
+    icono, titulo, explicacion = ADMIN_TABS[tab]
 
     ctx = ctx_base(request)
     ctx.update({
         'active': 'dashboard',
         'tab_activa': tab,
-        # Métricas reales
-        'total_trabajadores': total_trabajadores,
-        'total_contratistas': total_contratistas,
-        'trabajos_activos': trabajos_activos,
-        'trabajos_completados': trabajos_completados,
-        'escrow_retenido': escrow_retenido,
-        'escrow_liberado': escrow_liberado,
-        'comision_retenida': comision_retenida,
-        'disputas_abiertas': disputas_count,
-        'verificaciones_pendientes': verificaciones_count,
-        'reportes_pendientes': reportes_count,
-        'usuarios_suspendidos': suspendidos_count,
-        'pases_qr_activos_count': pases_qr_count,
-        'sedes_activas_count': sedes_count,
-        'ingresos_mensuales_totales': f'{ingresos_mes:,.2f}',
-        # Querysets para pestañas
-        'ofertas_moderacion': ofertas_moderacion,
-        'kyc_pendientes': kyc_pendientes,
-        'disputas_activas': disputas_activas,
-        'retiros_escrow': retiros_escrow,
-        'pases_qr_lista': pases_qr_lista,
-        'sucursales_lista': sucursales_lista,
-        'usuarios_lista': usuarios_lista,
-        'dte_recibos': dte_recibos,
-        'comisiones_totales': comisiones_totales,
-        'comision_5pct': comision_5pct,
-        'suscripciones_pro': suscripciones_pro,
-        'plan_pro_trab_count': plan_pro_trab_count,
-        'plan_pro_emp_count': plan_pro_emp_count,
-        'mrr': mrr,
-        'staff_users': staff_users,
-        'escrow_ledger': escrow_ledger,
-        'asistencias_recientes': asistencias_recientes,
-        'total_usuarios': User.objects.count(),
+        'tab_icono': icono, 'tab_titulo': titulo, 'tab_explicacion': explicacion,
+        'tab_plantilla': f'core/admin/tab_{tab}.html',
+        'admin_2fa_activo': bool(getattr(request.user.profile, 'two_factor_enabled', False)),
     })
+    from .ayuda_admin import datos_tour
+    ctx['tour_data'] = datos_tour(tab, {k: v[1] for k, v in ADMIN_TABS.items()})
+
+    def dinero():
+        agg = TransaccionEscrow.objects.aggregate(
+            retenido=Sum('monto', filter=Q(estado='retenido')),
+            liberado=Sum('monto', filter=Q(estado='liberado')),
+        )
+        inicio_mes = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        mes = TransaccionEscrow.objects.filter(estado='liberado', creado__gte=inicio_mes).aggregate(s=Sum('monto'))['s'] or Decimal('0.00')
+        retenido = agg['retenido'] or Decimal('0.00')
+        liberado = agg['liberado'] or Decimal('0.00')
+        ctx.update({
+            'escrow_retenido': retenido, 'escrow_liberado': liberado,
+            'ingresos_mes': mes, 'comision_estimada': round(retenido * Decimal('0.05'), 2),
+        })
+
+    if tab == 'resumen':
+        dinero()
+        from .admin_stats import dashboard
+        ctx.update(dashboard(request.GET.get('dias')))
+        pendientes = [
+            ('bi-shield-check', ctx.get('badge_moderacion', 0), 'oferta por revisar', 'ofertas por revisar', 'moderacion', 'red'),
+            ('bi-person-vcard', ctx.get('badge_kyc', 0), 'identidad por verificar', 'identidades por verificar', 'kyc', 'green'),
+            ('bi-hammer', ctx.get('badge_disputas', 0), 'disputa abierta', 'disputas abiertas', 'disputas', 'amber'),
+            ('bi-cash-coin', ctx.get('badge_retiros', 0), 'retiro por transferir', 'retiros por transferir', 'escrow', 'blue'),
+            ('bi-megaphone', ctx.get('reportes_pendientes_count', 0), 'reporte de usuario', 'reportes de usuarios', 'radar', 'violet'),
+        ]
+        ctx['atencion'] = [
+            {'icono': i, 'n': n, 'texto': (a if n == 1 else b), 'tab': t, 'color': c}
+            for i, n, a, b, t, c in pendientes
+        ]
+        ctx['atencion_total'] = sum(p[1] for p in pendientes)
+        ctx.update({
+            'total_trabajadores': UserProfile.objects.filter(rol='trabajador').count(),
+            'total_contratistas': UserProfile.objects.filter(rol='contratista').count(),
+            'trabajos_activos': Trabajo.objects.filter(activo=True).count(),
+            'trabajos_completados': Solicitud.objects.filter(estado='completado').count(),
+            'total_usuarios': User.objects.count(),
+            'usuarios_suspendidos': User.objects.filter(is_active=False).count(),
+        })
+    elif tab == 'moderacion':
+        ctx['ofertas_moderacion'] = _pagina(request, Trabajo.objects.filter(
+            aprobado_moderacion=False, activo=True).select_related('contratista__profile').order_by('-creado'), 'mod')
+        ctx['ofertas_recientes'] = _pagina(request, Trabajo.objects.filter(
+            aprobado_moderacion=True, activo=True).select_related('contratista__profile').order_by('-creado'), 'rec', 6)
+    elif tab == 'kyc':
+        ctx['kyc_pendientes'] = _pagina(request, UserProfile.objects.filter(
+            verificacion_estado='pendiente').select_related('user').order_by('user__date_joined'), 'kyc', 6)
+    elif tab == 'disputas':
+        d_est = request.GET.get('d_estado', '')
+        qs = Disputa.objects.all().select_related('solicitud__trabajo', 'creado_por').order_by('-creado')
+        if d_est == 'abiertas':
+            qs = qs.filter(estado__in=['abierta', 'en_revision'])
+        elif d_est == 'cerradas':
+            qs = qs.exclude(estado__in=['abierta', 'en_revision'])
+        ctx['disputas_lista'] = _pagina(request, qs, 'disp')
+        ctx['f_d_estado'] = d_est
+    elif tab == 'escrow':
+        dinero()
+        r_q = request.GET.get('r_q', '').strip()
+        r_est = request.GET.get('r_estado', '')
+        rq = RetiroBancario.objects.select_related('usuario').order_by('-estado', '-creado')
+        if r_q:
+            rq = rq.filter(Q(usuario__first_name__icontains=r_q) | Q(usuario__last_name__icontains=r_q) |
+                           Q(usuario__username__icontains=r_q) | Q(cuenta_destino__icontains=r_q))
+        if r_est in ('pendiente', 'completado'):
+            rq = rq.filter(estado=r_est)
+        ctx['retiros'] = _pagina(request, rq, 'ret')
+        ctx.update({'f_r_q': r_q, 'f_r_estado': r_est})
+        ctx['ledger'] = _pagina(request, TransaccionEscrow.objects.select_related(
+            'solicitud__trabajo', 'solicitud__trabajador').order_by('-creado'), 'led')
+    elif tab == 'comisiones':
+        dinero()
+        ctx['dte_total'] = DTERecibo.objects.count()
+        dq = request.GET.get('dq', '').strip()
+        dqs = DTERecibo.objects.all().order_by('-creado')
+        if dq:
+            dqs = dqs.filter(Q(numero_dte__icontains=dq) | Q(concepto__icontains=dq))
+        ctx['dte_lista'] = _pagina(request, dqs, 'dte')
+        ctx['f_dq'] = dq
+    elif tab == 'planes':
+        ctx.update({
+            'plan_pro_trab_count': SuscripcionUsuario.objects.filter(plan__tipo='pro_trabajador', activa=True).count(),
+            'plan_pro_emp_count': SuscripcionUsuario.objects.filter(plan__tipo='pro_empresa', activa=True).count(),
+            'mrr': SuscripcionUsuario.objects.filter(activa=True).aggregate(s=Sum('plan__precio_mensual'))['s'] or Decimal('0.00'),
+        })
+        ctx['suscripciones'] = _pagina(request, SuscripcionUsuario.objects.select_related(
+            'usuario', 'plan').order_by('-fecha_inicio'), 'sub')
+    elif tab == 'usuarios':
+        q = request.GET.get('q', '').strip()
+        rol = request.GET.get('rol', '')
+        estado = request.GET.get('estado', '')
+        qs = UserProfile.objects.select_related('user').exclude(rol='administrador')
+        if q:
+            qs = qs.filter(Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) |
+                           Q(user__username__icontains=q) | Q(user__email__icontains=q) | Q(dui__icontains=q))
+        if rol in ('trabajador', 'contratista'):
+            qs = qs.filter(rol=rol)
+        if estado == 'suspendido':
+            qs = qs.filter(user__is_active=False)
+        elif estado == 'strikes':
+            qs = qs.filter(strikes__gt=0)
+        ctx['usuarios'] = _pagina(request, qs.order_by('-user__date_joined'), 'usr', 12)
+        ctx.update({
+            'f_q': q, 'f_rol': rol, 'f_estado': estado,
+            'total_trabajadores': UserProfile.objects.filter(rol='trabajador').count(),
+            'total_contratistas': UserProfile.objects.filter(rol='contratista').count(),
+            'usuarios_suspendidos': User.objects.filter(is_active=False).count(),
+        })
+    elif tab == 'sucursales':
+        ctx['sedes'] = _pagina(request, SucursalEmpresa.objects.select_related('empresa').order_by('-creado'), 'sed')
+    elif tab == 'qr-cuadrillas':
+        ctx['pases'] = _pagina(request, PaseQR.objects.select_related('trabajador').order_by('-creado'), 'qr')
+    elif tab == 'radar':
+        ctx['reportes_recientes'] = ReporteUsuario.objects.filter(
+            estado__in=['pendiente', 'en_revision']).order_by('-creado')[:5]
+    elif tab == 'destacados':
+        ctx.update({
+            'total_trabajadores': UserProfile.objects.filter(rol='trabajador').count(),
+            'total_contratistas': UserProfile.objects.filter(rol='contratista').count(),
+            'trabajos_activos': Trabajo.objects.filter(activo=True).count(),
+            'trabajos_completados': Solicitud.objects.filter(estado='completado').count(),
+        })
+    elif tab == 'catalogo':
+        from .models import TarifaOficio
+        ctx['tarifas'] = TarifaOficio.objects.all()
+    elif tab == 'ferreterias':
+        from .models import FerreteriaAliada, RutaSugerida
+        ctx['ferreterias_lista'] = FerreteriaAliada.objects.all()
+        ctx['rutas_lista'] = RutaSugerida.objects.all()
+    elif tab == 'seguridad':
+        from .respaldo import listar
+        ctx['respaldos'] = listar()
+    elif tab == 'auditoria':
+        from .models import AccionAdmin
+        q = request.GET.get('q', '').strip()
+        acc = request.GET.get('accion', '')
+        qs = AccionAdmin.objects.all()
+        if q:
+            qs = qs.filter(Q(admin_nombre__icontains=q) | Q(objeto__icontains=q) | Q(detalle__icontains=q))
+        if acc:
+            qs = qs.filter(accion=acc)
+        ctx['acciones'] = _pagina(request, qs, 'aud', 20)
+        ctx.update({'f_q': q, 'f_accion': acc, 'acciones_tipos': AccionAdmin.ACCIONES})
+    elif tab == 'equipo':
+        ctx['staff_users'] = User.objects.filter(Q(is_staff=True) | Q(profile__rol='administrador')).distinct().order_by('-date_joined')
+
     return render(request, 'core/panel_admin.html', ctx)
 
 
 @login_required
 @staff_required
 def admin_usuarios(request):
-    """Búsqueda y gestión de usuarios (suspender/reactivar). Solo accesible para is_staff."""
-    qs = UserProfile.objects.select_related('user').exclude(rol='administrador')
-    q = request.GET.get('q', '')
-    rol = request.GET.get('rol', '')
-    estado = request.GET.get('estado', '')
-    if q:
-        qs = qs.filter(Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) |
-                        Q(user__email__icontains=q) | Q(user__username__icontains=q) | Q(empresa__icontains=q))
-    if rol:
-        qs = qs.filter(rol=rol)
-    if estado == 'suspendido':
-        qs = qs.filter(user__is_active=False)
-    elif estado == 'activo':
-        qs = qs.filter(user__is_active=True)
-
-    ctx = ctx_base(request)
-    ctx.update({'active': 'usuarios', 'perfiles': qs.order_by('-user__date_joined')[:200]})
-    return render(request, 'core/admin_usuarios.html', ctx)
+    """Antes era una pantalla aparte; ahora vive en el panel (pestaña Usuarios)."""
+    return redirect('/admin-chambazo/?tab=usuarios')
 
 
 @login_required
@@ -2122,6 +2238,7 @@ def admin_toggle_usuario_activo(request, user_pk):
             u.is_active = not u.is_active
             u.save(update_fields=['is_active'])
             estado_txt = 'reactivada' if u.is_active else 'suspendida'
+            _auditar(request, 'cuenta_reactivada' if u.is_active else 'cuenta_suspendida', f'{u.username} (id {u.pk})')
             messages.success(request, f'Cuenta de {u.get_full_name() or u.username} {estado_txt}.')
     return redirect(request.META.get('HTTP_REFERER', 'admin_usuarios'))
 
@@ -2129,18 +2246,18 @@ def admin_toggle_usuario_activo(request, user_pk):
 @login_required
 @staff_required
 def admin_reportes(request):
-    """Bandeja de reportes/denuncias entre usuarios. Solo accesible para is_staff."""
+    """Bandeja de reportes/denuncias entre usuarios, dentro del panel."""
     from .models import ReporteUsuario
     estado = request.GET.get('estado', 'pendiente')
-    qs = ReporteUsuario.objects.select_related('reportante__profile', 'reportado__profile')
-    if estado and estado != 'todos':
-        if estado == 'pendiente':
-            qs = qs.filter(estado__in=['pendiente', 'en_revision'])
-        else:
-            qs = qs.filter(estado=estado)
-    ctx = ctx_base(request)
-    ctx.update({'active': 'reportes', 'reportes': qs, 'estado_filtro': estado})
-    return render(request, 'core/admin_reportes.html', ctx)
+    qs = ReporteUsuario.objects.select_related('reportante__profile', 'reportado__profile', 'resuelto_por').order_by('-creado')
+    if estado == 'pendiente':
+        qs = qs.filter(estado__in=['pendiente', 'en_revision'])
+    elif estado in ('resuelto', 'desestimado'):
+        qs = qs.filter(estado=estado)
+    ctx = _ctx_pagina_admin(request, 'radar', 'core/admin/reportes_bandeja.html', 'Reportes de usuarios', 'bi-flag',
+                            'Denuncias entre trabajadores y contratistas.')
+    ctx.update({'reportes': _pagina(request, qs, 'rep', 10), 'estado_filtro': estado})
+    return render(request, 'core/panel_admin.html', ctx)
 
 
 @login_required
@@ -2156,6 +2273,8 @@ def admin_resolver_reporte(request, reporte_pk):
             reporte.resolucion_comentario = request.POST.get('comentario', '')
             reporte.resuelto_por = request.user
             reporte.save()
+            _auditar(request, 'reporte_resuelto' if accion == 'resuelto' else 'reporte_desestimado',
+                     f'Reporte #{reporte.pk}', reporte.resolucion_comentario)
             messages.success(request, 'Reporte actualizado.')
     return redirect('admin_reportes')
 
@@ -2183,15 +2302,13 @@ def reportar_usuario(request, user_pk):
 @login_required
 @staff_required
 def mediacion_soporte(request):
-    """Consola del equipo de soporte para ver reclamos activos. Solo accesible para is_staff."""
-    # Obtenemos las disputas abiertas o en revisión
-    disputas = Disputa.objects.filter(estado__in=['abierta', 'en_revision']).select_related('solicitud__trabajo', 'creado_por')
-    ctx = ctx_base(request)
-    ctx.update({
-        'disputas': disputas,
-        'active': 'soporte'
-    })
-    return render(request, 'core/mediacion_soporte.html', ctx)
+    """Expediente de disputas abiertas: aquí se decide a quién se le entrega el dinero."""
+    disputas = Disputa.objects.filter(estado__in=['abierta', 'en_revision']).select_related(
+        'solicitud__trabajo__contratista', 'solicitud__trabajador', 'creado_por').order_by('creado')
+    ctx = _ctx_pagina_admin(request, 'disputas', 'core/admin/expediente.html', 'Expediente de disputas', 'bi-folder2-open',
+                            'Lee a las dos partes y decide qué pasa con el dinero guardado.')
+    ctx['disputas'] = disputas
+    return render(request, 'core/panel_admin.html', ctx)
 
 
 # ── NUEVO: VERIFICACIÓN AVANZADA DE IDENTIDAD (KYC) ────────────────────────────
@@ -2248,6 +2365,7 @@ def resolver_verificacion(request, user_pk):
             # Notificación y Logro
             crear_notif(target_user, 'sistema', '🛡️ ¡Identidad Verificada!', 'Tu cuenta ha sido aprobada por nuestro soporte. Ya tienes tu insignia verde de confianza.', '/inicio/')
             verificar_logros(target_user)
+            _auditar(request, 'kyc_aprobado', f'{target_user.username} (id {target_user.pk})')
             messages.success(request, f'🛡️ Cuenta de {target_user.username} verificada con éxito.')
             
         elif accion == 'rechazar':
@@ -2257,24 +2375,19 @@ def resolver_verificacion(request, user_pk):
             profile.save()
             
             crear_notif(target_user, 'sistema', '❌ Verificación de Identidad Denegada', f'La validación de tus documentos fue rechazada. Motivo: {comentario}. Inténtalo de nuevo.', '/solicitar-verificacion/')
+            _auditar(request, 'kyc_corregir', f'{target_user.username} (id {target_user.pk})', comentario)
             messages.warning(request, f'❌ Verificación de {target_user.username} rechazada.')
             
-        return redirect('consola_verificacion_admin')
+        return redirect('/admin-chambazo/?tab=kyc')
         
-    return redirect('consola_verificacion_admin')
+    return redirect('/admin-chambazo/?tab=kyc')
 
 
 @login_required
 @staff_required
 def consola_verificacion_admin(request):
-    """Consola para que soporte valide visualmente las selfies e identidades. Solo accesible para is_staff."""
-    solicitudes = UserProfile.objects.filter(verificacion_estado='pendiente').select_related('user')
-    ctx = ctx_base(request)
-    ctx.update({
-        'solicitudes': solicitudes,
-        'active': 'kyc_admin'
-    })
-    return render(request, 'core/consola_verificacion_admin.html', ctx)
+    """Antes era una pantalla aparte; ahora vive en el panel (pestaña Identidades)."""
+    return redirect('/admin-chambazo/?tab=kyc')
 
 
 
@@ -2434,7 +2547,7 @@ def preferencias_notificaciones(request):
     ctx = ctx_base(request)
     ctx.update({
         'profile': profile,
-        'active': 'notif'
+        'active': 'preferencias_notif'
     })
     return render(request, 'core/preferencias_notificaciones.html', ctx)
 
@@ -2754,6 +2867,7 @@ def ajustes_privacidad(request):
     ctx = ctx_base(request)
     ctx.update({
         'profile': profile,
+        'active': 'privacidad',
         'solicitud_baja': SolicitudBajaCuenta.objects.filter(usuario=request.user, cancelada=False, completada=False).first()
     })
     return render(request, 'core/ajustes_privacidad.html', ctx)
@@ -3861,55 +3975,91 @@ def crear_sucursal_permiso(request):
 
 @login_required
 @staff_required
+@require_POST
 def admin_moderar_trabajo(request, trabajo_pk, accion):
     trabajo = get_object_or_404(Trabajo, pk=trabajo_pk)
     if accion == 'aprobar':
         trabajo.aprobado_moderacion = True
         trabajo.activo = True
         trabajo.save()
+        _auditar(request, 'oferta_aprobada', f'Oferta #{trabajo.id} · {trabajo.titulo}')
         messages.success(request, f'Publicación #{trabajo.id} aprobada y visible.')
     elif accion == 'rechazar':
         trabajo.aprobado_moderacion = False
         trabajo.activo = False
         trabajo.save()
+        _auditar(request, 'oferta_rechazada', f'Oferta #{trabajo.id} · {trabajo.titulo}')
         messages.warning(request, f'Publicación #{trabajo.id} rechazada por moderación.')
     return redirect('/admin-chambazo/?tab=moderacion')
 
 
 @login_required
 @staff_required
+@require_POST
 def admin_moderar_kyc(request, user_pk, accion):
+    """Aprueba u observa el KYC desde el panel. Misma lógica que la consola de verificación."""
     usuario = get_object_or_404(User, pk=user_pk)
-    if accion == 'validar':
-        usuario.profile.verificado = True
-        usuario.profile.verificacion_estado = 'aprobado'
-        usuario.profile.save()
-        messages.success(request, f'Identidad de {usuario.get_full_name() or usuario.username} verificada con éxito.')
-    elif accion == 'solicitar_foto':
-        messages.info(request, f'Se ha solicitado una foto más nítida a {usuario.username}.')
+    profile = usuario.profile
+    nombre = usuario.get_full_name() or usuario.username
+    if accion in ('aprobar', 'validar'):
+        profile.verificado = True
+        profile.verificacion_estado = 'aprobado'
+        profile.comentario_verificacion = ''
+        profile.save()
+        crear_notif(usuario, 'sistema', '🛡️ ¡Identidad Verificada!',
+                    'Tu cuenta ha sido aprobada por nuestro soporte. Ya tienes tu insignia verde de confianza.', '/inicio/')
+        verificar_logros(usuario)
+        _auditar(request, 'kyc_aprobado', f'{nombre} (id {usuario.pk})')
+        messages.success(request, f'✅ Identidad de {nombre} verificada.')
+    elif accion in ('rechazar', 'solicitar_foto'):
+        motivo = request.POST.get('motivo', '').strip() or 'Las fotos del documento no se ven claras. Súbelas de nuevo.'
+        profile.verificado = False
+        profile.verificacion_estado = 'rechazado'
+        profile.comentario_verificacion = motivo
+        profile.save()
+        crear_notif(usuario, 'sistema', '❌ Verificación de Identidad Denegada',
+                    f'No pudimos validar tus documentos. Motivo: {motivo}. Inténtalo de nuevo.', '/solicitar-verificacion/')
+        _auditar(request, 'kyc_corregir', f'{nombre} (id {usuario.pk})', motivo)
+        messages.warning(request, f'Se le pidió a {nombre} corregir su verificación: {motivo}')
+    else:
+        messages.error(request, 'Acción no reconocida.')
     return redirect('/admin-chambazo/?tab=kyc')
 
 
 @login_required
 @staff_required
+@require_POST
 def admin_confirmar_retiro(request, retiro_pk):
-    messages.success(request, '💸 Transferencia bancaria confirmada y registrada en el libro contable de Escrow.')
+    """Marca el retiro como transferido de verdad y avisa al trabajador."""
+    retiro = get_object_or_404(RetiroBancario, pk=retiro_pk)
+    if retiro.estado == 'completado':
+        messages.info(request, 'Este retiro ya estaba confirmado.')
+    else:
+        retiro.estado = 'completado'
+        retiro.save(update_fields=['estado'])
+        crear_notif(retiro.usuario, 'sistema', '💸 Tu retiro fue transferido',
+                    f'Se transfirieron ${retiro.monto:.2f} USD a tu cuenta {retiro.cuenta_destino}.', '/ganancias/')
+        _auditar(request, 'retiro_confirmado', f'Retiro #{retiro.pk} · {retiro.usuario.username}', f'${retiro.monto:.2f} a {retiro.cuenta_destino}')
+        messages.success(request, f'💸 Retiro de ${retiro.monto:.2f} a {retiro.usuario.username} confirmado.')
     return redirect('/admin-chambazo/?tab=escrow')
 
 
 @login_required
 @staff_required
+@require_POST
 def admin_otorgar_cupo_extra(request, user_pk):
     usuario = get_object_or_404(User, pk=user_pk)
     if hasattr(usuario, 'suscripcion') and usuario.suscripcion:
         usuario.suscripcion.usos_este_mes = max(0, usuario.suscripcion.usos_este_mes - 5)
         usuario.suscripcion.save()
+    _auditar(request, 'cupo_extra', f'{usuario.username} (id {usuario.pk})')
     messages.success(request, f'🎁 Cupo extra otorgado a {usuario.username}.')
     return redirect('/admin-chambazo/?tab=planes')
 
 
 @login_required
 @staff_required
+@require_POST
 def admin_aplicar_strike(request, user_pk):
     usuario = get_object_or_404(User, pk=user_pk)
     usuario.profile.strikes += 1
@@ -3918,23 +4068,25 @@ def admin_aplicar_strike(request, user_pk):
         usuario.is_active = False
         usuario.save()
     usuario.profile.save()
+    _auditar(request, 'strike', f'{usuario.username} (id {usuario.pk})', f'Total: {usuario.profile.strikes} de 3')
     messages.warning(request, f'Strike aplicado a {usuario.username}. Total strikes: {usuario.profile.strikes}.')
     return redirect('/admin-chambazo/?tab=usuarios')
 
 
 @login_required
+@staff_required
 def admin_validar_constancia_api(request):
+    """Valida un código de constancia contra la base de datos real."""
     codigo = request.GET.get('codigo', '').strip()
+    prof = UserProfile.objects.filter(codigo_constancia=codigo).select_related('user').first() if codigo else None
+    if not prof:
+        return JsonResponse({'valida': False})
     return JsonResponse({
-        'status': 'valido',
-        'codigo': codigo or 'CHZ-CONST-2026-8911',
-        'titular': 'Carlos Ernesto Mejía',
-        'obras_certificadas': 18,
-        'calificacion': 4.9,
-        'estado': 'Válida - Verificada en San Salvador y La Libertad'
+        'valida': True,
+        'nombre': prof.user.get_full_name() or prof.user.username,
+        'oficio': (prof.habilidades or 'Sin oficio registrado')[:60],
+        'obras': Solicitud.objects.filter(trabajador=prof.user, estado='completado').count(),
     })
-
-
 
 
 @login_required
@@ -3958,6 +4110,7 @@ def admin_enviar_push_email(request):
             cta_url=cta_url,
             rol_filtro=rol
         )
+        _auditar(request, 'aviso_enviado', f'Para: {rol}', f'{titulo} ({total} correos)')
         messages.success(request, f'✓ Se han despachado {total} notificaciones push por correo electrónico a los usuarios ({rol}).')
     return redirect('/admin-chambazo/?tab=radar')
 
@@ -4323,6 +4476,15 @@ def inicio_noticias(request):
     else:
         pubs_qs = pubs_qs.order_by('-creado')
 
+    # Muro paginado: 15 publicaciones y botón "Ver más" (evita cargar cientos de golpe)
+    try:
+        limite_pubs = max(15, min(int(request.GET.get('n', 15)), 150))
+    except (TypeError, ValueError):
+        limite_pubs = 15
+    pubs_lista = list(pubs_qs[:limite_pubs + 1])
+    hay_mas_pubs = len(pubs_lista) > limite_pubs
+    pubs_lista = pubs_lista[:limite_pubs]
+
     # 3. Datos reales del usuario para la tarjeta de perfil izquierda
     if profile.rol == 'trabajador':
         obras_cerradas = Solicitud.objects.filter(trabajador=user, estado__in=['contratado', 'completado']).count()
@@ -4336,17 +4498,19 @@ def inicio_noticias(request):
         obras_cerradas = Trabajo.objects.filter(estado_vacante='ocupada').count()
         conexiones_red = User.objects.count()
 
-    guardados_count = InteraccionFeed.objects.filter(usuario=user, tipo='guardar').count()
-    mis_recomendaciones = set(InteraccionFeed.objects.filter(usuario=user, tipo='recomendar').values_list('publicacion_id', flat=True))
-    mis_guardados = set(InteraccionFeed.objects.filter(usuario=user, tipo='guardar').values_list('publicacion_id', flat=True))
+    mis_recomendaciones, mis_guardados = set(), set()
+    for pub_id, tipo in InteraccionFeed.objects.filter(usuario=user, tipo__in=['guardar', 'recomendar']).values_list('publicacion_id', 'tipo'):
+        (mis_guardados if tipo == 'guardar' else mis_recomendaciones).add(pub_id)
+    guardados_count = len(mis_guardados)
 
     # 4. Encuesta interactiva del gremio
     voto_usuario = VotoEncuestaFeed.objects.filter(usuario=user).first()
-    total_votos = VotoEncuestaFeed.objects.count()
+    _conteo_votos = dict(VotoEncuestaFeed.objects.values_list('opcion').annotate(n=Count('id')))
+    total_votos = sum(_conteo_votos.values())
     # Si no hay votos, simular base congruente
-    votos_op1 = VotoEncuestaFeed.objects.filter(opcion='escrow').count() + 112
-    votos_op2 = VotoEncuestaFeed.objects.filter(opcion='qr').count() + 48
-    votos_op3 = VotoEncuestaFeed.objects.filter(opcion='viaticos').count() + 24
+    votos_op1 = _conteo_votos.get('escrow', 0) + 112
+    votos_op2 = _conteo_votos.get('qr', 0) + 48
+    votos_op3 = _conteo_votos.get('viaticos', 0) + 24
     total_encuesta = votos_op1 + votos_op2 + votos_op3
     pct_op1 = round((votos_op1 / total_encuesta) * 100)
     pct_op2 = round((votos_op2 / total_encuesta) * 100)
@@ -4355,10 +4519,13 @@ def inicio_noticias(request):
     # 5. Pulso real por departamento desde la BD de trabajos
     dept_stats = []
     dept_names = ['San Salvador', 'La Libertad', 'Santa Ana', 'San Miguel', 'Sonsonate']
-    total_activos = Trabajo.objects.filter(activo=True).count() or 42
+    _agg = Trabajo.objects.filter(activo=True).aggregate(
+        _total=Count('id'),
+        **{f'd{i}': Count('id', filter=Q(ubicacion__icontains=d)) for i, d in enumerate(dept_names)})
+    total_activos = _agg['_total'] or 42
     max_dept_count = 1
-    for d in dept_names:
-        cnt = Trabajo.objects.filter(activo=True, ubicacion__icontains=d).count()
+    for i, d in enumerate(dept_names):
+        cnt = _agg[f'd{i}']
         if cnt == 0:
             # Fallback congruente si la BD tiene pocos registros
             cnt = {'San Salvador': 19, 'La Libertad': 11, 'Santa Ana': 7, 'San Miguel': 5, 'Sonsonate': 3}.get(d, 2)
@@ -4591,7 +4758,9 @@ def inicio_noticias(request):
         'active': 'inicio_noticias',
         'profile': profile,
         'user': user,
-        'publicaciones': pubs_qs,
+        'publicaciones': pubs_lista,
+        'hay_mas_pubs': hay_mas_pubs,
+        'siguiente_n': limite_pubs + 15,
         'cat_filtro': cat_filtro,
         'filtros': filtros,
         'query_search': query_search,
@@ -4696,3 +4865,173 @@ def feed_votar_encuesta(request):
                 '/inicio/noticias/'
             )
     return redirect('inicio_noticias')
+
+
+# ── Admin: registro de acciones, exportar, respaldo, catálogo editable, perfil de persona ──
+import csv as _csv
+
+
+def _celda(v):
+    """Evita que Excel ejecute fórmulas si un texto empieza con = + - @."""
+    v = '' if v is None else str(v)
+    return "'" + v if v[:1] in ('=', '+', '-', '@') else v
+
+
+@login_required
+@staff_required
+def admin_exportar(request, tipo):
+    """Descarga un CSV (abre directo en Excel). Cada descarga queda en el registro de acciones."""
+    from .models import TransaccionEscrow, DTERecibo, AccionAdmin
+    fecha = timezone.localtime().strftime('%Y-%m-%d')
+    if tipo == 'usuarios':
+        cab = ['Nombre', 'Usuario', 'Correo', 'Tipo', 'Ubicación', 'Verificado', 'Strikes', 'Cuenta activa', 'Registrado']
+        filas = [[u.get_full_name(), u.username, u.email, p.rol, p.ubicacion, 'Sí' if p.verificado else 'No', p.strikes,
+                  'Sí' if u.is_active else 'No', timezone.localtime(u.date_joined).strftime('%d/%m/%Y')]
+                 for p in UserProfile.objects.select_related('user').exclude(rol='administrador').order_by('-user__date_joined')
+                 for u in [p.user]]
+    elif tipo == 'retiros':
+        cab = ['Fecha', 'Persona', 'Método', 'Cuenta destino', 'Monto USD', 'Estado']
+        filas = [[timezone.localtime(r.creado).strftime('%d/%m/%Y %H:%M'), r.usuario.get_full_name() or r.usuario.username,
+                  r.get_metodo_display(), r.cuenta_destino, f'{r.monto:.2f}', r.get_estado_display()]
+                 for r in RetiroBancario.objects.select_related('usuario').order_by('-creado')]
+    elif tipo == 'facturas':
+        cab = ['Fecha', 'Número DTE', 'Concepto', 'Contratista', 'Monto USD', 'Estado']
+        filas = [[timezone.localtime(d.creado).strftime('%d/%m/%Y'), d.numero_dte, d.concepto,
+                  d.contratista.get_full_name() or d.contratista.username, f'{d.monto:.2f}', d.estado]
+                 for d in DTERecibo.objects.select_related('contratista').order_by('-creado')]
+    elif tipo == 'movimientos':
+        cab = ['Fecha', 'Trabajo', 'Trabajador', 'Monto USD', 'Estado']
+        filas = [[timezone.localtime(t.creado).strftime('%d/%m/%Y %H:%M'), t.solicitud.trabajo.titulo,
+                  t.solicitud.trabajador.get_full_name() or t.solicitud.trabajador.username, f'{t.monto:.2f}', t.estado]
+                 for t in TransaccionEscrow.objects.select_related('solicitud__trabajo', 'solicitud__trabajador').order_by('-creado')]
+    elif tipo == 'auditoria':
+        cab = ['Fecha', 'Quién', 'Acción', 'Sobre', 'Detalle', 'IP']
+        filas = [[timezone.localtime(a.creado).strftime('%d/%m/%Y %H:%M:%S'), a.admin_nombre, a.get_accion_display(),
+                  a.objeto, a.detalle, a.ip or ''] for a in AccionAdmin.objects.all()[:20000]]
+    else:
+        messages.error(request, 'Ese tipo de descarga no existe.')
+        return redirect('/admin-chambazo/')
+    _auditar(request, 'exportacion', tipo, f'{len(filas)} filas')
+    resp = HttpResponse(content_type='text/csv; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="chambazo_{tipo}_{fecha}.csv"'
+    resp.write('﻿')  # para que Excel lea bien las tildes
+    w = _csv.writer(resp)
+    w.writerow(cab)
+    for f in filas:
+        w.writerow([_celda(c) for c in f])
+    return resp
+
+
+@login_required
+@staff_required
+@require_POST
+def admin_respaldar(request):
+    if not request.user.is_superuser:
+        messages.error(request, 'Solo una cuenta con acceso total puede hacer respaldos.')
+        return redirect('/admin-chambazo/?tab=seguridad')
+    from .respaldo import crear_respaldo
+    try:
+        ruta = crear_respaldo()
+        _auditar(request, 'respaldo', ruta.name)
+        messages.success(request, f'Respaldo creado: {ruta.name}')
+    except Exception as e:
+        messages.error(request, f'No se pudo crear el respaldo: {e}')
+    return redirect('/admin-chambazo/?tab=seguridad')
+
+
+class _DatoInvalido(ValueError):
+    pass
+
+
+def _cat_cfg():
+    from .models import TarifaOficio, FerreteriaAliada, RutaSugerida
+    return {
+        'tarifa': (TarifaOficio, 'tarifa_editada', 'catalogo'),
+        'ferreteria': (FerreteriaAliada, 'ferreteria_editada', 'ferreterias'),
+        'ruta': (RutaSugerida, 'ruta_editada', 'ferreterias'),
+    }
+
+
+@login_required
+@staff_required
+@require_POST
+def admin_catalogo_guardar(request, tipo):
+    """Crea o edita una tarifa, ferretería o ruta (si viene `pk`, edita)."""
+    cfg = _cat_cfg().get(tipo)
+    if not cfg:
+        return redirect('/admin-chambazo/')
+    Modelo, accion, tab = cfg
+    P = request.POST
+    pk = P.get('pk')
+    obj = get_object_or_404(Modelo, pk=pk) if pk else Modelo()
+    try:
+        if tipo == 'tarifa':
+            oficio = P.get('oficio', '').strip()
+            mn, mx = Decimal(P.get('minimo', '').replace(',', '.')), Decimal(P.get('maximo', '').replace(',', '.'))
+            if not oficio or mn < 0 or mx < mn or mx > 100000:
+                raise _DatoInvalido('Revisa el oficio y que el mínimo no sea mayor que el máximo.')
+            obj.oficio, obj.minimo, obj.maximo = oficio[:140], mn, mx
+            nombre = oficio
+        elif tipo == 'ferreteria':
+            nombre = P.get('nombre', '').strip()
+            if not nombre:
+                raise _DatoInvalido('Escribe el nombre de la ferretería.')
+            obj.nombre, obj.beneficio = nombre[:120], P.get('beneficio', '').strip()[:200]
+            obj.activa = P.get('activa', 'on') == 'on' if pk else True
+        else:
+            nombre = P.get('titulo', '').strip()
+            if not nombre:
+                raise _DatoInvalido('Escribe el recorrido de la ruta.')
+            obj.titulo, obj.detalle = nombre[:140], P.get('detalle', '').strip()[:200]
+        obj.save()
+        _auditar(request, accion, nombre, 'Editado' if pk else 'Creado')
+        messages.success(request, 'Guardado.')
+    except _DatoInvalido as e:
+        messages.error(request, str(e))
+    except (ValueError, ArithmeticError):
+        messages.error(request, 'Revisa los datos: hay un valor que no es un número válido.')
+    return redirect(f'/admin-chambazo/?tab={tab}')
+
+
+@login_required
+@staff_required
+@require_POST
+def admin_catalogo_borrar(request, tipo, pk):
+    cfg = _cat_cfg().get(tipo)
+    if not cfg:
+        return redirect('/admin-chambazo/')
+    Modelo, accion, tab = cfg
+    obj = get_object_or_404(Modelo, pk=pk)
+    _auditar(request, accion, str(obj)[:150], 'Eliminado')
+    obj.delete()
+    messages.success(request, 'Eliminado.')
+    return redirect(f'/admin-chambazo/?tab={tab}')
+
+
+@login_required
+@staff_required
+def admin_persona(request, user_pk):
+    """Ficha completa de una persona: datos, actividad, reseñas, reportes, retiros y qué se le ha hecho."""
+    from .models import AccionAdmin, Resena
+    u = get_object_or_404(User.objects.select_related('profile'), pk=user_pk)
+    p = u.profile
+    ctx = ctx_base(request)
+    ctx.update({
+        'active': 'dashboard', 'tab_activa': 'usuarios',
+        'tab_icono': 'bi-person-lines-fill', 'tab_titulo': u.get_full_name() or u.username,
+        'tab_explicacion': 'Todo lo que sabemos de esta persona, en un solo lugar.',
+        'tab_plantilla': 'core/admin/persona.html',
+        'admin_2fa_activo': bool(getattr(request.user.profile, 'two_factor_enabled', False)),
+        'persona': u, 'pp': p,
+        'p_postulaciones': Solicitud.objects.filter(trabajador=u).count(),
+        'p_completados': Solicitud.objects.filter(trabajador=u, estado='completado').count(),
+        'p_ofertas': Trabajo.objects.filter(contratista=u).count(),
+        'p_resenas': Resena.objects.filter(destinatario=u).select_related('autor').order_by('-creado')[:5],
+        'p_calif': Resena.objects.filter(destinatario=u).aggregate(a=Avg('calificacion'), n=Count('id')),
+        'p_reportes': ReporteUsuario.objects.filter(reportado=u).select_related('reportante').order_by('-creado')[:8],
+        'p_retiros': RetiroBancario.objects.filter(usuario=u).order_by('-creado')[:5],
+        'p_acciones': AccionAdmin.objects.filter(objeto__contains=f'(id {u.pk})')[:10],
+    })
+    from .ayuda_admin import datos_tour
+    ctx['tour_data'] = datos_tour('persona', {k: v[1] for k, v in ADMIN_TABS.items()})
+    return render(request, 'core/panel_admin.html', ctx)

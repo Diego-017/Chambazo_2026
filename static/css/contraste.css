@@ -1,0 +1,162 @@
+/* Contraste (WCAG 4,5:1) — arreglos pedidos tras la prueba de QA. Se carga al final de <head>. */
+
+/* ── Ambos temas: letra oscura sobre ámbar y sobre verde claro (la blanca daba 2:1) ── */
+.btn-y,.btn-y *,
+[style*="background:#f59e0b"],
+[style*="background: #f59e0b"],
+[style*="background:#fbbf24"],
+[style*="background: #fbbf24"],
+[style*="background:#f2b90d"],
+[style*="background: #f2b90d"],
+[style*="background:#facc15"],
+[style*="background: #facc15"],
+[style*="background:#fcd34d"],
+[style*="background: #fcd34d"],
+[style*="background:#f59e0b"] *,
+[style*="background: #f59e0b"] *,
+[style*="background:#fbbf24"] *,
+[style*="background: #fbbf24"] *,
+[style*="background:#f2b90d"] *,
+[style*="background: #f2b90d"] *,
+[style*="background:#facc15"] *,
+[style*="background: #facc15"] *,
+[style*="background:#fcd34d"] *,
+[style*="background: #fcd34d"] *,
+[style*="background:#10b981"],
+[style*="background: #10b981"],
+[style*="background:#34d399"],
+[style*="background: #34d399"],
+[style*="background:#10b981"] *,
+[style*="background: #10b981"] *,
+[style*="background:#34d399"] *,
+[style*="background: #34d399"] *{color:#1a1203 !important}
+html[data-theme="dark"] [style*="background:#f59e0b"],
+html[data-theme="dark"] [style*="background: #f59e0b"],
+html[data-theme="dark"] [style*="background:#fbbf24"],
+html[data-theme="dark"] [style*="background: #fbbf24"],
+html[data-theme="dark"] [style*="background:#f2b90d"],
+html[data-theme="dark"] [style*="background: #f2b90d"],
+html[data-theme="dark"] [style*="background:#facc15"],
+html[data-theme="dark"] [style*="background: #facc15"],
+html[data-theme="dark"] [style*="background:#fcd34d"],
+html[data-theme="dark"] [style*="background: #fcd34d"],
+html[data-theme="dark"] [style*="background:#f59e0b"] *,
+html[data-theme="dark"] [style*="background: #f59e0b"] *,
+html[data-theme="dark"] [style*="background:#fbbf24"] *,
+html[data-theme="dark"] [style*="background: #fbbf24"] *,
+html[data-theme="dark"] [style*="background:#f2b90d"] *,
+html[data-theme="dark"] [style*="background: #f2b90d"] *,
+html[data-theme="dark"] [style*="background:#facc15"] *,
+html[data-theme="dark"] [style*="background: #facc15"] *,
+html[data-theme="dark"] [style*="background:#fcd34d"] *,
+html[data-theme="dark"] [style*="background: #fcd34d"] *,
+html[data-theme="dark"] [style*="background:#10b981"],
+html[data-theme="dark"] [style*="background: #10b981"],
+html[data-theme="dark"] [style*="background:#34d399"],
+html[data-theme="dark"] [style*="background: #34d399"],
+html[data-theme="dark"] [style*="background:#10b981"] *,
+html[data-theme="dark"] [style*="background: #10b981"] *,
+html[data-theme="dark"] [style*="background:#34d399"] *,
+html[data-theme="dark"] [style*="background: #34d399"] *{color:#1a1203 !important}
+
+/* ── Insignias del menú: un poco más oscuras para que la letra blanca se lea ── */
+.sidebar-badge.pend{background:#dc2626 !important}
+.sidebar-badge.plan{background:#7c3aed !important}
+.sb-lbl{color:#8fa3bb}
+.sb-emp .sidebar-link .sidebar-badge.nuevo,.sb-emp .sidebar-link .sidebar-badge.nuevo *{color:#1a1203}
+
+/* ── Modo oscuro ── */
+html[data-theme="dark"] .cat-icon-btn,
+html[data-theme="dark"] .skill-chip-label{background:#17243a;border-color:#3a4f6e;color:#e2e8f0}
+html[data-theme="dark"] .cat-icon-btn:hover,
+html[data-theme="dark"] .skill-chip-label:hover{border-color:#34d399;color:#a7f3d0}
+html[data-theme="dark"] .cat-icon-btn.active,
+html[data-theme="dark"] .skill-chip-label.active{background:rgba(16,185,129,.24);border-color:#34d399;color:#d1fae5}
+html[data-theme="dark"] .skill-chip-label.active.yellow{background:#f59e0b;border-color:#f59e0b;color:#1a1203}
+html[data-theme="dark"] .skill-chip-label input+*{color:inherit}
+
+html[data-theme="dark"] .skill-tag,
+html[data-theme="dark"] .est-disponible,html[data-theme="dark"] .est-aceptado,html[data-theme="dark"] .est-contratado,
+html[data-theme="dark"] .est-activo,html[data-theme="dark"] .est-pagado{background:rgba(16,185,129,.18);color:#6ee7b7}
+html[data-theme="dark"] .est-en_proceso,html[data-theme="dark"] .est-pendiente{background:rgba(245,158,11,.18);color:#fcd34d}
+html[data-theme="dark"] .est-ocupada,html[data-theme="dark"] .est-rechazado{background:rgba(239,68,68,.18);color:#fca5a5}
+html[data-theme="dark"] .est-en_revision,html[data-theme="dark"] .skill-tag.blue{background:rgba(59,130,246,.18);color:#93c5fd}
+html[data-theme="dark"] .est-completado,html[data-theme="dark"] .skill-tag.grey{background:#1e2d44;color:#cbd5e1}
+html[data-theme="dark"] .badge-plan.pro{background:rgba(245,158,11,.2);color:#fcd34d}
+html[data-theme="dark"] .badge-plan.basico{background:#1e2d44;color:#cbd5e1}
+html[data-theme="dark"] .badge-plan.premium{background:rgba(139,92,246,.25);color:#ddd6fe}
+
+html[data-theme="dark"] .t-green,
+html[data-theme="dark"] [style*="color:#1fa35a"],
+html[data-theme="dark"] [style*="color: #1fa35a"],
+html[data-theme="dark"] [style*="color:#17a34a"],
+html[data-theme="dark"] [style*="color: #17a34a"],
+html[data-theme="dark"] [style*="color:#16a34a"],
+html[data-theme="dark"] [style*="color: #16a34a"]{color:#34d399 !important}
+html[data-theme="dark"] [style*="color:#2563eb"],
+html[data-theme="dark"] [style*="color: #2563eb"],
+html[data-theme="dark"] [style*="color:#1d4ed8"],
+html[data-theme="dark"] [style*="color: #1d4ed8"],
+html[data-theme="dark"] [style*="color:#3b82f6"],
+html[data-theme="dark"] [style*="color: #3b82f6"],
+html[data-theme="dark"] .t-blue{color:#60a5fa !important}
+html[data-theme="dark"] .t-muted{color:#9fb0c6}
+
+/* Chat: hora y doble visto dentro de las burbujas */
+html[data-theme="dark"] .wa-bubble-received .wa-bubble-meta{color:#a3b3c8}
+html[data-theme="dark"] .wa-bubble-sent .wa-bubble-meta{color:#b7f0d6}
+html[data-theme="dark"] .wa-check-blue{color:#7dd3fc}
+.wa-bubble-sent .wa-bubble-meta{color:#3f5f4c}
+
+/* Etiquetas de sección del menú (ganan a sidebar_rol.css, que se carga después) */
+.sb-rol .sb-lbl{color:#8fa3bb}
+
+/* Modo oscuro: casos sueltos */
+html[data-theme="dark"] #btnPickerSat{color:#1e293b !important}             /* el selector de mapa mantiene fondo claro */
+html[data-theme="dark"] [style*="background:rgba(255,255,255,0.95)"] button:not([style*="background:#064e3b"]){color:#1e293b !important}
+html[data-theme="dark"] [style*="color:var(--green)"],
+html[data-theme="dark"] .go{color:#34d399 !important}
+html[data-theme="dark"] [style*="background:#064e3b"] p,
+html[data-theme="dark"] [style*="background: #064e3b"] p{color:#d1fae5 !important}
+
+/* Botón flotante de ayuda: verde más oscuro para que la letra blanca llegue a 4,5:1 */
+body .ayuda-fab{background:#15803d}
+
+/* ── Modo claro: grises y verdes de texto más oscuros (4,5:1 sobre blanco) ── */
+:root{--muted:#5b6b80;--green-dark:#136c3b}
+html:not([data-theme="dark"]) .t-green,
+html:not([data-theme="dark"]) .go,
+html:not([data-theme="dark"]) .app-content [style*="color:var(--green)"]{color:#15803d !important}
+html:not([data-theme="dark"]) .app-content [style*="color:#94a3b8"],
+html:not([data-theme="dark"]) .app-content [style*="color: #94a3b8"],
+html:not([data-theme="dark"]) .wa-chat-time,
+html:not([data-theme="dark"]) .dt-sub{color:#5b6b80 !important}
+.pricing-card .plan-btn.current{color:#64748b}
+.pricing-card.featured .plan-btn,a.plan-btn.btn-pulse{background:#15803d}
+
+/* Modo claro: últimos grises y verdes que quedaban entre 3:1 y 4,4:1 */
+html:not([data-theme="dark"]) .data-table th,
+html:not([data-theme="dark"]) .data-table td.t-muted{color:#5b6b80 !important}
+html:not([data-theme="dark"]) .app-content [style*="color:#64748b"],
+html:not([data-theme="dark"]) .app-content [style*="color: #64748b"],
+html:not([data-theme="dark"]) .page-hd p,
+html:not([data-theme="dark"]) .app-content > p{color:#52627a !important}
+html:not([data-theme="dark"]) .app-content [style*="color:#059669"],
+html:not([data-theme="dark"]) .app-content [style*="color:#10b981"],
+html:not([data-theme="dark"]) .app-content [style*="color:#1fa35a"],
+html:not([data-theme="dark"]) .app-content [style*="color:#1FA35A"]{color:#047857 !important}
+html:not([data-theme="dark"]) .app-content td.fw-700.t-green{color:#047857 !important}
+.pricing-card .plan-btn:not(.current):not(.btn-pulse):not([style*="background"]){color:#15803d}
+html[data-theme="dark"] .pricing-card .plan-btn:not(.current):not(.btn-pulse){color:#34d399}
+
+/* Insignia "Nuevo" del menú del trabajador y botones verdes principales */
+.sidebar-badge.nuevo{color:#052e1b !important}
+.btn-g,.btn-primary,a.btn-g,button.btn-g{background:#15803d}
+.btn-g:hover,.btn-primary:hover{background:#166534}
+.pill.pill-red-lt{color:#b4232a}
+html[data-theme="dark"] .pill.pill-red-lt{color:#b4232a}
+
+/* Modo oscuro: tarjeta de empleo seleccionada (fondo verde oscuro) */
+html[data-theme="dark"] .selected-job-card .job-row-author,
+html[data-theme="dark"] .selected-job-card .job-row-desc,
+html[data-theme="dark"] .selected-job-card span:not([class*="pill"]):not([class*="match"]){color:#d1fae5}

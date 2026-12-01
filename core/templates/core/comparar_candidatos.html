@@ -104,9 +104,7 @@
           </a>
           
           {% if c.solicitud.estado in 'pendiente,en_revision' %}
-            <a href="{% url 'cambiar_estado_solicitud' c.solicitud.pk 'aceptado' %}?next={{ request.path }}" class="btn btn-y btn-xs btn-full" style="justify-content:center;">
-              <i class="bi bi-check-circle"></i> Pre-Aceptar Candidato
-            </a>
+            <form method="post" action="{% url 'cambiar_estado_solicitud' c.solicitud.pk 'aceptado' %}" style="display:block;">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="btn btn-y btn-xs btn-full" style="justify-content:center;;cursor:pointer;"><i class="bi bi-check-circle"></i> Pre-Aceptar Candidato</button></form>
           {% elif c.solicitud.estado == 'aceptado' %}
             <a href="{% url 'crear_contrato_digital' c.solicitud.pk %}" class="btn btn-g btn-xs btn-full" style="justify-content:center;">
               🤝 Contratar y Escrow

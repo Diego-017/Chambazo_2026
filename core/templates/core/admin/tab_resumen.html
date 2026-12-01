@@ -1,0 +1,99 @@
+{% load l10n %}{% localize off %}
+<div class="adm-bar">
+  <div class="adm-seg" role="group" aria-label="Periodo">
+    {% for d in dash_periodos %}<a href="?tab=resumen&dias={{ d }}" class="{% if d == dash_dias %}on{% endif %}" {% if d == dash_dias %}aria-current="true"{% endif %}>{{ d }} días</a>{% endfor %}
+  </div>
+  <span class="adm-s">Cambios comparados con los {{ dash_dias }} días anteriores</span>
+</div>
+
+<div class="adm-kpi-row">
+  {% for k in dash_kpis %}
+  <div class="adm-kcard t{{ forloop.counter }}">
+    <span class="ic"><i class="bi {{ k.icono }}" aria-hidden="true"></i></span>
+    <div class="tx">
+      <span class="l">{{ k.etiqueta }}</span>
+      <span class="v">{{ k.valor }}</span>
+      <span class="d {{ k.delta.tono }}"><i class="bi {{ k.delta.icono }}" aria-hidden="true"></i>{{ k.delta.texto }}</span>
+    </div>
+    {% if k.spark %}<svg class="sp" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ k.spark }}"/></svg>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% include 'core/_checklist.html' %}
+
+<div class="adm-row2">
+  <div class="adm-card">
+    {% with g=dash_actividad %}
+    <div class="adm-card-hd"><div><h2>Actividad diaria</h2><p>Últimos {{ dash_dias }} días</p></div>
+      <div class="adm-legend">{% for s in g.series %}<span><i class="sw {{ s.clase }}"></i>{{ s.nombre }} <b>{{ s.total }}</b></span>{% endfor %}</div></div>
+    {% if g.hay %}
+    <div class="adm-chart-wrap"><svg class="adm-chart" style="min-width:560px" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="Gráfica de actividad diaria: postulaciones y usuarios nuevos">
+      {% for l in g.grid %}<line class="gl" x1="{{ g.izq }}" x2="{{ g.der }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text class="ax" x="{{ g.izq|add:'-6' }}" y="{{ l.y }}" text-anchor="end" dy="4">{{ l.texto }}</text>{% endfor %}
+      {% for s in g.series %}<path class="ar {{ s.clase }}" d="{{ s.area }}"/><polyline class="ln {{ s.clase }}" points="{{ s.puntos }}"/>{% endfor %}
+      {% for e in g.etiquetas %}<text class="ax" x="{{ e.x }}" y="{{ g.base|add:'16' }}" text-anchor="{% if e.fin %}end{% else %}middle{% endif %}">{{ e.texto }}</text>{% endfor %}
+      {% for z in g.zonas %}<rect class="hz" x="{{ z.x }}" y="0" width="{{ z.w }}" height="{{ g.base }}"><title>{{ z.texto }}</title></rect>{% endfor %}
+    </svg></div>
+    {% else %}<div class="adm-empty"><b>Sin actividad en este periodo</b>Cuando haya registros o postulaciones se dibujarán aquí.</div>{% endif %}
+    {% endwith %}
+  </div>
+
+  <div class="adm-card adm-flush">
+    <div class="adm-card-hd"><div><h2>Pendiente de hoy</h2></div>
+      <span class="adm-tag {% if atencion_total %}warn{% else %}ok{% endif %}">{% if atencion_total %}{{ atencion_total }} por atender{% else %}Todo al día{% endif %}</span></div>
+    <div class="adm-todo">
+      {% for a in atencion %}
+      <a class="adm-todo-row{% if a.n == 0 %} zero{% endif %}" href="{% url 'panel_admin' %}?tab={{ a.tab }}">
+        <i class="bi {{ a.icono }}" aria-hidden="true"></i>
+        <span class="n">{{ a.n }}</span>
+        <span class="t">{{ a.texto }}</span>
+        <span class="go">{% if a.n %}Revisar{% endif %}<i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="adm-row3">
+  <div class="adm-card">
+    {% with g=dash_dinero_meses %}
+    <div class="adm-card-hd"><div><h2>Dinero liberado</h2><p>Por mes, últimos 6 meses</p></div></div>
+    {% if g.hay %}
+    <svg class="adm-chart" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="Dinero liberado por mes">
+      {% for l in g.grid %}<line class="gl" x1="{{ g.izq }}" x2="{{ g.der }}" y1="{{ l.y }}" y2="{{ l.y }}"/><text class="ax" x="{{ g.izq|add:'-6' }}" y="{{ l.y }}" text-anchor="end" dy="4">{{ l.texto }}</text>{% endfor %}
+      {% for b in g.barras %}<rect class="bar" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"><title>{{ b.mes }}: {{ b.valor }}</title></rect><text class="ax" x="{{ b.cx }}" y="{{ g.base|add:'16' }}" text-anchor="middle">{{ b.mes }}</text>{% endfor %}
+    </svg>
+    {% else %}<div class="adm-empty"><b>Aún no se libera dinero</b>Aparecerá cuando un contratista apruebe un trabajo.</div>{% endif %}
+    {% endwith %}
+  </div>
+
+  <div class="adm-card">
+    <div class="adm-card-hd"><div><h2>Ofertas por oficio</h2><p>Ofertas activas, top 6</p></div></div>
+    {% for c in dash_categorias %}
+    <div class="adm-hbar"><span class="nm">{{ c.nombre }}</span><span class="tr"><span style="width:{{ c.pct }}%"></span></span><b>{{ c.n }}</b></div>
+    {% empty %}<div class="adm-empty"><b>Sin ofertas activas</b></div>{% endfor %}
+  </div>
+
+  <div class="adm-card">
+    <div class="adm-card-hd"><div><h2>Postulaciones</h2><p>Por estado</p></div></div>
+    {% if dash_estados %}
+    <div class="adm-donut-wrap">
+      <div class="adm-donut" style="background:{{ dash_donut }}" role="img" aria-label="Postulaciones por estado"><div><b>{{ dash_total_sol }}</b><small>en total</small></div></div>
+      <ul class="adm-dleg">{% for e in dash_estados %}<li><i class="sw e-{{ e.clave }}"></i>{{ e.nombre }}<b>{{ e.n }}</b></li>{% endfor %}</ul>
+    </div>
+    {% else %}<div class="adm-empty"><b>Aún no hay postulaciones</b></div>{% endif %}
+  </div>
+</div>
+
+<div class="adm-card adm-flush">
+  <div class="adm-card-hd"><div><h2>Totales</h2></div><a class="adm-link-quiet" href="{% url 'panel_admin' %}?tab=escrow">Ver dinero</a></div>
+  <div class="adm-kpis six">
+    <div class="adm-kpi"><span class="l">Guardado en Chambazo</span><span class="v">${{ escrow_retenido|floatformat:2 }}</span><span class="h">Comisión est. 5%: ${{ comision_estimada }}</span></div>
+    <div class="adm-kpi"><span class="l">Entregado a trabajadores</span><span class="v">${{ escrow_liberado|floatformat:2 }}</span></div>
+    <div class="adm-kpi"><span class="l">Trabajadores</span><span class="v">{{ total_trabajadores }}</span></div>
+    <div class="adm-kpi"><span class="l">Contratistas</span><span class="v">{{ total_contratistas }}</span></div>
+    <div class="adm-kpi"><span class="l">Ofertas activas</span><span class="v">{{ trabajos_activos }}</span></div>
+    <div class="adm-kpi"><span class="l">Trabajos terminados</span><span class="v">{{ trabajos_completados }}</span></div>
+  </div>
+</div>
+{% endlocalize %}

@@ -1,0 +1,24 @@
+<div class="adm-card" data-tour="seguridad">
+  <div class="adm-card-hd"><div><h2>Seguridad de tu cuenta</h2><p>Tú manejas dinero y datos de otras personas: cuida tu acceso.</p></div></div>
+  <div class="adm-list">
+    {% if admin_2fa_activo %}
+    <div class="adm-row"><div><div class="adm-t">Verificación en 2 pasos activa</div><div class="adm-s">Al iniciar sesión te pedimos un código de 6 dígitos enviado a tu correo.</div></div><span class="adm-tag ok">Activa</span></div>
+    {% else %}
+    <div class="adm-row" style="border-color:rgba(245,158,11,.6);"><div><div class="adm-t">Verificación en 2 pasos apagada</div><div class="adm-s">Actívala para que nadie pueda entrar solo con tu contraseña.</div></div><a class="adm-btn adm-btn-warn" href="{% url 'configuracion_sistema' %}">Activar ahora</a></div>
+    {% endif %}
+    <div class="adm-row"><div><div class="adm-t">Protección contra envíos falsos (CSRF)</div><div class="adm-s">Cada formulario lleva una llave única.</div></div><span class="adm-tag ok">Activa</span></div>
+    <div class="adm-row"><div><div class="adm-t">Contraseñas cifradas</div><div class="adm-s">Se guardan con PBKDF2-SHA256, no se pueden leer.</div></div><span class="adm-tag ok">Activa</span></div>
+    <div class="adm-row"><div><div class="adm-t">Suspensión automática</div><div class="adm-s">Con 3 strikes una cuenta se suspende sola.</div></div><span class="adm-tag info">3 strikes</span></div>
+  </div>
+</div>
+<div class="adm-card" data-tour="sesion"><div class="adm-s">Sesión de <b>{{ user.get_full_name|default:user.username }}</b> · {{ user.email }} · Último ingreso: {{ user.last_login|date:"d/m/Y H:i" }}</div></div>
+
+<div class="adm-card" data-tour="respaldo">
+  <div class="adm-card-hd"><div><h2>Respaldo de la base de datos</h2><p>Una copia de todo (usuarios, ofertas, dinero). Haz una antes de cambios grandes y guárdala fuera de esta computadora.</p></div>
+    {% if user.is_superuser %}<form class="adm-form" method="POST" action="{% url 'admin_respaldar' %}">{% csrf_token %}<button class="adm-btn adm-btn-ok" type="submit"><i class="bi bi-hdd"></i> Hacer respaldo ahora</button></form>{% endif %}</div>
+  <div class="adm-list">
+    {% for r in respaldos %}<div class="adm-row"><div><div class="adm-t">{{ r.nombre }}</div><div class="adm-s">{{ r.fecha|date:"d/m/Y H:i" }} · {{ r.mb }} MB</div></div></div>
+    {% empty %}<div class="adm-empty"><b>Aún no hay respaldos</b>{% if user.is_superuser %}Toca el botón verde para crear el primero.{% else %}Pídele a una cuenta con acceso total que haga uno.{% endif %}</div>{% endfor %}
+  </div>
+  <p class="adm-s" style="margin:12px 0 0;">Se guardan en la carpeta <code>backups</code> del proyecto (los últimos 14). Para automatizarlo: <code>python manage.py respaldar_bd</code>.</p>
+</div>

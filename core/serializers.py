@@ -25,6 +25,17 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'completitud_perfil', 'estrellas'
         ]
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        req = self.context.get('request')
+        u = getattr(req, 'user', None)
+        if not (u and u.is_authenticated and (u.is_staff or u.id == instance.user_id)):
+            for campo in ('telefono', 'lat', 'lng'):
+                data.pop(campo, None)
+            if isinstance(data.get('user'), dict):
+                data['user'].pop('email', None)
+        return data
+
 
 class GaleriaItemSerializer(serializers.ModelSerializer):
     usuario_nombre = serializers.CharField(source='usuario.get_full_name', read_only=True)

@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load l10n %}
 {% block title %}Buscar empleos{% endblock %}
 {% block extra_head %}
 <!-- Leaflet already loaded in base.html -->
@@ -6,6 +7,7 @@
 {% block body %}
 {% include 'core/_sidebar_trabajador.html' %}
 
+{% include 'core/_checklist.html' %}
 <div class="page-hd">
   <div>
     <h1>Buscar empleos</h1>
@@ -185,6 +187,8 @@
 
 <script>
 function seleccionarTrabajoSplit(id, titulo, precio, cat, empresa, ubicacion, desc, horario, herramientas, urlDetalle, urlAplicar) {
+  // En celular no hay panel al lado: abrir el detalle completo
+  if (window.matchMedia('(max-width:768px)').matches) { window.location.href = urlDetalle; return; }
   // Quitar estilos seleccionados
   document.querySelectorAll('.job-split-item').forEach(el => {
     el.style.borderColor = '#e2e8f0';
@@ -214,7 +218,7 @@ function seleccionarTrabajoSplit(id, titulo, precio, cat, empresa, ubicacion, de
 <script>
 const TRABAJOS_MAP = [
   {% for t in trabajos %}{% if t.lat and t.lng %}
-  { lat:{{ t.lat }}, lng:{{ t.lng }}, titulo:"{{ t.titulo|escapejs }}", empresa:"{{ t.contratista.profile.nombre_display|escapejs }}",
+  { lat:{{ t.lat|unlocalize }}, lng:{{ t.lng|unlocalize }}, titulo:"{{ t.titulo|escapejs }}", empresa:"{{ t.contratista.profile.nombre_display|escapejs }}",
     precio:"${{ t.presupuesto }}", url:"{% url 'trabajo_detalle' t.pk %}", urgente:{{ t.es_urgente|yesno:'true,false' }} },
   {% endif %}{% endfor %}
 ];

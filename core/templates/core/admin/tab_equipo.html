@@ -1,0 +1,14 @@
+<div class="adm-card" data-tour="equipo">
+  <div class="adm-card-hd"><div><h2>Personas con acceso de administración</h2><p>Cuántos pueden entrar a este panel.</p></div><span class="adm-tag info">{{ staff_users|length }} persona{{ staff_users|length|pluralize }}</span></div>
+  <div class="adm-table-wrap"><table class="adm-table">
+    <thead><tr><th>Persona</th><th>Correo</th><th>Tipo de acceso</th><th>Último ingreso</th></tr></thead>
+    <tbody>
+      {% for u in staff_users %}
+      <tr><td><b>{{ u.get_full_name|default:u.username }}</b></td><td>{{ u.email|default:"—" }}</td>
+        <td><span class="adm-tag {% if u.is_superuser %}ok{% else %}info{% endif %}">{% if u.is_superuser %}Acceso total{% else %}Administrador{% endif %}</span></td>
+        <td>{{ u.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="adm-s" style="margin:12px 0 0;">Para dar o quitar acceso usa el panel técnico (Django) o el comando <code>crear_admin</code>.</p>
+</div>

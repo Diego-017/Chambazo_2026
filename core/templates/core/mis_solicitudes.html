@@ -55,7 +55,7 @@
         </div>
         {% endif %}
       </td>
-      <td>
+      <td data-label="Modalidad">
         <div style="display:flex; flex-direction:column; gap:4px;">
           <span class="pill" style="background:var(--bg); border:1px solid var(--border); color:var(--mid); padding:2px 8px; font-size:10px;">
             {{ sol.trabajo.get_modalidad_display }}
@@ -71,11 +71,11 @@
           {% endif %}
         </div>
       </td>
-      <td class="fw-700 t-green">
+      <td data-label="Tarifa" class="fw-700 t-green">
         {% if sol.tarifa_propuesta %}${{ sol.tarifa_propuesta }} USD{% else %}${{ sol.trabajo.presupuesto }} USD{% endif %}
       </td>
-      <td class="t-muted" style="font-size:0.8rem;">{{ sol.creado|date:"d/m/Y" }}</td>
-      <td style="min-width:180px;">
+      <td data-label="Fecha" class="t-muted" style="font-size:0.8rem;">{{ sol.creado|date:"d/m/Y" }}</td>
+      <td data-label="Estado" style="min-width:180px;">
         <!-- Stepper Visual de Estados (HU039) -->
         <div style="margin-bottom:4px;">
           <span class="est-badge est-{{ sol.estado }}">{{ sol.estado_label }}</span>

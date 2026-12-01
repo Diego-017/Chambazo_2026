@@ -1,0 +1,51 @@
+<div class="adm-grid g3">
+  <div class="adm-stat c-blue"><div class="adm-stat-l">Guardado en Chambazo</div><div class="adm-stat-v">${{ escrow_retenido|floatformat:2 }}</div><div class="adm-stat-h">Aún no se entrega al trabajador</div></div>
+  <div class="adm-stat c-green"><div class="adm-stat-l">Ya entregado</div><div class="adm-stat-v">${{ escrow_liberado|floatformat:2 }}</div><div class="adm-stat-h">Pagos liberados</div></div>
+  <div class="adm-stat c-amber"><div class="adm-stat-l">Liberado este mes</div><div class="adm-stat-v">${{ ingresos_mes|floatformat:2 }}</div><div class="adm-stat-h">Desde el día 1</div></div>
+</div>
+
+<div class="adm-card" data-tour="retiros">
+  <div class="adm-card-hd"><div><h2>Retiros pedidos por trabajadores</h2><p>1) Haz la transferencia en tu banco. 2) Toca “Confirmar”. El trabajador recibe un aviso.</p></div>
+    <span class="adm-tag {% if badge_retiros %}warn{% else %}ok{% endif %}">{{ badge_retiros }} por transferir</span></div>
+  <form method="GET" class="adm-filters" role="search">
+    <input type="hidden" name="tab" value="escrow">
+    <div class="adm-field adm-search"><label for="fRet">Buscar</label><input id="fRet" type="search" name="r_q" value="{{ f_r_q }}" placeholder="Nombre, usuario o cuenta…"></div>
+    <div class="adm-field"><label for="fRetE">Estado</label><select id="fRetE" name="r_estado"><option value="">Todos</option><option value="pendiente" {% if f_r_estado == 'pendiente' %}selected{% endif %}>Por transferir</option><option value="completado" {% if f_r_estado == 'completado' %}selected{% endif %}>Transferidos</option></select></div>
+    <button class="adm-btn adm-btn-ok" type="submit">Buscar</button>
+    {% if f_r_q or f_r_estado %}<a class="adm-btn" href="?tab=escrow">Quitar filtros</a>{% endif %}
+    <a class="adm-btn" href="{% url 'admin_exportar' 'retiros' %}"><i class="bi bi-download"></i> Descargar Excel</a>
+  </form>
+  <div class="adm-list" id="listaRet">
+    {% for r in retiros %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">{{ r.usuario.get_full_name|default:r.usuario.username }}</div>
+        <div class="adm-s">{{ r.get_metodo_display }} · Cuenta: <code>{{ r.cuenta_destino }}</code> · {{ r.creado|date:"d/m/Y H:i" }}</div>
+      </div></div>
+      <div class="adm-actions">
+        <span class="adm-money">${{ r.monto|floatformat:2 }}</span>
+        {% if r.estado == 'pendiente' %}
+        <form class="adm-form" method="POST" action="{% url 'admin_confirmar_retiro' r.id %}" data-confirm="Confirma solo si ya hiciste la transferencia de ${{ r.monto|floatformat:2 }} a la cuenta {{ r.cuenta_destino }}. Se le avisará a {{ r.usuario.get_full_name|default:r.usuario.username }}." data-confirm-title="¿Ya transferiste este dinero?" data-confirm-ok="Sí, ya lo transferí">{% csrf_token %}<button class="adm-btn adm-btn-ok" type="submit">Confirmar</button></form>
+        {% else %}<span class="adm-tag ok">Transferido</span>{% endif %}
+      </div>
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin retiros</b>Cuando un trabajador pida retirar dinero, aparecerá aquí.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=retiros %}
+</div>
+
+<div class="adm-card" data-tour="libro">
+  <div class="adm-card-hd"><div><h2>Libro de movimientos</h2><p>Cada pago que entra o sale del dinero guardado.</p></div><a class="adm-btn" href="{% url 'admin_exportar' 'movimientos' %}"><i class="bi bi-download"></i> Descargar Excel</a></div>
+  <div class="adm-list">
+    {% for tx in ledger %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">{% if tx.solicitud %}{{ tx.solicitud.trabajo.titulo }}{% else %}Movimiento #{{ tx.id }}{% endif %}</div>
+        <div class="adm-s">{% if tx.solicitud %}Trabajador: {{ tx.solicitud.trabajador.get_full_name|default:tx.solicitud.trabajador.username }} · {% endif %}{{ tx.creado|date:"d/m/Y H:i" }}</div>
+      </div></div>
+      <div class="adm-actions"><span class="adm-money">${{ tx.monto|floatformat:2 }}</span><span class="adm-tag {% if tx.estado == 'liberado' %}ok{% else %}info{% endif %}">{{ tx.estado|capfirst }}</span></div>
+    </div>
+    {% empty %}<div class="adm-empty">Todavía no hay movimientos.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=ledger %}
+</div>

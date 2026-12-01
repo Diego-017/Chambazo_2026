@@ -326,6 +326,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/espacios.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/tema_fix.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/contraste.css' %}?v=7">
 </head>
 <body>
 {% if messages %}
@@ -343,7 +346,7 @@
 
 {% block header %}{% endblock %}
 
-{% include 'core/_onboarding_modal.html' %}
+{% include 'core/_tutorial.html' %}
 
 {% block body %}{% endblock %}
 

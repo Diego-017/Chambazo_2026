@@ -1,0 +1,39 @@
+<div class="adm-2col">
+  <div class="adm-card" data-tour="pases">
+    <div class="adm-card-hd"><div><h2>Pases QR emitidos</h2><p>Quién entra a qué obra o residencial.</p></div></div>
+    <div class="adm-filters"><div class="adm-field adm-search"><label for="fQr">Buscar en esta página</label><input id="fQr" type="search" data-adm-filter="#listaQr" placeholder="Código, nombre o lugar…"></div><span class="adm-s" data-adm-count="#listaQr"></span></div>
+    <div class="adm-list" id="listaQr">
+      {% for p in pases %}
+      <div class="adm-row">
+        <div class="adm-row-main"><div>
+          <div class="adm-t">{{ p.codigo }}</div>
+          <div class="adm-s">{{ p.trabajador.get_full_name|default:p.trabajador.username }} · {{ p.destino }} · {{ p.get_modalidad_ingreso_display }}</div>
+        </div></div>
+        <span class="adm-tag {% if p.estado == 'vencido' %}bad{% elif p.estado == 'en_obra' %}ok{% else %}info{% endif %}">{{ p.get_estado_display }}</span>
+      </div>
+      {% empty %}<div class="adm-empty"><b>Sin pases</b>Aún no se ha emitido ninguno.</div>{% endfor %}
+    </div>
+    {% include 'core/admin/_pag.html' with page=pases %}
+  </div>
+  <div class="adm-card" data-tour="constancia">
+    <div class="adm-card-hd"><div><h2>Validar una constancia</h2><p>Escribe el código que trae la constancia y comprueba que es real.</p></div></div>
+    <div class="adm-field"><label for="codigo_constancia_input">Código de constancia</label><input id="codigo_constancia_input" type="text" placeholder="Ej: CHZ-CONST-2026-0001" autocomplete="off"></div>
+    <div style="margin-top:12px;"><button class="adm-btn adm-btn-ok" type="button" onclick="validarConstancia()">Validar</button></div>
+    <div id="resultado_constancia" role="status" aria-live="polite" style="margin-top:14px;min-height:28px;"></div>
+  </div>
+</div>
+<script>
+function validarConstancia(){
+  var c=document.getElementById('codigo_constancia_input').value.trim();
+  var el=document.getElementById('resultado_constancia');
+  el.textContent='';
+  if(!c){el.textContent='Escribe el código de la constancia.';return;}
+  fetch('{% url "admin_validar_constancia_api" %}?codigo='+encodeURIComponent(c))
+  .then(function(r){return r.json();}).then(function(d){
+    var box=document.createElement('div');
+    box.className='adm-info'+(d.valida?'':' adm-warn');
+    box.textContent=d.valida?('✓ Constancia válida: '+d.nombre+' · '+d.oficio+' · Obras terminadas: '+d.obras):'✕ No encontramos ese código. Revisa que esté bien escrito.';
+    el.appendChild(box);
+  }).catch(function(){el.textContent='No se pudo validar. Intenta de nuevo.';});
+}
+</script>

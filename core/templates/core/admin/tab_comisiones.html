@@ -1,0 +1,24 @@
+<div class="adm-grid g3">
+  <div class="adm-stat c-green"><div class="adm-stat-l">Comisión estimada (5%)</div><div class="adm-stat-v">${{ comision_estimada }}</div><div class="adm-stat-h">Sobre el dinero guardado actualmente</div></div>
+  <div class="adm-stat c-blue"><div class="adm-stat-l">Total liberado</div><div class="adm-stat-v">${{ escrow_liberado|floatformat:2 }}</div><div class="adm-stat-h">Pagos entregados a trabajadores</div></div>
+  <div class="adm-stat c-amber"><div class="adm-stat-l">Facturas DTE</div><div class="adm-stat-v">{{ dte_total }}</div><div class="adm-stat-h">Registradas en el sistema</div></div>
+</div>
+<div class="adm-card" data-tour="facturas">
+  <div class="adm-card-hd"><div><h2>Facturas electrónicas (DTE)</h2><p>Comprobantes para Hacienda, del más nuevo al más antiguo.</p></div></div>
+  <form method="GET" class="adm-filters" role="search">
+    <input type="hidden" name="tab" value="comisiones">
+    <div class="adm-field adm-search"><label for="fDte">Buscar</label><input id="fDte" type="search" name="dq" value="{{ f_dq }}" placeholder="Número o concepto…"></div>
+    <button class="adm-btn adm-btn-ok" type="submit">Buscar</button>
+    {% if f_dq %}<a class="adm-btn" href="?tab=comisiones">Quitar filtro</a>{% endif %}
+    <a class="adm-btn" href="{% url 'admin_exportar' 'facturas' %}"><i class="bi bi-download"></i> Descargar Excel</a>
+  </form>
+  <div class="adm-list" id="listaDte">
+    {% for dte in dte_lista %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div><div class="adm-t">{{ dte.numero_dte }}</div><div class="adm-s">{{ dte.creado|date:"d/m/Y" }} · {{ dte.concepto }}</div></div></div>
+      <div class="adm-actions"><span class="adm-money">${{ dte.monto|floatformat:2 }}</span><span class="adm-tag info">{{ dte.estado }}</span></div>
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin facturas todavía</b>Aparecerán aquí cuando se emitan.</div>{% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=dte_lista %}
+</div>

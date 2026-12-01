@@ -1888,3 +1888,31 @@ body.dark-mode .sol-status-completado{ background: rgba(16,185,129,0.25) !import
   color: #ffffff !important;
   background: rgba(255, 255, 255, 0.12) !important;
 }
+
+/* ═══════════════ Móvil: nada se sale de la pantalla y todo se toca cómodo ═══════════════ */
+@media (max-width:768px){
+  .app-content{min-width:0;max-width:100vw;overflow-x:hidden}
+  /* Cuadrículas con columnas fijas: una sola columna (o dos para cifras sueltas) */
+  .app-content [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+  .app-content [style*="repeat(4,1fr)"],.app-content [style*="repeat(3,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .app-content [style*="grid-template-columns"]>*{min-width:0}
+  .feed-wrapper{grid-template-columns:minmax(0,1fr)!important}
+  .feed-wrapper>*{min-width:0}
+  .app-content .layout-2col,.app-content .layout-2col-rev{grid-template-columns:minmax(0,1fr)!important}
+  /* Buscar empleos: en celular la tarjeta abre el detalle, no hay panel al lado */
+  #splitJobLayout>div:last-child{display:none}
+  .app-content [style*="position:sticky"]{position:static!important}
+  /* Tablas → tarjetas */
+  .data-table{display:block;border:0;background:transparent;box-shadow:none}
+  .data-table thead{display:none}
+  .data-table tbody,.data-table tr,.data-table td{display:block;width:100%;box-sizing:border-box}
+  .data-table tr{background:var(--white,#fff);border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .data-table td{padding:6px 0;border:0;min-width:0!important}
+  .data-table td[data-label]::before{content:attr(data-label);display:block;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted,#64748b);margin-bottom:2px}
+  /* Botones pequeños más grandes para el dedo */
+  .btn-xs,.btn-sm,.pub-mode-btn,.btn-feed-action,.news-filter-pill{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .app-content input[type=text],.app-content input[type=search],.app-content input[type=number],.app-content input[type=email],.app-content select,.app-content textarea{font-size:16px}
+  .app-content form[style*="display:flex"] input[type=text]{width:100%!important;min-width:0}
+  .app-content .flex-c,.app-content .flex-bc{flex-wrap:wrap}
+  img,video,canvas,iframe{max-width:100%}
+}

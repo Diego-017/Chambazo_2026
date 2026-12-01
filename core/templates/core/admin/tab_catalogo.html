@@ -1,0 +1,32 @@
+<div class="adm-card" data-tour="tarifas">
+  <div class="adm-card-hd"><div><h2>Pago sugerido por jornada</h2><p>Referencia para revisar si una oferta paga lo justo. Puedes editarla.</p></div>
+    <details class="adm-edit adm-edit-add"><summary class="adm-btn adm-btn-ok"><i class="bi bi-plus-lg"></i> Agregar oficio</summary>
+      <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'tarifa' %}">{% csrf_token %}
+        <div class="adm-field"><label>Oficio</label><input name="oficio" required maxlength="140" placeholder="Ej: Soldador industrial"></div>
+        <div class="adm-field"><label>Mínimo (USD)</label><input name="minimo" required inputmode="decimal" placeholder="30"></div>
+        <div class="adm-field"><label>Máximo (USD)</label><input name="maximo" required inputmode="decimal" placeholder="55"></div>
+        <button class="adm-btn adm-btn-ok" type="submit">Guardar</button></form></details></div>
+  <div class="adm-filters"><div class="adm-field adm-search"><label for="fCat">Buscar oficio</label><input id="fCat" type="search" data-adm-filter="#listaCat" placeholder="Ej: plomero…"></div><span class="adm-s" data-adm-count="#listaCat"></span></div>
+  <div class="adm-list" id="listaCat">
+    {% for t in tarifas %}
+    <div class="adm-row">
+      <div class="adm-t">{{ t.oficio }}</div>
+      <div class="adm-actions"><span class="adm-money">${{ t.minimo|floatformat:"-2" }} – ${{ t.maximo|floatformat:"-2" }}</span>
+        <details class="adm-edit"><summary class="adm-btn">Editar</summary>
+          <form class="adm-editform" method="POST" action="{% url 'admin_catalogo_guardar' 'tarifa' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ t.pk }}">
+            <div class="adm-field"><label>Oficio</label><input name="oficio" required maxlength="140" value="{{ t.oficio }}"></div>
+            <div class="adm-field"><label>Mínimo (USD)</label><input name="minimo" required inputmode="decimal" value="{{ t.minimo|floatformat:'2u' }}"></div>
+            <div class="adm-field"><label>Máximo (USD)</label><input name="maximo" required inputmode="decimal" value="{{ t.maximo|floatformat:'2u' }}"></div>
+            <button class="adm-btn adm-btn-ok" type="submit">Guardar cambios</button></form>
+          <form class="adm-form" method="POST" action="{% url 'admin_catalogo_borrar' 'tarifa' t.pk %}" data-confirm="Se quitará «{{ t.oficio }}» de la lista de referencia." data-confirm-title="¿Eliminar este oficio?" data-confirm-ok="Sí, eliminar" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-danger" type="submit">Eliminar</button></form>
+        </details></div>
+    </div>
+    {% empty %}<div class="adm-empty"><b>Sin oficios</b>Agrega el primero con el botón verde.</div>{% endfor %}
+  </div>
+  <p class="adm-s" style="margin:12px 0 0;">Valores en dólares (USD) por jornada de trabajo.</p>
+</div>
+<div class="adm-card" data-tour="cobertura">
+  <div class="adm-card-hd"><div><h2>Departamentos de cobertura</h2></div></div>
+  <div class="adm-chips">
+    <span class="adm-chip">San Salvador</span><span class="adm-chip">La Libertad</span><span class="adm-chip">Santa Ana</span><span class="adm-chip">San Miguel</span><span class="adm-chip">Sonsonate</span><span class="adm-chip">La Paz</span><span class="adm-chip">Usulután</span><span class="adm-chip">Ahuachapán</span><span class="adm-chip">Cuscatlán</span><span class="adm-chip">Chalatenango</span><span class="adm-chip">Morazán</span><span class="adm-chip">San Vicente</span><span class="adm-chip">La Unión</span><span class="adm-chip">Cabañas</span></div>
+</div>

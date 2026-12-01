@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+<nav class="adm-pag" aria-label="Páginas">
+  {% if page.has_previous %}<a class="adm-btn" href="?{{ page.base }}p_{{ page.clave }}={{ page.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page.number }} de {{ page.paginator.num_pages }} · {{ page.paginator.count }} en total</span>
+  {% if page.has_next %}<a class="adm-btn" href="?{{ page.base }}p_{{ page.clave }}={{ page.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}

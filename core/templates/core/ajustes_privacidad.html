@@ -4,13 +4,7 @@
 {% block title %}Privacidad y Seguridad — Chambazo{% endblock %}
 
 {% block body %}
-{% if user.profile.rol == 'contratista' %}
-  {% include 'core/_sidebar_contratista.html' %}
-{% elif user.profile.rol == 'administrador' %}
-  {% include 'core/_sidebar_admin.html' %}
-{% else %}
-  {% include 'core/_sidebar_trabajador.html' %}
-{% endif %}
+{% include 'core/_sidebar_dinamico.html' %}
 
 <main class="app-content page-enter" style="max-width:880px;margin:0 auto;padding:24px 16px;">
   <!-- Encabezado -->

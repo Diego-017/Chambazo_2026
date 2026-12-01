@@ -1,0 +1,35 @@
+<div class="adm-card" data-tour="reportes">
+  <div class="adm-card-hd"><div><h2>Reportes de usuarios</h2><p>Personas que denunciaron a otra por fraude, falta de pago u otro motivo.</p></div>
+    <a class="adm-btn" href="{% url 'admin_reportes' %}">Ver todos los reportes</a></div>
+  <div class="adm-list">
+    {% for r in reportes_recientes %}
+    <div class="adm-row">
+      <div class="adm-row-main"><div>
+        <div class="adm-t">{{ r.motivo_label }} · contra {{ r.reportado.get_full_name|default:r.reportado.username }}</div>
+        <div class="adm-s">Lo reportó {{ r.reportante.get_full_name|default:r.reportante.username }} el {{ r.creado|date:"d/m/Y" }}</div>
+      </div></div>
+      <a class="adm-btn adm-btn-ok" href="{% url 'admin_reportes' %}">Revisar</a>
+    </div>
+    {% empty %}<div class="adm-empty"><b>No hay reportes pendientes</b>Todo tranquilo.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="adm-card" data-tour="aviso">
+  <div class="adm-card-hd"><div><h2>Enviar un aviso por correo</h2><p>Llega al correo de cada persona. Escribe corto y claro.</p></div></div>
+  <form method="POST" action="{% url 'admin_enviar_push_email' %}" data-confirm="Se enviará el correo a todas las personas del grupo elegido. No se puede deshacer." data-confirm-title="¿Enviar este aviso?" data-confirm-ok="Sí, enviar">
+    {% csrf_token %}
+    <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+      <div class="adm-field"><label for="aTipo">¿Qué tipo de aviso es?</label>
+        <select id="aTipo" name="tipo"><option value="motivacional">Mensaje de ánimo</option><option value="trabajo_nuevo">🔨 Nuevas chambas</option><option value="proyecto_nuevo">🏢 Proyectos nuevos en cuadrilla</option><option value="sistema">📢 Comunicado de la plataforma</option></select></div>
+      <div class="adm-field"><label for="aRol">¿Para quién?</label>
+        <select id="aRol" name="rol"><option value="todos">Todas las personas activas</option><option value="trabajador">Solo trabajadores</option><option value="contratista">Solo contratistas y empresas</option></select></div>
+    </div>
+    <div class="adm-field" style="margin-bottom:14px;"><label for="aTit">Título del correo</label><input id="aTit" type="text" name="titulo" maxlength="120" value="¡Tu esfuerzo construye El Salvador! Nuevas oportunidades disponibles"></div>
+    <div class="adm-field" style="margin-bottom:14px;"><label for="aMsg">Mensaje</label><textarea id="aMsg" name="mensaje" rows="4">Hoy es un gran día para dar lo mejor de tus habilidades. Hay nuevas vacantes con pago protegido en todo El Salvador.</textarea></div>
+    <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+      <div class="adm-field"><label for="aBtn">Texto del botón</label><input id="aBtn" type="text" name="cta_texto" value="Ver chambas"></div>
+      <div class="adm-field"><label for="aUrl">A dónde lleva el botón</label><input id="aUrl" type="text" name="cta_url" value="/trabajos/urgentes/"></div>
+    </div>
+    <button class="adm-btn adm-btn-ok" type="submit">Enviar aviso</button>
+  </form>
+</div>

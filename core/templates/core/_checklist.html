@@ -1,0 +1,27 @@
+{# Primeros pasos con estado real. Uso: include 'core/_checklist.html' #}
+{% with c=primeros_pasos %}
+{% if c.pasos and c.avance < 100 %}
+<style>
+.chk{margin:0 0 18px;padding:16px 18px;background:var(--white);border:1px solid var(--border);border-radius:8px;color:var(--dark)}
+.chk-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.chk-hd strong{font-size:.98rem;font-weight:600}.chk-hd span{font-size:.85rem;color:var(--muted)}
+.chk-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.chk-bar div{height:100%;background:var(--green)}
+.chk ul{list-style:none;margin:0;padding:0}
+.chk li{border-bottom:1px solid var(--border)}.chk li:last-child{border-bottom:0}
+.chk a,.chk .done{display:flex;align-items:center;gap:10px;font-size:.93rem;min-height:42px;padding:6px 2px;text-decoration:none}
+.chk a{color:var(--dark)}.chk a:hover .go{text-decoration:underline}
+.chk .go{margin-left:auto;color:var(--green);font-weight:600;font-size:.85rem}
+.chk .done{color:var(--muted)}.chk .done i{color:var(--green)}.chk a i{color:var(--muted)}
+</style>
+<section class="chk" aria-label="Primeros pasos">
+  <div class="chk-hd"><strong>Primeros pasos</strong><span>{{ c.avance }}% completado</span></div>
+  <div class="chk-bar" role="progressbar" aria-valuenow="{{ c.avance }}" aria-valuemin="0" aria-valuemax="100"><div style="width:{{ c.avance }}%"></div></div>
+  <ul>
+    {% for p in c.pasos %}
+    <li>{% if p.hecho %}<span class="done"><i class="bi bi-check-circle-fill"></i><s>{{ p.texto }}</s></span>{% else %}<a href="{{ p.url }}"><i class="bi bi-circle"></i>{{ p.texto }}<span class="go">Hacer</span></a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endwith %}

@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from django.db.models import Count, Avg, Sum, Q
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -30,6 +31,7 @@ class TrabajoViewSet(viewsets.ModelViewSet):
 class UserProfileViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = UserProfile.objects.all().select_related('user')
     serializer_class = UserProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter]
     search_fields = ['user__first_name', 'user__last_name', 'ubicacion', 'empresa']
 
@@ -181,23 +183,35 @@ class CalendarioEventosAPIView(APIView):
 
 # ── Sprint 4 API Views ────────────────────────────────────────────────────────
 
+class OtpThrottle(UserRateThrottle):
+    scope = 'otp'
+
+
+def _usuario_otp(request):
+    """El código solo se pide y se valida para quien tiene sesión: nunca para un user_id enviado por otro."""
+    pedido = request.data.get('user_id')
+    if pedido not in (None, '') and str(pedido) != str(request.user.id):
+        return None
+    return request.user
+
+
 class Generate2FAAPIView(APIView):
-    """HU059 API: Genera código OTP de 6 dígitos para un usuario."""
-    permission_classes = [permissions.AllowAny]
+    """HU059 API: Genera código OTP de 6 dígitos para el usuario con sesión iniciada."""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [OtpThrottle]
 
     def post(self, request):
-        user_id = request.data.get('user_id')
-        if not user_id:
-            return Response({'error': 'user_id es requerido.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            user = User.objects.get(id=user_id)
-        except User.DoesNotExist:
-            return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+        user = _usuario_otp(request)
+        if user is None:
+            return Response({'error': 'Solo puedes pedir el código de tu propia cuenta.'}, status=status.HTTP_403_FORBIDDEN)
 
         profile = getattr(user, 'profile', None)
         if not profile:
             return Response({'error': 'Perfil no existe.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if profile.two_factor_expires and profile.two_factor_expires - timezone.now() > timedelta(minutes=4):
+            return Response({'error': 'Ya enviamos un código hace poco. Espera un minuto para pedir otro.'},
+                            status=status.HTTP_429_TOO_MANY_REQUESTS)
 
         codigo_otp = f"{secrets.randbelow(900000) + 100000}"
         profile.two_factor_code = codigo_otp
@@ -220,24 +234,18 @@ class Verify2FAAPIView(APIView):
     """HU059 API: Valida código OTP de 6 dígitos para autenticación de dos factores.
     Endpoint evaluado en Postman y Apache JMeter para pruebas de carga.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [OtpThrottle]
 
     def post(self, request):
-        user_id = request.data.get('user_id')
-        otp_code = request.data.get('otp_code', '').strip()
+        otp_code = str(request.data.get('otp_code', '')).strip()
         device_id = request.data.get('device_fingerprint', 'default-device')
 
-        if not user_id or not otp_code:
-            return Response({
-                'error': 'user_id y otp_code son requeridos.'
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            user = User.objects.get(id=user_id)
-        except User.DoesNotExist:
-            return Response({
-                'error': 'Usuario no encontrado.'
-            }, status=status.HTTP_404_NOT_FOUND)
+        if not otp_code:
+            return Response({'error': 'otp_code es requerido.'}, status=status.HTTP_400_BAD_REQUEST)
+        user = _usuario_otp(request)
+        if user is None:
+            return Response({'error': 'Solo puedes validar el código de tu propia cuenta.'}, status=status.HTTP_403_FORBIDDEN)
 
         profile = getattr(user, 'profile', None)
         if not profile:

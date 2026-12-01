@@ -1,0 +1,19 @@
+<div class="adm-card" data-tour="registro">
+  <div class="adm-card-hd"><div><h2>Qué ha hecho el equipo</h2><p>Cada aprobación, retiro, strike o descarga queda anotada aquí. Nadie puede editarla.</p></div>
+    <a class="adm-btn" href="{% url 'admin_exportar' 'auditoria' %}"><i class="bi bi-download"></i> Descargar Excel</a></div>
+  <form method="GET" class="adm-filters" role="search">
+    <input type="hidden" name="tab" value="auditoria">
+    <div class="adm-field adm-search"><label for="fAq">Buscar</label><input id="fAq" type="search" name="q" value="{{ f_q }}" placeholder="Persona, nombre o detalle…"></div>
+    <div class="adm-field"><label for="fAa">Acción</label><select id="fAa" name="accion"><option value="">Todas</option>{% for v, l in acciones_tipos %}<option value="{{ v }}" {% if f_accion == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <button class="adm-btn adm-btn-ok" type="submit">Buscar</button>
+    {% if f_q or f_accion %}<a class="adm-btn" href="?tab=auditoria">Quitar filtros</a>{% endif %}
+  </form>
+  <div class="adm-table-wrap"><table class="adm-table">
+    <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué hizo</th><th>Sobre</th><th>Detalle</th></tr></thead>
+    <tbody>
+      {% for a in acciones %}
+      <tr><td>{{ a.creado|date:"d/m/Y H:i" }}</td><td><b>{{ a.admin_nombre }}</b></td><td>{{ a.get_accion_display }}</td><td>{{ a.objeto|default:"—" }}</td><td>{{ a.detalle|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="5"><div class="adm-empty"><b>Todavía no hay acciones</b>Cuando alguien del equipo apruebe, rechace o confirme algo, aparecerá aquí.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+  {% include 'core/admin/_pag.html' with page=acciones %}
+</div>

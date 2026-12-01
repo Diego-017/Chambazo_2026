@@ -1115,3 +1115,69 @@ class VotoEncuestaFeed(models.Model):
 
     def __str__(self):
         return f"{self.usuario.username} voto {self.opcion}"
+
+
+class AccionAdmin(models.Model):
+    """Registro de auditoría: quién del equipo hizo qué y cuándo. Solo se agrega, nunca se edita."""
+    ACCIONES = [
+        ('oferta_aprobada', 'Aprobó una oferta'), ('oferta_rechazada', 'Rechazó una oferta'),
+        ('kyc_aprobado', 'Verificó una identidad'), ('kyc_corregir', 'Pidió corregir identidad'),
+        ('retiro_confirmado', 'Confirmó un retiro'), ('strike', 'Puso un strike'),
+        ('cuenta_suspendida', 'Suspendió una cuenta'), ('cuenta_reactivada', 'Reactivó una cuenta'),
+        ('cupo_extra', 'Dio cupo extra'), ('reporte_resuelto', 'Resolvió un reporte'),
+        ('reporte_desestimado', 'Desestimó un reporte'), ('aviso_enviado', 'Envió un aviso por correo'),
+        ('exportacion', 'Descargó datos (CSV)'), ('respaldo', 'Hizo un respaldo'),
+        ('tarifa_editada', 'Editó una tarifa'), ('ferreteria_editada', 'Editó una ferretería'),
+        ('ruta_editada', 'Editó una ruta'),
+        ('disputa_pago', 'Resolvió disputa: pagó al trabajador'), ('disputa_reembolso', 'Resolvió disputa: reembolsó al contratista'),
+    ]
+    creado = models.DateTimeField(auto_now_add=True, db_index=True)
+    admin = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='acciones_admin')
+    admin_nombre = models.CharField(max_length=150, blank=True)
+    accion = models.CharField(max_length=30, choices=ACCIONES, db_index=True)
+    objeto = models.CharField(max_length=200, blank=True)
+    detalle = models.TextField(blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f'{self.admin_nombre}: {self.get_accion_display()} ({self.objeto})'
+
+
+class TarifaOficio(models.Model):
+    """Pago sugerido por jornada para cada oficio (referencia para revisar ofertas). Editable desde el panel."""
+    oficio = models.CharField(max_length=140)
+    minimo = models.DecimalField(max_digits=7, decimal_places=2)
+    maximo = models.DecimalField(max_digits=7, decimal_places=2)
+    orden = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['orden', 'oficio']
+
+    def __str__(self):
+        return f'{self.oficio}: ${self.minimo}-${self.maximo}'
+
+
+class FerreteriaAliada(models.Model):
+    nombre = models.CharField(max_length=120)
+    beneficio = models.CharField(max_length=200, blank=True)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
+class RutaSugerida(models.Model):
+    titulo = models.CharField(max_length=140)
+    detalle = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return self.titulo

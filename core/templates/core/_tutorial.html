@@ -1,0 +1,109 @@
+{# Tutorial guiado por rol + botón flotante ❓ con ayuda de la pantalla actual #}
+{% if user.is_authenticated and tutorial_pasos %}
+{{ tutorial_pasos|json_script:"tutorial-data" }}
+
+<button type="button" id="ayudaBtn" class="ayuda-fab" aria-label="Abrir ayuda" aria-haspopup="dialog" onclick="abrirAyuda()">
+  <span aria-hidden="true">?</span><span class="ayuda-fab-txt">Ayuda</span>
+</button>
+
+<div id="ayudaPanel" class="ayuda-panel" role="dialog" aria-modal="true" aria-labelledby="ayudaTitulo" hidden>
+  <div class="ayuda-card">
+    <button type="button" class="ayuda-x" aria-label="Cerrar ayuda" onclick="cerrarAyuda()">✕</button>
+    <h2 id="ayudaTitulo">❓ {{ ayuda_titulo }}</h2>
+    <ul class="ayuda-lista">
+      {% for f in ayuda_frases %}<li>{{ f }}</li>{% endfor %}
+    </ul>
+    <div class="ayuda-acciones">
+      {% if tour_data %}<button type="button" class="ayuda-btn ayuda-btn-pri" onclick="cerrarAyuda(); ChzTour.menu();">🎬 ¿Cómo se usa esta página?</button>{% endif %}
+      <button type="button" class="ayuda-btn ayuda-btn-pri" onclick="cerrarAyuda(); abrirTutorial();">▶ Ver el tutorial otra vez</button>
+      <a class="ayuda-btn" href="{% url 'centro_ayuda' %}">📚 Más preguntas y respuestas</a>
+      <a class="ayuda-btn" href="{% url 'soporte_contacto' %}">💬 Hablar con una persona</a>
+    </div>
+  </div>
+</div>
+
+<div id="tutorialModal" class="tuto-overlay" role="dialog" aria-modal="true" aria-labelledby="tutoTitulo" hidden>
+  <div class="tuto-card">
+    <div class="tuto-progreso" id="tutoProgreso" aria-hidden="true"></div>
+    <div class="tuto-icono" id="tutoIcono" aria-hidden="true"></div>
+    <h2 id="tutoTitulo" class="tuto-titulo"></h2>
+    <p id="tutoTexto" class="tuto-texto"></p>
+    <div class="tuto-paso" id="tutoPaso" aria-live="polite"></div>
+    <div class="tuto-botones">
+      <button type="button" class="ayuda-btn" id="tutoAtras" onclick="tutoMover(-1)">← Atrás</button>
+      <button type="button" class="ayuda-btn ayuda-btn-pri" id="tutoSig" onclick="tutoMover(1)">Siguiente →</button>
+    </div>
+    <button type="button" class="tuto-omitir" id="tutoOmitir" onclick="tutoCerrar()">Saltar tutorial</button>
+  </div>
+</div>
+
+<style>
+.ayuda-fab{position:fixed;right:18px;bottom:18px;z-index:9000;min-height:56px;min-width:56px;padding:0 18px;border-radius:999px;border:none;background:#1FA35A;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.ayuda-fab:focus-visible,.ayuda-btn:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}
+.ayuda-fab-txt{font-size:16px}
+.ayuda-panel,.tuto-overlay{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.6);align-items:center;justify-content:center}
+.ayuda-panel:not([hidden]),.tuto-overlay:not([hidden]){display:flex}
+.ayuda-card,.tuto-card{position:relative;background:#fff;color:#0f172a;border-radius:20px;width:min(94vw,520px);max-height:92vh;overflow:auto;padding:26px;box-shadow:0 25px 50px -12px rgba(0,0,0,.35);font-size:19px;line-height:1.5}
+.ayuda-card h2{font-size:1.4rem;margin:0 36px 12px 0}
+.ayuda-x{position:absolute;top:10px;right:10px;width:48px;height:48px;border:none;border-radius:50%;background:#f1f5f9;font-size:20px;cursor:pointer}
+.ayuda-lista{padding-left:22px;margin:0 0 18px}.ayuda-lista li{margin-bottom:8px}
+.ayuda-acciones,.tuto-botones{display:flex;flex-direction:column;gap:10px}
+.tuto-botones{flex-direction:row}.tuto-botones .ayuda-btn{flex:1}
+.ayuda-btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px 16px;border-radius:14px;border:2px solid #cbd5e1;background:#fff;color:#0f172a;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+.ayuda-btn-pri{background:#1FA35A;border-color:#1FA35A;color:#fff}
+.tuto-progreso{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.tuto-progreso i{width:34px;height:8px;border-radius:6px;background:#e2e8f0}.tuto-progreso i.on{background:#1FA35A}
+.tuto-icono{font-size:64px;text-align:center;line-height:1.1}
+.tuto-titulo{font-size:1.6rem;font-weight:800;text-align:center;margin:8px 0}
+.tuto-texto{text-align:center;margin:0 0 12px}
+.tuto-paso{text-align:center;color:#64748b;font-size:15px;margin-bottom:14px}
+.tuto-omitir{display:block;margin:14px auto 0;background:none;border:none;color:#64748b;font-size:16px;text-decoration:underline;cursor:pointer;min-height:44px}
+[data-theme="dark"] .ayuda-card,[data-theme="dark"] .tuto-card{background:#1e293b;color:#f1f5f9}
+[data-theme="dark"] .ayuda-btn{background:#334155;color:#f1f5f9;border-color:#475569}
+[data-theme="dark"] .ayuda-btn-pri{background:#1FA35A;border-color:#1FA35A}
+[data-theme="dark"] .ayuda-x{background:#334155;color:#f1f5f9}
+@media (max-width:480px){.ayuda-fab-txt{display:none}.ayuda-fab{padding:0;width:56px;justify-content:center}.tuto-botones{flex-direction:column-reverse}}
+@media (prefers-reduced-motion:no-preference){.tuto-card,.ayuda-card{animation:tutoIn .25s ease-out}}
+@keyframes tutoIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+</style>
+
+<script>
+(function(){
+  var pasos=JSON.parse(document.getElementById('tutorial-data').textContent);
+  var i=0, ultimoFoco=null;
+  var $=function(id){return document.getElementById(id);};
+  function mostrar(el){ultimoFoco=document.activeElement;el.hidden=false;var b=el.querySelector('button,a');if(b)b.focus();}
+  function ocultar(el){el.hidden=true;if(ultimoFoco&&ultimoFoco.focus)ultimoFoco.focus();}
+  function pintar(){
+    var p=pasos[i];
+    $('tutoIcono').textContent=p.icono;$('tutoTitulo').textContent=p.titulo;$('tutoTexto').textContent=p.texto;
+    $('tutoPaso').textContent='Paso '+(i+1)+' de '+pasos.length;
+    $('tutoProgreso').innerHTML=pasos.map(function(_,k){return '<i class="'+(k<=i?'on':'')+'"></i>';}).join('');
+    $('tutoAtras').style.visibility=i===0?'hidden':'visible';
+    $('tutoSig').textContent=i===pasos.length-1?'¡Listo, empezar! ✓':'Siguiente →';
+    $('tutoOmitir').style.display=i===pasos.length-1?'none':'block';
+  }
+  window.tutoMover=function(d){
+    if(d>0&&i===pasos.length-1){window.tutoCerrar();return;}
+    i=Math.max(0,Math.min(pasos.length-1,i+d));pintar();
+  };
+  window.abrirTutorial=function(){i=0;pintar();mostrar($('tutorialModal'));};
+  window.tutoCerrar=function(){
+    ocultar($('tutorialModal'));
+    fetch('{% url "completar_tutorial" %}',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}'}}).catch(function(){});
+  };
+  window.abrirAyuda=function(){mostrar($('ayudaPanel'));};
+  window.cerrarAyuda=function(){ocultar($('ayudaPanel'));};
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){if(!$('ayudaPanel').hidden)cerrarAyuda();else if(!$('tutorialModal').hidden)tutoCerrar();}
+    if(!$('tutorialModal').hidden){if(e.key==='ArrowRight')tutoMover(1);if(e.key==='ArrowLeft')tutoMover(-1);}
+  });
+  {% if tutorial_auto %}document.addEventListener('DOMContentLoaded',abrirTutorial);{% endif %}
+})();
+</script>
+{% if tour_data and not tab_activa %}
+{{ tour_data|json_script:"tour-data" }}
+<link rel="stylesheet" href="/static/css/tour.css?v=3">
+<script src="/static/js/tour.js?v=3" defer></script>
+{% endif %}
+{% endif %}

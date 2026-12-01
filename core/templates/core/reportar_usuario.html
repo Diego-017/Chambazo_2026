@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% block title %}Reportar usuario · Chambazo{% endblock %}
 {% block body %}
-{% if request.user.profile.rol == 'administrador' %}{% include 'core/_sidebar_admin.html' %}{% elif request.user.profile.rol == 'contratista' %}{% include 'core/_sidebar_contratista.html' %}{% else %}{% include 'core/_sidebar_trabajador.html' %}{% endif %}
+{% include 'core/_sidebar_dinamico.html' %}
 
 <div class="page-hd">
   <div><h1>Reportar usuario</h1><p>Estás reportando a {{ reportado.get_full_name|default:reportado.username }}</p></div>

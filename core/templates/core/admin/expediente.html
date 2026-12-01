@@ -1,0 +1,33 @@
+<p><a class="adm-lnk" href="?tab=disputas">← Volver a disputas</a></p>
+{% if disputas %}
+{% for d in disputas %}
+<div class="adm-card" {% if forloop.first %}data-tour="exp"{% endif %}>
+  <div class="adm-card-hd"><div><h2>Disputa #{{ d.id }} · {{ d.solicitud.trabajo.titulo }}</h2><p>Abierta el {{ d.creado|date:"d/m/Y H:i" }} por {{ d.creado_por.get_full_name|default:d.creado_por.username }}</p></div>
+    <span class="adm-tag warn">{{ d.get_estado_display }}</span></div>
+  <div class="adm-2col">
+    <div>
+      <div class="adm-list">
+        <div class="adm-row"><div class="adm-s">Contratista</div><b>{{ d.solicitud.trabajo.contratista.get_full_name|default:d.solicitud.trabajo.contratista.username }}</b></div>
+        <div class="adm-row"><div class="adm-s">Trabajador</div><b>{{ d.solicitud.trabajador.get_full_name|default:d.solicitud.trabajador.username }}</b></div>
+        <div class="adm-row"><div class="adm-s">Dinero guardado</div><span class="adm-money">${{ d.solicitud.escrow.monto|default:"0.00" }}</span></div>
+      </div>
+      <div class="adm-note" style="margin-top:12px;"><b>Motivo del reclamo</b><br>{{ d.motivo }}</div>
+    </div>
+    <div>
+      <p class="adm-s" style="margin:0 0 6px;"><b>Pruebas</b></p>
+      {% if d.evidencia_imagen %}<a href="{{ d.evidencia_imagen.url }}" target="_blank" rel="noopener"><img class="adm-ev" src="{{ d.evidencia_imagen.url }}" alt="Evidencia adjunta"></a>{% endif %}
+      <div class="adm-evrow">{% for ev in d.solicitud.evidencias.all %}<a href="{{ ev.imagen.url }}" target="_blank" rel="noopener"><img src="{{ ev.imagen.url }}" alt="{{ ev.descripcion }}" title="{{ ev.descripcion }}"></a>{% empty %}{% if not d.evidencia_imagen %}<span class="adm-s">No subieron fotos.</span>{% endif %}{% endfor %}</div>
+    </div>
+  </div>
+  <form class="adm-dictamen" method="POST" action="{% url 'resolver_disputa' d.pk %}">{% csrf_token %}
+    <div class="adm-field"><label for="dic{{ d.pk }}">Tu dictamen (se le explica a las dos partes)</label><input id="dic{{ d.pk }}" name="resolucion_comentario" required maxlength="500" placeholder="Ej: Las fotos muestran que el trabajo quedó completo."></div>
+    <div class="adm-actions">
+      <button class="adm-btn adm-btn-warn" type="submit" name="resolucion" value="reembolso" onclick="return confirm('Se le devolverá el dinero al contratista y la postulación se cancela. No se puede deshacer. ¿Continuar?')"><i class="bi bi-arrow-counterclockwise"></i> Devolver al contratista</button>
+      <button class="adm-btn adm-btn-ok" type="submit" name="resolucion" value="liberar" onclick="return confirm('Se le entregará el dinero al trabajador y el trabajo se marca como completado. No se puede deshacer. ¿Continuar?')"><i class="bi bi-cash-coin"></i> Pagar al trabajador</button>
+    </div>
+  </form>
+</div>
+{% endfor %}
+{% else %}
+<div class="adm-card"><div class="adm-empty"><b>Sin disputas abiertas</b>Cuando alguien abra un reclamo, aparecerá aquí.</div></div>
+{% endif %}

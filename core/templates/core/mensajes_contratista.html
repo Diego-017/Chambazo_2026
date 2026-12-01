@@ -1,4 +1,6 @@
 {% extends 'core/base.html' %}
+{% load l10n %}
+{% load static %}
 {% block title %}Mensajes y Chat — Panel Contratista{% endblock %}
 
 {% block extra_head %}
@@ -568,6 +570,8 @@
     font-weight: 700;
   }
 </style>
+<link rel="stylesheet" href="{% static 'css/mensajes_tema.css' %}?v=1">
+<script src="{% static 'js/chat_altura.js' %}?v=1" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -731,7 +735,7 @@
           {% if msg.lat and msg.lng %}
             <div class="mt-6 p-8" style="background: rgba(0,0,0,0.04); border-radius: 6px; font-size: 0.78rem;">
               📍 <strong>{{ msg.ubicacion_nombre|default:"Ubicación en obra" }}</strong><br>
-              <a href="https://maps.google.com/?q={{ msg.lat }},{{ msg.lng }}" target="_blank" style="color: #0284c7; font-weight: 700;">Ver mapa satelital</a>
+              <a href="https://maps.google.com/?q={{ msg.lat|unlocalize }},{{ msg.lng|unlocalize }}" target="_blank" style="color: #0284c7; font-weight: 700;">Ver mapa satelital</a>
             </div>
           {% endif %}
 

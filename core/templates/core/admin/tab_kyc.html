@@ -1,0 +1,38 @@
+<div class="adm-card" data-tour="kyc">
+  <div class="adm-card-hd"><div><h2>Identidades por verificar</h2><p>Abre las fotos, compara la cara con la selfie y revisa que el DUI se lea bien.</p></div>
+    <span class="adm-tag {% if kyc_pendientes.paginator.count %}warn{% else %}ok{% endif %}">{{ kyc_pendientes.paginator.count }} pendiente{{ kyc_pendientes.paginator.count|pluralize }}</span></div>
+  <div class="adm-list">
+    {% for prof in kyc_pendientes %}
+    {% with n=prof.user.get_full_name|default:prof.user.username %}
+    <div class="adm-row">
+      <div class="adm-row-main">
+        <div class="adm-av" aria-hidden="true">{{ n|slice:":1"|upper }}</div>
+        <div>
+          <div class="adm-t">{{ n }} <span class="adm-tag info">{{ prof.rol|capfirst }}</span></div>
+          <div class="adm-s">DUI: {{ prof.dui|default:"sin registrar" }} · {{ prof.ubicacion|default:"sin ubicación" }} · Registrado el {{ prof.user.date_joined|date:"d/m/Y" }}</div>
+          <div class="adm-docs">
+            {% if prof.doc_frontal %}<a href="{{ prof.doc_frontal.url }}" target="_blank" rel="noopener" title="DUI frente"><img src="{{ prof.doc_frontal.url }}" alt="DUI frente de {{ n }}"></a>{% else %}<a>Sin frente</a>{% endif %}
+            {% if prof.doc_reverso %}<a href="{{ prof.doc_reverso.url }}" target="_blank" rel="noopener" title="DUI reverso"><img src="{{ prof.doc_reverso.url }}" alt="DUI reverso de {{ n }}"></a>{% else %}<a>Sin reverso</a>{% endif %}
+            {% if prof.selfie %}<a href="{{ prof.selfie.url }}" target="_blank" rel="noopener" title="Selfie"><img src="{{ prof.selfie.url }}" alt="Selfie de {{ n }}"></a>{% else %}<a>Sin selfie</a>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="adm-actions">
+        <form class="adm-form" method="POST" action="{% url 'admin_moderar_kyc' prof.user.id 'aprobar' %}">{% csrf_token %}<button class="adm-btn adm-btn-ok" type="submit">Aprobar identidad</button></form>
+        <form class="adm-form" method="POST" action="{% url 'admin_moderar_kyc' prof.user.id 'rechazar' %}">{% csrf_token %}
+          <select class="adm-select" name="motivo" aria-label="Motivo de la corrección">
+            <option value="Las fotos del documento no se ven claras. Súbelas de nuevo.">Foto borrosa</option>
+            <option value="El número de DUI no coincide con tus datos.">DUI no coincide</option>
+            <option value="Falta la selfie sosteniendo tu documento.">Falta la selfie</option>
+          </select>
+          <button class="adm-btn adm-btn-warn" type="submit">Pedir corrección</button>
+        </form>
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="adm-empty"><b>Sin identidades pendientes</b>Cuando alguien suba su DUI, aparecerá aquí.</div>
+    {% endfor %}
+  </div>
+  {% include 'core/admin/_pag.html' with page=kyc_pendientes %}
+</div>

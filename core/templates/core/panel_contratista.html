@@ -3,6 +3,7 @@
 {% block body %}
 {% include 'core/_sidebar_contratista.html' %}
 
+{% include 'core/_checklist.html' %}
 <div class="page-hd">
   <div>
     <h1 style="font-size:1.8rem;font-weight:800;color:#0f172a;margin:0 0 4px;">Panel principal</h1>
@@ -105,6 +106,7 @@
   <!-- SECCIÓN DE LAS 2 NUEVAS FUNCIONES (Idénticas al PDF) -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
 
+    {% if ferreteria_pendiente %}
     <!-- 1. Lista de ferretería pendiente -->
     <div style="border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,0.03);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
@@ -112,13 +114,16 @@
         <span style="font-size:20px;color:#059669;">🛒</span>
       </div>
       <p style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:16px;">
-        <strong>{{ ferreteria_pendiente.trabajador }}</strong> solicita confirmar <strong>{{ ferreteria_pendiente.cantidad_insumos }} insumos</strong> para el {{ ferreteria_pendiente.obra }} en {{ ferreteria_pendiente.ubicacion }}.
+        <strong>{{ ferreteria_pendiente.trabajador }}</strong> pidió confirmar <strong>{{ ferreteria_pendiente.cantidad_insumos }} material{{ ferreteria_pendiente.cantidad_insumos|pluralize:"es" }}</strong> para su obra.
       </p>
       <a href="{% url 'contratista_pago_protegido' %}" class="btn btn-full" style="background:#064e3b;color:#fff;font-weight:700;border:none;padding:12px;border-radius:8px;font-size:13px;text-align:center;text-decoration:none;display:block;">
         Aprobar lista de compra
       </a>
     </div>
 
+    {% endif %}
+
+    {% if entrega_pendiente %}
     <!-- 2. Entrega lista para liberar pago -->
     <div style="border-radius:14px;background:#091e2f;padding:22px;color:#fff;box-shadow:0 4px 15px rgba(0,0,0,0.08);">
       <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#38bdf8;margin-bottom:6px;letter-spacing:0.5px;">
@@ -128,13 +133,20 @@
         {{ entrega_pendiente.titulo }} - ${{ entrega_pendiente.monto|floatformat:2 }}
       </div>
       <p style="font-size:13px;color:#94a3b8;line-height:1.5;margin-bottom:18px;">
-        {{ entrega_pendiente.descripcion }}
+        {{ entrega_pendiente.trabajador }} terminó este trabajo. Revísalo y, si está bien, libera el pago.
       </p>
       <a href="{% url 'contratista_pago_protegido' %}" class="btn btn-full" style="background:#f59e0b;color:#0f172a;font-weight:800;border:none;padding:12px;border-radius:8px;font-size:13px;text-align:center;text-decoration:none;display:block;">
         Inspeccionar y liberar pago
       </a>
     </div>
 
+    {% endif %}
+
+    {% if not ferreteria_pendiente and not entrega_pendiente %}
+    <div style="grid-column:1/-1;text-align:center;padding:28px;border:2px dashed #cbd5e1;border-radius:14px;color:#475569;font-size:1.05rem;">
+      <div style="font-size:2rem;">👍</div>No tienes nada pendiente por aprobar. Cuando haya una entrega o una lista de compras, aparecerá aquí.
+    </div>
+    {% endif %}
   </div>
 
 </div>

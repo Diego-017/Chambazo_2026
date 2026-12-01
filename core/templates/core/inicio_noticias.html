@@ -3,13 +3,7 @@
 {% block title %}Inicio y Noticias del Gremio — Chambazo{% endblock %}
 
 {% block body %}
-{% if profile.rol == 'contratista' %}
-  {% include 'core/_sidebar_contratista.html' %}
-{% elif profile.rol == 'administrador' or user.is_staff %}
-  {% include 'core/_sidebar_admin.html' %}
-{% else %}
-  {% include 'core/_sidebar_trabajador.html' %}
-{% endif %}
+{% include 'core/_sidebar_dinamico.html' %}
 
 <style>
 /* ── Neutralizar transforms en contenedor para que position:sticky funcione ── */
@@ -399,6 +393,7 @@
     <p>Espacio profesional de trabajo, avances de obra certificados y pulso laboral técnico de El Salvador.</p>
   </div>
   <div class="flex-c gap-10">
+    {% if tour_data %}<button type="button" class="btn btn-outline btn-sm" onclick="ChzTour && ChzTour.menu()" style="font-weight:800;"><i class="bi bi-question-circle"></i> ¿Cómo se usa?</button>{% endif %}
     <span class="badge" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-weight:700;padding:6px 12px;border-radius:99px;display:flex;align-items:center;gap:6px;">
       <span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;"></span>
       Disponible hoy
@@ -959,6 +954,11 @@
           </div>
         </button>
         {% endfor %}
+    {% if hay_mas_pubs %}
+    <div style="text-align:center;margin:8px 0 18px;">
+      <a href="?cat={{ cat_filtro }}&orden={{ orden }}&q={{ query_search|urlencode }}&n={{ siguiente_n }}" class="btn btn-outline" style="font-weight:800;border-radius:20px;padding:10px 22px;text-decoration:none;">Ver más publicaciones ↓</a>
+    </div>
+    {% endif %}
       </form>
 
       <div style="font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;">

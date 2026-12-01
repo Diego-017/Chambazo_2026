@@ -1,0 +1,54 @@
+/* Espacios más compactos: menos aire muerto arriba y alrededor, más contenido a la vista */
+.app-content{padding:20px 28px 36px;max-width:1600px;width:100%;margin-left:auto;margin-right:auto}
+/* Pantallas muy anchas: el contenido queda centrado, sin hueco vacío a la derecha */
+.page-hd{margin-bottom:14px;gap:10px}
+.page-hd h1{line-height:1.2}
+.tour-nudge{padding:10px 14px;margin:0 0 12px;gap:10px}
+
+/* Menú del trabajador */
+.sb-rol .sidebar-brand{padding:16px 18px 10px}
+.sb-rol .sb-user{margin:2px 10px 4px;padding:8px 10px}
+.sb-rol .sb-user .av{width:36px;height:36px}
+.sb-rol .sidebar-nav{padding:2px 10px 8px}
+.sb-lbl{margin:10px 10px 3px}
+.sb-rol .sidebar-link{min-height:36px;padding:4px 8px;margin:0}
+.sb-rol .sb-grp .sidebar-link.sub{min-height:30px;padding:4px 10px 4px 16px}
+.sb-rol .sb-grp{margin:0}
+.sb-rol .sb-grp>summary>i:first-child,
+.sb-rol .sidebar-nav>.sidebar-link>i:first-child{width:28px;height:28px;font-size:14px}
+.sb-rol .sidebar-plan-widget{margin:8px 2px 2px}
+.sb-actions{padding:8px 10px 10px}
+.sb-act{min-height:42px}
+@media (max-height:820px){
+  .sb-rol .sidebar-brand{padding:12px 16px 6px}
+  .sb-lbl{margin:8px 10px 2px}
+  .sb-rol .sidebar-link{min-height:33px}
+  .sb-rol .sb-grp .sidebar-link.sub{min-height:28px}
+}
+
+/* Pase QR: ocupa el mismo ancho que el encabezado */
+.pase-grid{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:18px;align-items:start;max-width:none;margin:0 0 20px}
+
+/* Chat: altura la ajusta chat_altura.js; este valor es el de respaldo */
+.wa-shell{height:calc(100vh - 230px);min-height:460px;max-height:none}
+@media (max-width:768px){
+  .app-content{padding:14px 12px 28px}
+  .wa-shell{height:calc(100dvh - 190px)}
+}
+
+/* Botón flotante "Ayuda": compacto (solo "?") y se despliega al pasar el cursor; no tapa botones ni el chat */
+body .ayuda-fab{min-height:46px;min-width:46px;padding:0 13px;right:16px;bottom:16px;opacity:.96;transition:padding .18s,opacity .18s}
+body .ayuda-fab .ayuda-fab-txt{display:none;font-size:14px;margin-left:6px}
+body .ayuda-fab:hover,body .ayuda-fab:focus-visible{padding:0 16px;opacity:1}
+body .ayuda-fab:hover .ayuda-fab-txt,body .ayuda-fab:focus-visible .ayuda-fab-txt{display:inline}
+/* en el chat: arriba de la barra de escribir, para no tapar "enviar" */
+body:has(.wa-shell) .ayuda-fab{bottom:96px;right:14px}
+/* aire al final de la página: el último botón (p. ej. "Publicar vacante") queda por encima del botón flotante */
+.app-content{padding-bottom:88px}
+@media (max-width:768px){
+  .app-content{padding-bottom:84px}
+  body .ayuda-fab{right:12px;bottom:12px;width:44px;min-width:44px;min-height:44px;padding:0;justify-content:center}
+  body .ayuda-fab:hover{padding:0}
+  body .ayuda-fab:hover .ayuda-fab-txt,body .ayuda-fab:focus-visible .ayuda-fab-txt{display:none}
+  body:has(.wa-shell) .ayuda-fab{bottom:88px}
+}

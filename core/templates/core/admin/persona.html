@@ -1,0 +1,45 @@
+<p><a class="adm-lnk" href="?tab=usuarios">← Volver a usuarios</a></p>
+<div class="adm-2col">
+  <div class="adm-card" data-tour="p-datos">
+    <div class="adm-card-hd"><div><h2>Datos</h2></div>
+      <span>{% if not persona.is_active %}<span class="adm-tag bad">Suspendido</span> {% endif %}{% if pp.verificado %}<span class="adm-tag ok">Verificado</span>{% else %}<span class="adm-tag warn">Sin verificar</span>{% endif %}</span></div>
+    <div class="adm-list">
+      <div class="adm-row"><div class="adm-s">Tipo de cuenta</div><b>{{ pp.rol|capfirst }}</b></div>
+      <div class="adm-row"><div class="adm-s">Usuario</div><b>{{ persona.username }}</b></div>
+      <div class="adm-row"><div class="adm-s">Correo</div><b>{{ persona.email|default:"—" }}</b></div>
+      <div class="adm-row"><div class="adm-s">Teléfono</div><b>{{ pp.telefono|default:"—" }}</b></div>
+      <div class="adm-row"><div class="adm-s">Ubicación</div><b>{{ pp.ubicacion|default:"—" }}</b></div>
+      <div class="adm-row"><div class="adm-s">Se registró</div><b>{{ persona.date_joined|date:"d/m/Y" }}</b></div>
+      <div class="adm-row"><div class="adm-s">Último ingreso</div><b>{{ persona.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</b></div>
+      <div class="adm-row"><div class="adm-s">Strikes</div><b>{{ pp.strikes }} de 3</b></div>
+    </div>
+    {% if not persona.is_staff %}
+    <div class="adm-actions" style="margin-top:14px;">
+      <form class="adm-form" method="POST" action="{% url 'admin_aplicar_strike' persona.id %}" data-confirm="Tendrá {{ pp.strikes|add:1 }} de 3 strikes." data-confirm-title="¿Ponerle un strike?" data-confirm-ok="Sí, poner strike" data-tone="danger">{% csrf_token %}<button class="adm-btn adm-btn-warn" type="submit">+ Strike</button></form>
+      <form class="adm-form" method="POST" action="{% url 'admin_toggle_usuario_activo' persona.id %}" data-confirm="{% if persona.is_active %}No podrá entrar a su cuenta hasta que la reactives.{% else %}Podrá volver a entrar a su cuenta.{% endif %}" data-confirm-title="{% if persona.is_active %}¿Suspender esta cuenta?{% else %}¿Reactivar esta cuenta?{% endif %}" data-confirm-ok="Sí, continuar">{% csrf_token %}<button class="adm-btn {% if persona.is_active %}adm-btn-danger{% else %}adm-btn-ok{% endif %}" type="submit">{% if persona.is_active %}Suspender{% else %}Reactivar{% endif %}</button></form>
+    </div>{% endif %}
+  </div>
+  <div class="adm-card" data-tour="p-actividad">
+    <div class="adm-card-hd"><div><h2>Actividad</h2></div></div>
+    <div class="adm-grid g3">
+      <div class="adm-stat c-blue"><div class="adm-stat-l">Postulaciones</div><div class="adm-stat-v">{{ p_postulaciones }}</div></div>
+      <div class="adm-stat c-green"><div class="adm-stat-l">Trabajos terminados</div><div class="adm-stat-v">{{ p_completados }}</div></div>
+      <div class="adm-stat c-amber"><div class="adm-stat-l">Ofertas publicadas</div><div class="adm-stat-v">{{ p_ofertas }}</div></div>
+    </div>
+    <p class="adm-s" style="margin:12px 0 0;">Calificación: <b>{% if p_calif.n %}{{ p_calif.a|floatformat:1 }} / 5{% else %}sin reseñas{% endif %}</b> · {{ p_calif.n }} reseña{{ p_calif.n|pluralize }}</p>
+  </div>
+</div>
+<div class="adm-2col" style="margin-top:16px;">
+  <div class="adm-card" data-tour="p-resenas"><div class="adm-card-hd"><div><h2>Reseñas recibidas</h2></div></div>
+    <div class="adm-list">{% for r in p_resenas %}<div class="adm-row"><div><div class="adm-t">{{ r.calificacion }} / 5 · {{ r.autor.get_full_name|default:r.autor.username }}</div><div class="adm-s">{{ r.comentario|truncatechars:140 }}</div></div><span class="adm-s">{{ r.creado|date:"d/m/Y" }}</span></div>
+    {% empty %}<div class="adm-empty"><b>Sin reseñas</b></div>{% endfor %}</div></div>
+  <div class="adm-card" data-tour="p-reportes"><div class="adm-card-hd"><div><h2>Reportes en su contra</h2></div></div>
+    <div class="adm-list">{% for r in p_reportes %}<div class="adm-row"><div><div class="adm-t">{{ r.get_motivo_display }}</div><div class="adm-s">Por {{ r.reportante.get_full_name|default:r.reportante.username }} · {{ r.creado|date:"d/m/Y" }}</div></div><span class="adm-tag {% if r.estado == 'pendiente' or r.estado == 'en_revision' %}warn{% else %}info{% endif %}">{{ r.get_estado_display }}</span></div>
+    {% empty %}<div class="adm-empty"><b>Sin reportes</b></div>{% endfor %}</div></div>
+  <div class="adm-card" data-tour="p-retiros"><div class="adm-card-hd"><div><h2>Retiros</h2></div></div>
+    <div class="adm-list">{% for r in p_retiros %}<div class="adm-row"><div><div class="adm-t">${{ r.monto|floatformat:2 }}</div><div class="adm-s">{{ r.creado|date:"d/m/Y" }} · {{ r.get_metodo_display }}</div></div><span class="adm-tag {% if r.estado == 'pendiente' %}warn{% else %}ok{% endif %}">{{ r.get_estado_display }}</span></div>
+    {% empty %}<div class="adm-empty"><b>Sin retiros</b></div>{% endfor %}</div></div>
+  <div class="adm-card" data-tour="p-acciones"><div class="adm-card-hd"><div><h2>Qué se le ha hecho</h2><p>Acciones del equipo sobre esta persona.</p></div></div>
+    <div class="adm-list">{% for a in p_acciones %}<div class="adm-row"><div><div class="adm-t">{{ a.get_accion_display }}</div><div class="adm-s">{{ a.admin_nombre }} · {{ a.detalle|default:"" }}</div></div><span class="adm-s">{{ a.creado|date:"d/m/Y H:i" }}</span></div>
+    {% empty %}<div class="adm-empty"><b>Nada todavía</b></div>{% endfor %}</div></div>
+</div>

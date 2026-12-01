@@ -5,13 +5,7 @@
 
 {% block body %}
 {% if user.is_authenticated %}
-  {% if user.profile.rol == 'contratista' %}
-    {% include 'core/_sidebar_contratista.html' %}
-  {% elif user.profile.rol == 'administrador' %}
-    {% include 'core/_sidebar_admin.html' %}
-  {% else %}
-    {% include 'core/_sidebar_trabajador.html' %}
-  {% endif %}
+  {% include 'core/_sidebar_dinamico.html' %}
 {% endif %}
 
 <main class="app-content page-enter" style="max-width:1100px;margin:0 auto;padding:24px 16px;">
