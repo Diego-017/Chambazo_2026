@@ -319,7 +319,7 @@ def enviar_notif_trabajo_completado_exito(solicitud, transaccion):
       <div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e2e8f0;">
         <h2 style="color:#0f172a;font-size:1.2rem;">¡Felicidades {w.username}!</h2>
         <p style="color:#475569;">El contratista ha confirmado la finalización del trabajo <strong>{solicitud.trabajo.titulo}</strong>.</p>
-        <div style="background:#ecfdf5;border-radius:8px;padding:14px;margin:16px 0;border:left:4px solid #10b981;">
+        <div style="background:#ecfdf5;border-radius:8px;padding:14px;margin:16px 0;border-left:4px solid #10b981;">
           <p style="margin:0;color:#065f46;font-weight:700;font-size:1.05rem;">Los fondos (${transaccion.monto}) han sido liberados a tu cuenta.</p>
         </div>
       </div>
@@ -342,10 +342,28 @@ def enviar_notif_trabajo_completado_exito(solicitud, transaccion):
     _enviar_html(asunto_c, html_c, [c.email])
 
 
+def _pista_error(e):
+    """Traduce el error SMTP a algo que se pueda arreglar."""
+    t = str(e)
+    if '535' in t or 'Username and Password not accepted' in t or 'BadCredentials' in t:
+        return ('Gmail rechazó el usuario/contraseña. En el .env, EMAIL_HOST_PASSWORD debe ser una '
+                '"Contraseña de aplicación" de 16 letras (no tu contraseña normal) y la cuenta debe tener '
+                'verificación en 2 pasos.')
+    if '534' in t or '5.7.9' in t:
+        return 'Falta activar la verificación en 2 pasos y crear una contraseña de aplicación en la cuenta emisora.'
+    if 'timed out' in t.lower() or 'Network is unreachable' in t or 'getaddrinfo' in t:
+        return 'No hay salida a smtp.gmail.com:587 (internet, firewall o red de la universidad bloqueando el puerto).'
+    if 'Connection unexpectedly closed' in t or 'refused' in t.lower():
+        return 'La conexión SMTP fue bloqueada o cerrada. Prueba con otra red o el puerto 465 (SSL).'
+    return 'Corre: python manage.py probar_correo  para ver el detalle.'
+
+
 def _enviar_html(asunto, html_content, destinatarios, async_send=True):
     """Helper interno: envía un correo con cuerpo HTML + texto plano de fallback.
     Usa un hilo de fondo (daemon=True) para evitar bloqueos en solicitudes HTTP (DEF-001 / RNF-01).
     """
+    import logging
+    logger = logging.getLogger(__name__)
     texto_plano = strip_tags(html_content)
     def _deliver():
         try:
@@ -357,13 +375,11 @@ def _enviar_html(asunto, html_content, destinatarios, async_send=True):
             )
             msg.attach_alternative(html_content, "text/html")
             msg.send(fail_silently=False)
+            logger.info(f"[Chambazo Email] Enviado a {destinatarios}: {asunto}")
             return True
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"[Chambazo Email] Error al enviar correo a {destinatarios}: {e}")
-            # Respaldo para desarrollo local: Si falla SMTP, se imprime en consola
-            # para que el desarrollador no quede bloqueado y pueda ver el código OTP.
+            logger.error(f"[Chambazo Email] NO SE ENVIÓ a {destinatarios}: {e}\n    → {_pista_error(e)}")
+            # Respaldo para desarrollo local: se imprime en consola para ver el código OTP.
             if getattr(settings, 'DEBUG', False):
                 print(f"\n{'='*60}")
                 print(f"📧 [CHAMBAZO CORREO LOCAL - RESCATE] Para: {', '.join(destinatarios)}")

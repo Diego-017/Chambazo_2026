@@ -133,6 +133,25 @@ EMAIL_USE_TLS      = True
 EMAIL_HOST_USER    = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '')
 DEFAULT_FROM_EMAIL = f'Chambazo SV <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER else 'Chambazo SV <chambazosv@gmail.com>'
+EMAIL_TIMEOUT = 20  # sin esto, un SMTP bloqueado deja el hilo colgado para siempre
+
+# Si el .env no tiene una contraseña de aplicación real, los correos NO pueden salir por Gmail.
+# En vez de fallar en silencio, se imprimen en la terminal del servidor (así ves el código de 6 dígitos).
+_PLACEHOLDERS = ('', 'tu_contraseña_de_aplicacion_aqui', 'tu_contrasena_de_aplicacion_aqui')
+EMAIL_SIN_CREDENCIALES = (not EMAIL_HOST_USER) or EMAIL_HOST_PASSWORD.lower() in _PLACEHOLDERS
+if EMAIL_SIN_CREDENCIALES and os.environ.get('EMAIL_BACKEND', '') == '':
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+elif os.environ.get('EMAIL_BACKEND'):
+    EMAIL_BACKEND = os.environ['EMAIL_BACKEND']
+
+# Los errores de correo se ven en la terminal con un mensaje claro.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'simple': {'format': '%(levelname)s %(name)s: %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'}},
+    'loggers': {'core.email_utils': {'handlers': ['console'], 'level': 'INFO', 'propagate': False}},
+}
 
 # API REST: por defecto todo exige sesión; los permisos abiertos se declaran vista por vista.
 REST_FRAMEWORK = {
