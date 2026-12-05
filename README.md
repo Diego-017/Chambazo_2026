@@ -1,8 +1,8 @@
 ## Chambazo 2026 
 ## Sistema Integral de Empleo | Geolocalización Laboral  | Contratación Rapida y Segura
 <img width="959" height="409" alt="image" src="https://github.com/user-attachments/assets/f3e5e3c3-4721-4f59-95c6-0e076fb8132b" />
-## Panel Empleado
 <img width="2400" height="1560" alt="collage-panel-empleado-chambazo" src="https://github.com/user-attachments/assets/2c217de3-14de-410d-92be-effe241369ad" />
+<img width="2480" height="1720" alt="collage-panel-contratista-chambazo" src="https://github.com/user-attachments/assets/abc5f743-eb75-4514-a6a3-84eb21617883" />
 
 
 <p align="center">
