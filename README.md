@@ -285,17 +285,17 @@ Proyecto académico y técnico desarrollado con los más altos estándares de ca
 * **Licencia:** MIT License - Código abierto para fines académicos y de desarrollo tecnológico comunitario.
 
 ---
+---
+
 <h3 align="center">👥 Nuestro Equipo</h3>
 
 <p align="center">
-  <img width="760" alt="Equipo Chambazo 2026" src="<img width="3840" height="2880" alt="equipo-chambazo-4k" src="https://github.com/user-attachments/assets/a012bbb2-2f3c-4296-b18a-a810931971b0" />
-" />
+  <img width="760" alt="Equipo Chambazo 2026" src="https://github.com/user-attachments/assets/a012bbb2-2f3c-4296-b18a-a810931971b0" />
 </p>
 
 <p align="center">
   <sub>Equipo creador de <strong>Chambazo 2026</strong> • El Salvador</sub>
 </p>
-
 
 <p align="center">
   <strong>© 2026 Chambazo El Salvador · Impulsando el futuro laboral del país 🇸🇻</strong>
