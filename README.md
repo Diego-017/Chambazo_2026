@@ -1,4 +1,6 @@
-## Chambazo 2026 
+<p align="center">
+   <strong> Chambazo 2026  </strong>
+ </p>
 <p align="center">
  <img width="760" alt="collage-panel-empleado-chambazo" src="https://github.com/user-attachments/assets/f3e5e3c3-4721-4f59-95c6-0e076fb8132b" />
   </p>
