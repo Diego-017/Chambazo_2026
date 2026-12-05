@@ -287,7 +287,7 @@ Proyecto académico y técnico desarrollado con los más altos estándares de ca
 ---
 
 <h3 align="center">👥 Nuestro Equipo</h3>
-<h3 align="center">Martes, 1 Diciembre ciclo IV Ingeniería de Software</h3>
+<h3 align="center">Martes, 1 Diciembre ciclo VI Ingeniería de Software</h3>
 
 
 <p align="center">
