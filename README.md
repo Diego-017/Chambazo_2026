@@ -61,7 +61,7 @@ Para asegurar la confiabilidad, resiliencia y cumplimiento legal del proyecto, *
 
 ---
 
-##  Stack Tecnológico del Sistema
+##  Stack Tecnológico del Sistema.
 
 | Capa Tecnológica | Tecnologías y Herramientas Utilizadas |
 | :--- | :--- |
