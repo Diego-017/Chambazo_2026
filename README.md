@@ -21,12 +21,6 @@
 <p align="center">
   <img src="static/img/chambazo-logo.png" alt="Chambazo Logo" width="240" style="border-radius: 18px; box-shadow: 0 10px 25px rgba(31,163,90,0.25);">
 </p>
-Credenciales:
-Administrador: admin@chambazo.com    | admin123
-
-Contratista:  martin0912xd@gmail.com | 123456
-
-Empleado:     dm1018405@gmail.com    | 123456
 
 ## Sistema Integral de Empleo | Geolocalización Laboral  | Contratación Rapida y Segura
 <p align="center">
@@ -243,6 +237,9 @@ Para facilitar la evaluación de los diferentes roles y paneles del sistema, la 
 | **Contratista** | `empresa@constructora.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
 | **Contratista** | `juan@perez.com` | `demo1234` | Panel Empresarial, Publicación y Candidatos |
 | **Administrador** | `admin@chambazo.com` | `admin123` | Django Admin y Mediación de Soporte |
+| **Empleado** | `dm1018405@gmail.com` | `123456` | Panel Empleado  |
+| **Contratista / Empresa** | `martin0912xd@gmail.com` | `123456` | Panel Contratista / Empresa |
+
 
 > [!TIP]
 > Puedes acceder directamente al panel administrativo oficial de Django en [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) utilizando las credenciales de Administrador.
