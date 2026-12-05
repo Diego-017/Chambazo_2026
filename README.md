@@ -287,6 +287,8 @@ Proyecto académico y técnico desarrollado con los más altos estándares de ca
 ---
 
 <h3 align="center">👥 Nuestro Equipo</h3>
+<h3 align="center">Martes, 1 Diciembre ciclo IV Ingeniería de Software</h3>
+
 
 <p align="center">
   <img width="760" alt="Equipo Chambazo 2026" src="https://github.com/user-attachments/assets/a012bbb2-2f3c-4296-b18a-a810931971b0" />
