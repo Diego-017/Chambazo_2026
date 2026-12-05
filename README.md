@@ -23,7 +23,9 @@
 </p>
 Credenciales:
 Administrador: admin@chambazo.com    | admin123
+
 Contratista:  martin0912xd@gmail.com | 123456
+
 Empleado:     dm1018405@gmail.com    | 123456
 
 ## Sistema Integral de Empleo | Geolocalización Laboral  | Contratación Rapida y Segura
