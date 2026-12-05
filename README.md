@@ -1,6 +1,7 @@
 <p align="center">
-   <strong> Chambazo 2026  </strong>
- </p>
+<img width="1600" height="260" alt="chambazo-2026-titulo" src="https://github.com/user-attachments/assets/37c1f25b-c7c8-4e8c-982f-2e12edadf38b" />
+</p>
+
 <p align="center">
  <img width="760" alt="collage-panel-empleado-chambazo" src="https://github.com/user-attachments/assets/f3e5e3c3-4721-4f59-95c6-0e076fb8132b" />
   </p>
