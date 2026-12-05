@@ -1,5 +1,6 @@
 ## Chambazo 2026 
 ## Sistema Integral de Empleo | Geolocalización Laboral  | Contratación Rapida y Segura
+<img width="959" height="409" alt="image" src="https://github.com/user-attachments/assets/f3e5e3c3-4721-4f59-95c6-0e076fb8132b" />
 
 <p align="center">
   <img src="static/img/chambazo-logo.png" alt="Chambazo Logo" width="240" style="border-radius: 18px; box-shadow: 0 10px 25px rgba(31,163,90,0.25);">
