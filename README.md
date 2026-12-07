@@ -295,7 +295,7 @@ Proyecto académico y técnico desarrollado con los más altos estándares de ca
 </p>
 
 <p align="center">
-  <sub>Equipo creador de <strong>Chambazo 2026</strong> • El Salvador</sub>
+  <sub>Equipo creador de <strong>Chambazo 2026</strong> • El Salvador.</sub>
 </p>
 
 <p align="center">
